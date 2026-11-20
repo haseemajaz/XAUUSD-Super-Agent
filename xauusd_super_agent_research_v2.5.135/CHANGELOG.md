@@ -4,7 +4,7 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
-## v2.5.136 — in progress
+## v2.5.136
 
 The v2.5.136 improvement programme (Steps 0–5 of the independent
 improvement audit). Research-only safety boundary unchanged:
@@ -21,3 +21,26 @@ execution remains disabled everywhere; no execution path added.
   to `archive/legacy/` (no production importer; its tests now exercise
   it from there); scripted release builder `build_release.py` produces
   a slim zip + both SHA-256 manifests + generated test count.
+- Step 2: One Engine — the shared scan cycle (feed → frames → research
+  packets → shared export snapshot) extracted to `scan_engine.py` and
+  used by both `server.py:scanner_loop` and `scanner.py:XAUUSDScanner`;
+  behaviour-preserving (same payloads, DB writes, cadence, failure
+  handling); adapters keep their platform-specific tails.
+- Step 3: One Look — canonical `static/tokens.css` (the two desktop token
+  dialects converged; short names kept as documented aliases);
+  dashboard.html inline CSS/JS and xau_terminal.html inline JS extracted
+  to `static/` (dashboard.html 181,640 → 45,099 chars); browser edition
+  rethemed to the desktop palette and system-ui type; DOCS.html gained a
+  skip link and nav aria-label.
+- Step 4: ruff (E9,F) gate at 0 with `ruff.toml` + `check_lint.py` wired
+  into the release builder (server/scanner import surface documented as
+  the engine dependency seam); logging adopted where the exec-scope test
+  harnesses allow (scan-loop diagnostics keep print — see report);
+  `tests/INDEX.md` subsystem map for the 185 test modules; breakpoints
+  aligned from 15 ad-hoc values to 7 documented tiers; Chart.js vendored
+  once (browser-edition duplicate removed; builder injects it, the dev
+  server falls back to the canonical copy).
+- Step 5: Playwright suites have one documented command
+  (`npm run test:browser`, pinned playwright 1.49.1) — set up but not
+  run (Chromium download needs approval); `WINDOWS_MT5_SMOKE.md` is the
+  remaining manual gate.

@@ -1,6 +1,6 @@
 # Test suite index (v2.5.136, Step 4)
 
-Generated map of the 185 test modules in this directory to the
+Generated map of the 186 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -222,9 +222,10 @@ the full suite green between moves.
 - `test_v2590_regressions.py`
 - `test_v2591_regressions.py`
 
-## v2.5.136 programme (this release) (5)
+## v2.5.136 programme (this release) (6)
 - `test_v25136_step0_foundations.py`
 - `test_v25136_step1_foundations.py`
 - `test_v25136_step2_one_engine.py`
 - `test_v25136_step3_one_look.py`
 - `test_v25136_step4_hygiene.py`
+- `test_v25136_step5_verification.py`

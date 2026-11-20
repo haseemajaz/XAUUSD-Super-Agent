@@ -1,6 +1,6 @@
 /* Synthetic chart-studio indicator math. No real broker feed. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
-const html=fs.readFileSync(path.join(__dirname,'../xau_terminal.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../static/terminal_page.js'),'utf8'); // v2.5.136: terminal script extracted from xau_terminal.html
 const math=html.slice(html.indexOf('function rsi('),html.indexOf('function atr('));
 const fmt=html.slice(html.indexOf('function fmt('),html.indexOf('function timeLabel('));
 const weighted=html.slice(html.indexOf('function tickWeightedDayAverage('),html.indexOf('class Chart{'));

@@ -11,7 +11,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any
 
-VERSION = "2.5.135"
+VERSION = "2.5.136"
 _RESERVED_PROVENANCE = frozenset({
     "build_version", "generated_utc", "configuration", "configuration_sha256", "runtime",
 })

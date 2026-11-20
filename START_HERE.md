@@ -88,9 +88,9 @@ Open `browser_edition/START_BROWSER_WINDOWS.bat` on Windows. On macOS/Linux run 
 
 The browser edition checks response and observation times and rejects contradictory asset, currency or unit labels supplied by the provider. Missing identity or history response-time labels are disclosed; see the browser README for the limits. See `browser_edition/README.md`. The browser edition has 1-, 6- and 24-hour sample views, range and first-to-last statistics, a 20-sample mean where data is sufficient, an accessible full table and CSV export. These are public, indicative prices—not broker candles or MT5 signals. It does not execute trades, provide MT5 connectivity, or run while closed.
 
-## Desktop edition — v2.5.135 base with dashboard improvements
+## Desktop edition — v2.5.136
 
-Open `xauusd_super_agent_research_v2.5.135/START_HERE_SESSION_CONSISTENCY.md`, then follow `START_HERE_v2.5.135.md`. The desktop dashboard now validates directional confidence before weighting setups, explains affected timeframes and handles unavailable H1 context. It also retains the previous R:R, alert-value and nearby-level fixes. Read `AUDIT_AND_VALIDATION.md` for the changes and limitations. It is the full source-based desktop application, not a standalone Windows installer. Python, dependencies and MT5 need separate setup. Back up existing data, stop the app and extract into a fresh folder; don't overwrite a running installation.
+Open `xauusd_super_agent_research_v2.5.135/START_HERE_SESSION_CONSISTENCY.md`, then follow `START_HERE_v2.5.136.md`. The desktop dashboard now validates directional confidence before weighting setups, explains affected timeframes and handles unavailable H1 context. It also retains the previous R:R, alert-value and nearby-level fixes. Read `AUDIT_AND_VALIDATION.md` for the changes and limitations. It is the full source-based desktop application, not a standalone Windows installer. Python, dependencies and MT5 need separate setup. Back up existing data, stop the app and extract into a fresh folder; don't overwrite a running installation.
 
 ## Important
 
