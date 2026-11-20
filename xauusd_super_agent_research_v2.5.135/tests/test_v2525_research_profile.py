@@ -328,14 +328,20 @@ class ServerProfileTests(unittest.TestCase):
         self.assertFalse(scope['state']['connected']);self.assertEqual(scope['chart_store'],{})
 
     def test_scanner_binding_precedes_frame_analysis_and_persistence(self):
+        # v2.5.136 (One Engine): frame fetching lives in scan_engine.fetch_frames;
+        # the invariant is unchanged — profile binding in scanner_loop precedes
+        # the fetch call (and therefore every get_ohlcv) and persistence.
         source=(ROOT/'server.py').read_text();node=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='scanner_loop')
         calls={}
         for n in ast.walk(node):
             if isinstance(n,ast.Call):
                 label=n.func.id if isinstance(n.func,ast.Name) else n.func.attr if isinstance(n.func,ast.Attribute) else ''
                 calls.setdefault(label,[]).append(n.lineno)
-        self.assertLess(min(calls['bind_research_profile']),min(calls['get_ohlcv']))
+        self.assertLess(min(calls['bind_research_profile']),min(calls['fetch_frames']))
         self.assertLess(min(calls['bind_research_profile']),min(calls['save_tick']))
+        engine_tree=ast.parse((ROOT/'scan_engine.py').read_text())
+        fetch_node=next(n for n in engine_tree.body if isinstance(n,ast.FunctionDef) and n.name=='fetch_frames')
+        self.assertTrue(any(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='get_ohlcv' for n in ast.walk(fetch_node)))
         self.assertIn('require_research_binding()',source)
         self.assertIn('--adopt-legacy-research-profile',source)
 

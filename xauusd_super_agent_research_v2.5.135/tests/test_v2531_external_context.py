@@ -163,26 +163,30 @@ class GoldPacketTests(unittest.TestCase):
         self.assertEqual(packet.technical_score,0);self.assertEqual(packet.context_status,'UNAVAILABLE')
 
     def test_real_cli_and_web_context_blocks_degrade_expected_file_errors(self):
-        for filename in ('scanner.py','server.py'):
-            tree=ast.parse((ROOT/filename).read_text())
-            error_assign=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='gold_context_error' for t in n.targets) and isinstance(n.value,ast.Constant) and n.value.value is None)
-            read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Name) and n.body[0].value.func.id=='load_gold_context')
-            build=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and isinstance(n.value,ast.Call) and isinstance(n.value.func,ast.Name) and n.value.func.id=='build_gold_intelligence')
-            for exc in (ValueError('bad <script> source'),OSError('locked source'),csv.Error('bad CSV')):
-                scope={'load_gold_context':Mock(side_effect=exc),'build_gold_intelligence':build_gold_intelligence,
-                    'all_candle_frames':{'H1':frame()},'chart_data':{'H1':frame()},'data_path':lambda _:Path('fixture.csv'),
-                    'tick':{'time':NOW},'datetime':datetime,'timezone':timezone,'csv':csv,'print':Mock()}
-                exec(compile(ast.Module(body=[error_assign,read_try,build],type_ignores=[]),filename,'exec'),scope)
-                self.assertIsNone(scope['gold_context']);packet=scope['gold_intelligence']
-                self.assertEqual(packet.context_status,'INVALID');self.assertGreater(packet.technical_score,0)
-                self.assertFalse(any('<script>' in text for text in packet.warnings))
-                self.assertEqual(packet.evaluated_utc,NOW.isoformat())
+        # v2.5.136 (One Engine): the shared gold-context block lives once in
+        # scan_engine.py, used by both the CLI scanner and the web server.
+        tree=ast.parse((ROOT/'scan_engine.py').read_text())
+        error_assign=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='gold_context_error' for t in n.targets) and isinstance(n.value,ast.Constant) and n.value.value is None)
+        read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Attribute) and n.body[0].value.func.attr=='load_gold_context')
+        build=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and isinstance(n.value,ast.Call) and isinstance(n.value.func,ast.Attribute) and n.value.func.attr=='build_gold_intelligence')
+        for exc in (ValueError('bad <script> source'),OSError('locked source'),csv.Error('bad CSV')):
+            from types import SimpleNamespace
+            scope={'b':SimpleNamespace(load_gold_context=Mock(side_effect=exc),build_gold_intelligence=build_gold_intelligence),
+                'frames':{'H1':frame()},'gold_context_path':'fixture.csv','as_of':NOW,
+                'csv':csv,'print':Mock()}
+            exec(compile(ast.Module(body=[error_assign,read_try,build],type_ignores=[]),'scan_engine.py','exec'),scope)
+            self.assertIsNone(scope['gold_context']);packet=scope['gold_intelligence']
+            self.assertEqual(packet.context_status,'INVALID');self.assertGreater(packet.technical_score,0)
+            self.assertFalse(any('<script>' in text for text in packet.warnings))
+            self.assertEqual(packet.evaluated_utc,NOW.isoformat())
 
     def test_unexpected_loader_programming_errors_are_not_silently_swallowed(self):
-        tree=ast.parse((ROOT/'scanner.py').read_text())
-        read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Name) and n.body[0].value.func.id=='load_gold_context')
-        scope={'load_gold_context':Mock(side_effect=RuntimeError('program bug')),'tick':{'time':NOW},'datetime':datetime,'timezone':timezone,'csv':csv}
-        with self.assertRaisesRegex(RuntimeError,'program bug'):exec(compile(ast.Module(body=[read_try],type_ignores=[]),'scanner.py','exec'),scope)
+        # v2.5.136 (One Engine): the shared block lives in scan_engine.py.
+        from types import SimpleNamespace
+        tree=ast.parse((ROOT/'scan_engine.py').read_text())
+        read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Attribute) and n.body[0].value.func.attr=='load_gold_context')
+        scope={'b':SimpleNamespace(load_gold_context=Mock(side_effect=RuntimeError('program bug'))),'gold_context_path':'fixture.csv','as_of':NOW,'csv':csv,'print':Mock()}
+        with self.assertRaisesRegex(RuntimeError,'program bug'):exec(compile(ast.Module(body=[read_try],type_ignores=[]),'scan_engine.py','exec'),scope)
 
 
 class CalendarSourceTests(unittest.TestCase):

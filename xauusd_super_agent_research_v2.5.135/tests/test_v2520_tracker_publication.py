@@ -176,14 +176,20 @@ with patch.object(t,target,side_effect=function):t.update_zone_tracker(packet,st
             saved=json.loads(state.read_text());saved['publication']['receipts']=[];state.write_text(json.dumps(saved))
             with self.assertRaises(ValueError):tracker.recover_zone_tracker(state,events,audit_logger=logger)
     def test_standard_callers_use_idempotent_tracker_sink_and_startup_recovery(self):
+        # v2.5.136 (One Engine): update_zone_tracker now lives in the shared
+        # scan_engine; both entry points pass their audit logger into it.
         import ast
         root=Path(__file__).resolve().parents[1]
+        engine=ast.parse((root/'scan_engine.py').read_text())
+        def fname(c): return c.func.id if isinstance(c.func,ast.Name) else c.func.attr if isinstance(c.func,ast.Attribute) else ''
+        calls=[n for n in ast.walk(engine) if isinstance(n,ast.Call)]
+        updates=[c for c in calls if fname(c)=='update_zone_tracker']
+        self.assertTrue(updates);self.assertTrue(all(any(k.arg=='audit_logger' for k in c.keywords) for c in updates))
         for file in ('scanner.py','server.py'):
             module=ast.parse((root/file).read_text())
             calls=[n for n in ast.walk(module) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]
             self.assertTrue(any(c.func.id=='recover_zone_tracker' for c in calls))
-            updates=[c for c in calls if c.func.id=='update_zone_tracker']
-            self.assertTrue(updates);self.assertTrue(all(any(k.arg=='audit_logger' for k in c.keywords) for c in updates))
+            self.assertIn('audit_logger',(root/file).read_text())
         self.assertNotIn('self.audit.write("fib_fvg_zone_event"',(root/'scanner.py').read_text())
 
 

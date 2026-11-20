@@ -1121,6 +1121,15 @@ MIN_BARS_REQUIRED = 250 # do not publish under-warmed EMA200 research
 
 def scanner_loop():
     from live_readiness import require_live_frames, research_for_frames
+    from scan_engine import (
+        build_research_packets,
+        build_shared_export_snapshot,
+        builders_from_globals,
+        compute_live_readiness,
+        fetch_frames,
+        save_shared_export_snapshot,
+    )
+    engine_builders = builders_from_globals(globals())
     if not MT5_AVAILABLE:
         with state_lock:
             state["error"] = "MetaTrader5 not installed. Run: pip install MetaTrader5"
@@ -1214,21 +1223,19 @@ def scanner_loop():
 
                 # ── STEP 2: Fetch full chart data for ALL timeframes ─────
                 # Do this BEFORE any analysis so we have complete datasets
-                chart_data = {}   # tf -> full DataFrame (BARS_TO_FETCH bars)
-                fetch_ok   = 0
+                def _warn_tf(tf, df):
+                    print(
+                        f"[Scanner] WARNING: {tf} only returned "
+                        f"{len(df) if df is not None else 0} bars "
+                        f"(need {MIN_BARS_REQUIRED}) \u2014 skipping"
+                    )
 
-                for tf in TIMEFRAMES:
-                    df = feed.get_ohlcv(tf, bars=BARS_TO_FETCH)
-                    if df is not None and len(df) >= MIN_BARS_REQUIRED:
-                        require_live_frames({tf: df}, as_of=tick["time"])
-                        chart_data[tf] = df
-                        fetch_ok += 1
-                    else:
-                        print(
-                            f"[Scanner] WARNING: {tf} only returned "
-                            f"{len(df) if df is not None else 0} bars "
-                            f"(need {MIN_BARS_REQUIRED}) — skipping"
-                        )
+                chart_data = fetch_frames(
+                    feed, TIMEFRAMES, bars=BARS_TO_FETCH,
+                    min_bars=MIN_BARS_REQUIRED, as_of=tick["time"],
+                    warn=_warn_tf, builders=engine_builders,
+                )
+                fetch_ok = len(chart_data)
 
                 # If we couldn't fetch at least 2 timeframes, skip this cycle
                 if fetch_ok < 2:
@@ -1260,57 +1267,42 @@ def scanner_loop():
                 all_signals = []
                 session_context = []  # Separate neutral context; never part of signals or scores.
                 alligator_context = []  # Descriptive detector context, not a directional signal.
-                candle_matrix = build_candle_matrix(chart_data, TIMEFRAMES)
-                save_candle_matrix(
-                    candle_matrix, data_path("latest_candle_matrix.json")
-                )
-                fib_fvg = build_fib_fvg_analysis(chart_data)
-                save_fib_fvg(fib_fvg, data_path("latest_fib_fvg.json"))
-                smc_price_action = build_smc_price_action(chart_data)
-                save_smc_price_action(
-                    smc_price_action, data_path("latest_smc_price_action.json")
-                )
-                ma_rsi = build_ma_rsi_analysis(chart_data)
-                save_ma_rsi(ma_rsi, data_path("latest_ma_rsi.json"))
-                gold_context_error = None
-                try:
-                    gold_context = load_gold_context(
-                        data_path("gold_context.csv"),
-                        as_of=tick.get("time") or datetime.now(timezone.utc),
-                    )
-                except (OSError, ValueError, csv.Error) as exc:
-                    gold_context = None
-                    gold_context_error = f"Optional gold context unavailable ({type(exc).__name__})"
-                    print(f"[GoldContext] {exc}")
-                gold_intelligence = build_gold_intelligence(
-                    chart_data, gold_context,
+                def _tracker_audit():
+                    nonlocal tracker_audit
+                    if tracker_audit is None:
+                        tracker_audit = AuditLogger(PROJECT_ROOT / (os.environ.get("XAUUSD_AUDIT_LOG") or "data/audit_events.jsonl"))
+                    return tracker_audit
+
+                packets = build_research_packets(
+                    chart_data, timeframes=TIMEFRAMES,
                     as_of=tick.get("time") or datetime.now(timezone.utc),
-                    context_error=gold_context_error
+                    fib_research_report=fib_research_report,
+                    audit_logger_factory=_tracker_audit,
+                    gold_context_path=data_path("gold_context.csv"),
+                    builders=engine_builders,
+                    save_paths={
+                        "candle_matrix": data_path("latest_candle_matrix.json"),
+                        "fib_fvg": data_path("latest_fib_fvg.json"),
+                        "smc_price_action": data_path("latest_smc_price_action.json"),
+                        "ma_rsi": data_path("latest_ma_rsi.json"),
+                        "gold_intelligence": data_path("latest_gold_intelligence.json"),
+                        "fib_fvg_research": data_path("latest_fib_fvg_research.json"),
+                        "radar": data_path("latest_radar.json"),
+                    },
+                    tracker_paths=(
+                        data_path("fib_fvg_zone_state.json"),
+                        data_path("latest_fib_fvg_events.json"),
+                    ),
                 )
-                save_gold_intelligence(
-                    gold_intelligence, data_path("latest_gold_intelligence.json")
-                )
-                if tracker_audit is None:
-                    tracker_audit = AuditLogger(PROJECT_ROOT / (os.environ.get("XAUUSD_AUDIT_LOG") or "data/audit_events.jsonl"))
-                tracker_snapshot = update_zone_tracker(
-                    fib_fvg,
-                    state_path=data_path("fib_fvg_zone_state.json"),
-                    events_path=data_path("latest_fib_fvg_events.json"),
-                    audit_logger=tracker_audit,
-                )
-                current_research = research_for_frames(chart_data, fib_research_report, build_fib_fvg_research)
-                if current_research is not fib_research_report:
-                    save_fib_fvg_research(current_research, data_path("latest_fib_fvg_research.json"))
-                fib_research_report = current_research
-                radar = scan_trade_radar(
-                    chart_data,
-                    candle_matrix,
-                    intelligence=gold_intelligence,
-                    fib_fvg=fib_fvg,
-                    smc_price_action=smc_price_action,
-                    ma_rsi=ma_rsi,
-                )
-                save_radar(radar, data_path("latest_radar.json"))
+                candle_matrix = packets.candle_matrix
+                fib_fvg = packets.fib_fvg
+                smc_price_action = packets.smc_price_action
+                ma_rsi = packets.ma_rsi
+                gold_context = packets.gold_context
+                gold_intelligence = packets.gold_intelligence
+                tracker_snapshot = packets.tracker_snapshot
+                fib_research_report = packets.fib_research_report
+                radar = packets.radar
 
                 for tf, df in chart_data.items():
                     try:
@@ -1398,20 +1390,12 @@ def scanner_loop():
                 all_signals.sort(key=lambda x: x["confidence"], reverse=True)
                 require_same_account(account, feed.get_account())
                 require_fresh_tick(tick)
-                live_readiness = require_live_frames(chart_data, as_of=datetime.now(timezone.utc), validate_contents=False)
-                export_snapshot = build_export_snapshot(
+                live_readiness = compute_live_readiness(chart_data, builders=engine_builders)
+                export_snapshot = build_shared_export_snapshot(
                     symbol=getattr(feed, "symbol", "XAUUSD"),
-                    df_map=chart_data,
+                    frames=chart_data,
                     filtered={},
-                    intelligence=gold_intelligence,
-                    radar=radar,
-                    candle_matrix=candle_matrix,
-                    fib_fvg=fib_fvg,
-                    fib_fvg_tracker=tracker_snapshot,
-                    fib_fvg_research=fib_research_report,
-                    smc_price_action=smc_price_action,
-                    ma_rsi=ma_rsi,
-                    public_snapshot=gold_context.to_dict() if gold_context else {},
+                    packets=packets, builders=engine_builders,
                     source_metadata={
                         **(
                         feed.get_source_identity()
@@ -1429,9 +1413,7 @@ def scanner_loop():
                     live_readiness["status"] = "PARTIAL"
                 export_snapshot["live_readiness"] = live_readiness
                 export_snapshot["signals"] = all_signals
-                save_export_snapshot(
-                    export_snapshot, data_path("latest_ai_export_source.json")
-                )
+                save_shared_export_snapshot(export_snapshot, export_path=data_path("latest_ai_export_source.json"), builders=engine_builders)
                 opportunities = build_opportunity_radar(
                     chart_data,
                     cur,

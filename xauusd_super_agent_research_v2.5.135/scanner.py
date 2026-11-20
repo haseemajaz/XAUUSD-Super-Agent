@@ -419,6 +419,15 @@ class XAUUSDScanner:
 
     def _loop(self):
         from live_readiness import require_live_frames, research_for_frames
+        from scan_engine import (
+            build_research_packets,
+            build_shared_export_snapshot,
+            builders_from_globals,
+            compute_live_readiness,
+            fetch_frames,
+            save_shared_export_snapshot,
+        )
+        engine_builders = builders_from_globals(globals())
         from runtime_identity import require_fresh_tick
         htf_refresh = 0
         htf_dfs = {}
@@ -461,14 +470,16 @@ class XAUUSDScanner:
                 # Scan
                 raw_results = {}
                 ctx_map     = {}
-                scan_dfs    = {}
+                scan_dfs    = fetch_frames(
+                    self.feed, self.cfg["timeframes"],
+                    bars=self.cfg["bars"], min_bars=50,
+                    as_of=tick["time"], builders=engine_builders,
+                )
                 for tf in self.cfg["timeframes"]:
-                    df = self.feed.get_ohlcv(tf, bars=self.cfg["bars"])
-                    if df is None or len(df) < 50:
+                    df = scan_dfs.get(tf)
+                    if df is None:
                         raw_results[tf] = []
                         continue
-                    require_live_frames({tf: df}, as_of=tick["time"])
-                    scan_dfs[tf] = df
                     raw_results[tf] = (
                         scan_all(df, tf) + detect_playbooks(df, tf)
                         + (
@@ -485,53 +496,24 @@ class XAUUSDScanner:
                 for tf, df in {**htf_dfs, **scan_dfs}.items():
                     self._record_latest_candle(tf, df)
 
-                # Build the same point-in-time packets used by the web app.
+                # Build the shared point-in-time packets (scan_engine).
                 all_candle_frames = {**htf_dfs, **scan_dfs}
-                required = list(dict.fromkeys(
-                    self.cfg["timeframes"] + self.cfg["htf_timeframes"]
-                ))
-                candle_matrix = build_candle_matrix(
-                    all_candle_frames, required
-                )
-                save_candle_matrix(candle_matrix)
-                fib_fvg = build_fib_fvg_analysis(all_candle_frames)
-                save_fib_fvg(fib_fvg)
-                smc_price_action = build_smc_price_action(all_candle_frames)
-                save_smc_price_action(smc_price_action)
-                ma_rsi = build_ma_rsi_analysis(all_candle_frames)
-                save_ma_rsi(ma_rsi)
-                gold_context_error = None
-                try:
-                    gold_context = load_gold_context(
-                        "data/gold_context.csv",
-                        as_of=tick.get("time") or datetime.now(timezone.utc),
-                    )
-                except (OSError, ValueError, csv.Error) as exc:
-                    gold_context = None
-                    gold_context_error = f"Optional gold context unavailable ({type(exc).__name__})"
-                    print(f"[GoldContext] {exc}")
-                gold_intelligence = build_gold_intelligence(
-                    all_candle_frames, gold_context,
+                packets = build_research_packets(
+                    all_candle_frames, timeframes=required,
                     as_of=tick.get("time") or datetime.now(timezone.utc),
-                    context_error=gold_context_error
+                    fib_research_report=fib_research_report,
+                    audit_logger=self.audit,
+                    gold_context_path="data/gold_context.csv",
+                    builders=engine_builders,
                 )
-                save_gold_intelligence(gold_intelligence)
-                tracker_snapshot = update_zone_tracker(fib_fvg, audit_logger=self.audit)
-                current_research = research_for_frames(
-                    all_candle_frames, fib_research_report, build_fib_fvg_research
-                )
-                if current_research is not fib_research_report:
-                    save_fib_fvg_research(current_research)
-                fib_research_report = current_research
-                radar = scan_trade_radar(
-                    all_candle_frames,
-                    candle_matrix,
-                    intelligence=gold_intelligence,
-                    fib_fvg=fib_fvg,
-                    smc_price_action=smc_price_action,
-                    ma_rsi=ma_rsi,
-                )
-                save_radar(radar)
+                candle_matrix = packets.candle_matrix
+                fib_fvg = packets.fib_fvg
+                smc_price_action = packets.smc_price_action
+                ma_rsi = packets.ma_rsi
+                gold_intelligence = packets.gold_intelligence
+                tracker_snapshot = packets.tracker_snapshot
+                fib_research_report = packets.fib_research_report
+                radar = packets.radar
 
                 # Filter
                 filtered, htf_bias, regime, kz_active, kz_name = \
@@ -549,24 +531,15 @@ class XAUUSDScanner:
                 self._print_status(tick, htf_bias, regime, kz_active, kz_name, confluence)
                 require_same_account(self._account, self.feed.get_account())
                 require_fresh_tick(tick)
-                live_readiness = require_live_frames(
-                    all_candle_frames, as_of=datetime.now(timezone.utc), required=required, validate_contents=False
+                live_readiness = compute_live_readiness(
+                    all_candle_frames, required=required,
+                    builders=engine_builders
                 )
-                export_snapshot = build_export_snapshot(
+                export_snapshot = build_shared_export_snapshot(
                     symbol=self.feed.symbol,
-                    df_map=all_candle_frames,
+                    frames=all_candle_frames,
                     filtered=filtered,
-                    intelligence=gold_intelligence,
-                    radar=radar,
-                    candle_matrix=candle_matrix,
-                    fib_fvg=fib_fvg,
-                    fib_fvg_tracker=tracker_snapshot,
-                    fib_fvg_research=fib_research_report,
-                    smc_price_action=smc_price_action,
-                    ma_rsi=ma_rsi,
-                    public_snapshot=(
-                        gold_context.to_dict() if gold_context else {}
-                    ),
+                    packets=packets, builders=engine_builders,
                     source_metadata={
                         **self.feed.get_source_identity(),
                         "account_identity_sha256": self._account["account_identity_sha256"],
@@ -576,7 +549,7 @@ class XAUUSDScanner:
                     },
                 )
                 export_snapshot["live_readiness"] = live_readiness
-                save_export_snapshot(export_snapshot)
+                save_shared_export_snapshot(export_snapshot, builders=engine_builders)
 
                 # Alert grade A/B only
                 for tf, patterns in filtered.items():
