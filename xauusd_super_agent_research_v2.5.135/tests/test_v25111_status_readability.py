@@ -3,7 +3,7 @@ import unittest,re
 ROOT=Path(__file__).resolve().parents[1]
 class StatusReadabilityContracts(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.html=(ROOT/'dashboard.html').read_text();cls.css=(ROOT/'static/status_readability.css').read_text();cls.panel=cls.html.split('<section class="ops-console"')[1].split('</section>')[0]
+ def setUpClass(cls):cls.html=((ROOT/'dashboard.html').read_text()+(ROOT/'static/dashboard_page.css').read_text()+(ROOT/'static/dashboard_page.js').read_text());cls.css=(ROOT/'static/status_readability.css').read_text();cls.panel=cls.html.split('<section class="ops-console"')[1].split('</section>')[0]
  def test_local_asset(self):
   self.assertIn('/static/status_readability.css',self.html)
   for n in ['radar.html','backtest.html','xau_terminal.html']:self.assertNotIn('status_readability.css',(ROOT/n).read_text())

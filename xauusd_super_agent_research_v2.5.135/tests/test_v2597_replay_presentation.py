@@ -7,7 +7,7 @@ class Nodes(HTMLParser):
  def __init__(self):super().__init__();self.nodes=[]
  def handle_starttag(self,tag,attrs):self.nodes.append((tag,dict(attrs)))
 class ReplayPresentationTests(unittest.TestCase):
- def source(self):return (R/'xau_terminal.html').read_text()
+ def source(self):return ((R/'xau_terminal.html').read_text()+(R/'static/terminal_page.js').read_text())
  def nodes(self):p=Nodes();p.feed(self.source());return p.nodes
  def focus(self,body):
   s=self.source();f=s[s.index('function syncReplayPresentation()'):s.index('function toggleReplay()')]

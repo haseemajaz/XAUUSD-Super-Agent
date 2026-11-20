@@ -3,7 +3,7 @@ import unittest
 R=Path(__file__).resolve().parents[1]
 class SessionHistoryContracts(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.html=(R/'dashboard.html').read_text();cls.css=(R/'static/session_history.css').read_text();cls.js=(R/'static/session_history.js').read_text()
+ def setUpClass(cls):cls.html=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());cls.css=(R/'static/session_history.css').read_text();cls.js=(R/'static/session_history.js').read_text()
  def test_heading(self):self.assertIn('Session signal history</h3>',self.html)
  def test_scope(self):self.assertIn('not executed trades. Reload clears',self.html)
  def test_described(self):self.assertIn('aria-describedby="session-history-scope session-history-status"',self.html)

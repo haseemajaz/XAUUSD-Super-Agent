@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess,unittest
 R=Path(__file__).resolve().parents[1]
 class PresentationTests(unittest.TestCase):
- def source(self):return (R/'xau_terminal.html').read_text()
+ def source(self):return ((R/'xau_terminal.html').read_text()+(R/'static/terminal_page.js').read_text())
  def lower(self,body):
   s=self.source();fn=s[s.index('const LOWER_STUDIES='):s.index('function renderIndicatorLists()')]
   setup="const assert=require('assert'),S={indicators:new Set(),charts:[{draw(){draws++}}]};let draws=0,renders=0,saves=0;function renderIndicatorLists(){renders++;normalizeStudySelection()}function saveWorkspace(){saves++}"

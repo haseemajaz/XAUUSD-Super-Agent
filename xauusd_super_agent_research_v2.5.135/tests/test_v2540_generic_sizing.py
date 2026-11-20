@@ -129,7 +129,7 @@ class GenericSizingBrowserTests(unittest.TestCase):
 
     def harness(self):
         return r'''const fs=require('fs'),vm=require('vm'),assert=require('assert');
-        const html=fs.readFileSync('dashboard.html','utf8');
+        const html=fs.readFileSync('static/dashboard_page.js','utf8'); // v2.5.136: dashboard script extracted from dashboard.html
         const section=html.slice(html.indexOf('// ── Position size calculator'),html.indexOf('// Recalculate when signal is clicked'));
         const elements=new Map(['ps-risk','ps-pv','ps-lot','ps-sl','ps-usd'].map(id=>[id,{value:'1',textContent:'old size'}]));
         const document={getElementById:id=>elements.get(id)||null};
@@ -178,7 +178,7 @@ class GenericSizingBrowserTests(unittest.TestCase):
         self.run_js('''elements.clear();await context.calcPositionSize();''')
 
     def test_selected_setup_clear_invalidates_sizing_immediately(self):
-        self.run_js(r'''const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
+        self.run_js(r'''const scripts=html; // v2.5.136: html var holds the extracted dashboard_page.js source
         const rest=scripts.slice(scripts.indexOf('function clearSelectedSetup(')),end=rest.search(/\n(?=(?:async )?function |setInterval\()/);
         vm.runInContext(end<0?rest:rest.slice(0,end),context);context.clearSelectedSetup();unavailable();''')
 

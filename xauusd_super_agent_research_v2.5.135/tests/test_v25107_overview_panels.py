@@ -9,7 +9,7 @@ class Elements(HTMLParser):
 class OverviewPanels(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.html=(ROOT/'dashboard.html').read_text();cls.css=(ROOT/'static/dashboard_refresh.css').read_text().split('/* v2.5.107:')[1];cls.js=(ROOT/'static/overview_panels.js').read_text();p=Elements();p.feed(cls.html);cls.tabs=[a for t,a in p.tags if a.get('role')=='tab'];cls.panels=[a for t,a in p.tags if a.get('role')=='tabpanel'];cls.tags=p.tags
+  cls.html=((ROOT/'dashboard.html').read_text()+(ROOT/'static/dashboard_page.css').read_text()+(ROOT/'static/dashboard_page.js').read_text());cls.css=(ROOT/'static/dashboard_refresh.css').read_text().split('/* v2.5.107:')[1];cls.js=(ROOT/'static/overview_panels.js').read_text();p=Elements();p.feed(cls.html);cls.tabs=[a for t,a in p.tags if a.get('role')=='tab'];cls.panels=[a for t,a in p.tags if a.get('role')=='tabpanel'];cls.tags=p.tags
  def node(self,code):
   r=subprocess.run(['node','-e',code],capture_output=True,text=True);self.assertEqual(r.returncode,0,r.stderr);return json.loads(r.stdout)
  def target(self,index,key,count=5):

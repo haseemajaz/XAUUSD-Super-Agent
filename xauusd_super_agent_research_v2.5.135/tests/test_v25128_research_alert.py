@@ -8,14 +8,14 @@ class ResearchAlertContracts(unittest.TestCase):
   s=(R/'static/research_alert.js').read_text()
   for x in ['fetch(', 'localStorage', '/api/', 'order_send']:self.assertNotIn(x,s)
  def test_real_buttons(self):
-  s=(R/'dashboard.html').read_text()
+  s=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text())
   for x in ['dismiss','pin','permission']:self.assertIn(f'<button id="research-alert-{x}" type="button"',s)
  def test_no_automatic_permission(self):
-  s=(R/'dashboard.html').read_text().split('function fireGradeAAlert(setup){')[1].split('function buildSetups')[0]
+  s=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text()).split('function fireGradeAAlert(setup){')[1].split('function buildSetups')[0]
   self.assertNotIn('requestPermission',s);self.assertIn('typeof Notification',s);self.assertNotIn('innerHTML',s)
- def test_nonmodal_labelled(self):self.assertIn('hidden aria-labelledby="research-alert-title"',(R/'dashboard.html').read_text())
- def test_stale_force_hide(self):self.assertIn('window.ResearchAlert) window.ResearchAlert.hide();',(R/'dashboard.html').read_text())
- def test_research_copy(self):self.assertIn('not win probabilities or trade approval',(R/'dashboard.html').read_text())
+ def test_nonmodal_labelled(self):self.assertIn('hidden aria-labelledby="research-alert-title"',((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text()))
+ def test_stale_force_hide(self):self.assertIn('window.ResearchAlert) window.ResearchAlert.hide();',((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text()))
+ def test_research_copy(self):self.assertIn('not win probabilities or trade approval',((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text()))
  def test_timer_contracts(self):
   script=r'''
 const assert=require('assert'),{createExpiry,permissionState}=require('./static/research_alert.js');

@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class AlertPresentation(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.s=(ROOT/'xau_terminal.html').read_text();cls.css=(ROOT/'static/workspace_ui.css').read_text()
+  cls.s=((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text());cls.css=(ROOT/'static/workspace_ui.css').read_text()
   helpers=cls.s[cls.s.index('function alertListView('):cls.s.index('function createAlert()')]
   escape=cls.s[cls.s.index('function esc('):cls.s.index('function timeLabel(')]
   js=escape+helpers+r'''

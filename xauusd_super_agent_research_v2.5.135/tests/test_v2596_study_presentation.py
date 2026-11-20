@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess, unittest
 R=Path(__file__).resolve().parents[1]
 class StudyPresentationTests(unittest.TestCase):
- def source(self):return (R/'xau_terminal.html').read_text()
+ def source(self):return ((R/'xau_terminal.html').read_text()+(R/'static/terminal_page.js').read_text())
  def scale(self,body):
   s=self.source();fn=s[s.index(' studyScale(g,id){'):s.index('\n studies(c,g){')].strip().replace('studyScale(g,id){','function studyScale(g,id){',1)
   setup="const assert=require('assert');const context={h:500,calc:{}},g={top:100,priceH:200,start:0,end:3,rows:[{v:0},{v:20},{v:50}]};const run=id=>studyScale.call(context,g,id);"

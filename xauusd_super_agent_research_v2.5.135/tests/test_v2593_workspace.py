@@ -7,7 +7,7 @@ class WorkspaceTests(unittest.TestCase):
   result=subprocess.run(['node','-e',source+'\n'+body],capture_output=True,text=True)
   self.assertEqual(result.returncode,0,result.stderr)
  def terminal_funcs(self):
-  s=(ROOT/'xau_terminal.html').read_text();return s[s.index('function validDrawingScope('):s.index('function ema(')]
+  s=((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text());return s[s.index('function validDrawingScope('):s.index('function ema(')]
  def terminal_setup(self,raw):
   import json
   return "const assert=require('assert');let calls=[];const toast=(...x)=>calls.push(x);const TF=['M1','M5','M15','H1'];const COLORS={blue:'blue'};const INDICATORS=[{id:'ema20'},{id:'volume'}];const S={layout:1,tf:['M1','M5','M15','H1'],indicators:new Set(['ema20']),drawings:{},alerts:[]};const localStorage={getItem:()=>"+json.dumps(raw)+",setItem(){}};"+self.terminal_funcs()
@@ -40,13 +40,13 @@ class WorkspaceTests(unittest.TestCase):
  def test_backtest_viewport(self):self.assertIn('name="viewport"',(ROOT/'backtest.html').read_text())
  def test_radar_requires_coherent_publication(self):
   s=(ROOT/'radar.html').read_text();self.assertIn("packet.ready!==true",s);self.assertIn('publication.publication_id',s);self.assertIn('clearRadar',s)
- def test_no_automatic_notification_prompt(self):self.assertNotIn('Notification.requestPermission()', (ROOT/'xau_terminal.html').read_text())
- def test_keyboard_excludes_editable_fields(self):self.assertIn("e.target.closest('input,textarea,select,[contenteditable=\"true\"]')",(ROOT/'xau_terminal.html').read_text())
+ def test_no_automatic_notification_prompt(self):self.assertNotIn('Notification.requestPermission()', ((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text()))
+ def test_keyboard_excludes_editable_fields(self):self.assertIn("e.target.closest('input,textarea,select,[contenteditable=\"true\"]')",((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text()))
  def test_local_assets_exist(self):
   for file in ['dashboard.html','xau_terminal.html','backtest.html','radar.html']:
    for ref in re.findall(r'(?:src|href)="(/static/[^\"]+)"',(ROOT/file).read_text()):self.assertTrue((ROOT/ref.lstrip('/')).is_file(),ref)
  def test_theme_choices_and_safe_persistence(self):
   s=(ROOT/'static/workspace_ui.js').read_text();self.assertIn("['system','light','dark']",s);self.assertIn("catch(_){}",s);self.assertIn("prefers-color-scheme",s)
- def test_modal_accessible_name(self):self.assertIn('aria-labelledby="indicatorTitle"',(ROOT/'xau_terminal.html').read_text())
+ def test_modal_accessible_name(self):self.assertIn('aria-labelledby="indicatorTitle"',((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text()))
  def test_execution_remains_disabled(self):self.assertRegex((ROOT/'backtest.html').read_text(),r'id="run-btn" disabled')
 if __name__=='__main__':unittest.main()

@@ -40,15 +40,15 @@ class StoredOutcomesContracts(unittest.TestCase):
  def test_old_callback_invalidated(self):self.node("let gate;const l=api.createLoader({request:async()=>({ok:true,json:async()=>d}),view:()=>{},render:(_,g)=>gate=g});await l.load();const old=gate;assert(old());const p=l.load();assert(!old());await p;assert(gate())")
  def test_gate_true_during_render(self):self.node("const l=api.createLoader({request:async()=>({ok:true,json:async()=>d}),view:()=>{},render:(_,g)=>assert(g())});await l.load()")
  def test_dom_states(self):
-  h=(R/'dashboard.html').read_text();self.assertIn("data.hidden=!ready",h);self.assertIn("setAttribute('aria-busy',String(busy))",h)
+  h=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());self.assertIn("data.hidden=!ready",h);self.assertIn("setAttribute('aria-busy',String(busy))",h)
  def test_no_legacy_startup_job_following(self):
-  h=(R/'dashboard.html').read_text();self.assertIn('function btCheckExisting(){return btLoadResults();}',h)
+  h=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());self.assertIn('function btCheckExisting(){return btLoadResults();}',h)
  def test_existing_breakdowns_connected(self):
-  h=(R/'dashboard.html').read_text();self.assertIn('btRenderGrades(d.by_grade||{})',h);self.assertIn('btRenderTF(d.by_timeframe||{})',h);self.assertIn('btRenderRecentTrades(d.recent_trades||[])',h)
- def test_null_pf_not_zero(self):self.assertIn("d.profit_factor===null?'Not defined'",(R/'dashboard.html').read_text())
+  h=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());self.assertIn('btRenderGrades(d.by_grade||{})',h);self.assertIn('btRenderTF(d.by_timeframe||{})',h);self.assertIn('btRenderRecentTrades(d.recent_trades||[])',h)
+ def test_null_pf_not_zero(self):self.assertIn("d.profit_factor===null?'Not defined'",((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text()))
  def test_full_names(self):
-  h=(R/'dashboard.html').read_text();self.assertNotIn("esc(name.length>24?name.slice(0,24)",h);self.assertNotIn("esc(t.name.length>18?t.name.slice(0,18)",h)
- def test_absent_mc_hidden(self):self.assertIn("getElementById('bt-mc-block').hidden=!d.monte_carlo",(R/'dashboard.html').read_text())
+  h=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());self.assertNotIn("esc(name.length>24?name.slice(0,24)",h);self.assertNotIn("esc(t.name.length>18?t.name.slice(0,18)",h)
+ def test_absent_mc_hidden(self):self.assertIn("getElementById('bt-mc-block').hidden=!d.monte_carlo",((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text()))
  def test_static_helper_no_writes(self):
   s=(R/'static/stored_outcomes.js').read_text();self.assertNotIn("method:'POST'",s);self.assertNotIn('localStorage',s)
  def test_mobile_layout_and_focus(self):

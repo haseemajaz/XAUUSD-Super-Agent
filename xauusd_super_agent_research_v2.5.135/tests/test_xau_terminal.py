@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class XAUUSDStudioTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.html = (ROOT / "xau_terminal.html").read_text(encoding="utf-8")
+        cls.html = ((ROOT / "xau_terminal.html").read_text(encoding="utf-8") + (ROOT / "static" / "terminal_page.js").read_text(encoding="utf-8"))
         cls.server = (ROOT / "server.py").read_text(encoding="utf-8")
 
     def test_terminal_covers_all_supported_timeframes_and_studies(self):
@@ -37,7 +37,7 @@ class XAUUSDStudioTests(unittest.TestCase):
     def test_terminal_has_no_external_runtime_dependency(self):
         import re
         sources=re.findall(r'<script[^>]*src=["\']([^"\']+)',self.html)
-        self.assertEqual(sources,["/static/workspace_ui.js","/static/live_safety.js","/static/terminal_candle_csv.js","/static/terminal_study_safety.js","/static/terminal_quote_view.js"])
+        self.assertEqual(sources,["/static/workspace_ui.js","/static/live_safety.js","/static/terminal_candle_csv.js","/static/terminal_study_safety.js","/static/terminal_quote_view.js","/static/terminal_page.js"])
         self.assertTrue((ROOT/"static/live_safety.js").exists())
         self.assertTrue((ROOT/"static/terminal_candle_csv.js").exists())
         self.assertIn('href="/static/workspace_ui.css"', self.html)

@@ -5,7 +5,7 @@ R=Path(__file__).resolve().parents[1]
 class SignalListAccuracy(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.html=(R/'dashboard.html').read_text();cls.js=(R/'static/signal_cards.js').read_text();cls.css=(R/'static/signal_cards.css').read_text()
+  cls.html=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());cls.js=(R/'static/signal_cards.js').read_text();cls.css=(R/'static/signal_cards.css').read_text()
  def test_missing_price_not_zero(self):
   self.assertIn('if(n===null||n<=0)return "—";',self.html)
   self.assertIn('if(n<0.005)return "< $0.01";',self.html)

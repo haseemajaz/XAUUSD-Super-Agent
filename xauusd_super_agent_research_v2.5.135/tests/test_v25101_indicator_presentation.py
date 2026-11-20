@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class IndicatorPresentation(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.s=(ROOT/'xau_terminal.html').read_text();cls.css=(ROOT/'static/workspace_ui.css').read_text()
+  cls.s=((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text());cls.css=(ROOT/'static/workspace_ui.css').read_text()
   constants=cls.s[cls.s.index('const INDICATORS='):cls.s.index('const S=')]
   helpers=cls.s[cls.s.index('const INDICATOR_NOTES='):cls.s.index('function renderIndicatorLists()')]
   js="const COLORS={blue:'blue',gold:'gold',purple:'purple',cyan:'cyan',orange:'orange'},S={indicators:new Set()};"+constants+helpers+"""

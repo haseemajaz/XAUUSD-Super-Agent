@@ -21,7 +21,7 @@ class SessionLabelConsistency(unittest.TestCase):
                 row=collect_session_context(df,tf)
                 self.assertEqual(len(row),1,(tf,end))
                 cases.append(row[0])
-        html=(ROOT/'dashboard.html').read_text(encoding='utf-8')
+        html=((ROOT/'dashboard.html').read_text()+(ROOT/'static/dashboard_page.css').read_text()+(ROOT/'static/dashboard_page.js').read_text())
         begin=html.index('const SESSION_CONTEXT_RULES=Object.freeze(')
         end=html.index('// The current server publishes neutral session evidence',begin)
         js=html[begin:end]+'''\nconst rows=JSON.parse(require('fs').readFileSync(0,'utf8')); const labels=Object.keys(SESSION_CONTEXT_RULES);let errors=[];for(const row of rows){const t=Date.parse(row.decision_time_utc)/1000;const good=getSessionQuality([row],row.timeframe,true,t);if(good.state==='unavailable')errors.push(['valid',row,good]);for(const name of labels){if(name===row.name)continue;const bad=getSessionQuality([{...row,name}],row.timeframe,true,t);if(bad.reason!=='label-time-mismatch')errors.push(['mismatch',row,name,bad]);}}console.log(JSON.stringify({cases:rows.length,errors}));'''

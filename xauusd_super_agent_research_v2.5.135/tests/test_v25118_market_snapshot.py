@@ -3,7 +3,7 @@ import re,unittest
 R=Path(__file__).resolve().parents[1]
 class MarketSnapshotContracts(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.html=(R/'dashboard.html').read_text();cls.css=(R/'static/market_snapshot.css').read_text()
+ def setUpClass(cls):cls.html=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());cls.css=(R/'static/market_snapshot.css').read_text()
  def test_named_section(self):self.assertIn('<section id="quote-strip" aria-labelledby="market-snapshot-heading">',self.html)
  def test_heading(self):self.assertIn('<h2 id="market-snapshot-heading">Market snapshot</h2>',self.html)
  def test_mid_label(self):self.assertIn('Mid price · USD',self.html)

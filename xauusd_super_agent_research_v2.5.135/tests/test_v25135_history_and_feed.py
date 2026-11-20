@@ -4,7 +4,7 @@ R=Path(__file__).resolve().parents[1]
 class HistoryAndFeedContracts(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.html=(R/'dashboard.html').read_text();cls.history=cls.html.split('function addLog(s){',1)[1].split('function rOps(data){',1)[0];cls.ops=cls.html.split('function rOps(data){',1)[1].split('// ── Main fetch',1)[0];cls.js=(R/'static/session_history.js').read_text()
+  cls.html=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());cls.history=cls.html.split('function addLog(s){',1)[1].split('function rOps(data){',1)[0];cls.ops=cls.html.split('function rOps(data){',1)[1].split('// ── Main fetch',1)[0];cls.js=(R/'static/session_history.js').read_text()
  def test_history_data_is_literal(self):self.assertNotIn('innerHTML',self.history);self.assertIn('el.textContent=String(value',self.history)
  def test_direction_is_not_implicitly_sell(self):self.assertIn('s.direction==="BEARISH"?"sell":"watch"',self.history);self.assertIn('Direction: ',self.history)
  def test_history_prices_are_validated(self):self.assertEqual(self.history.count('signalCardPrice('),3)

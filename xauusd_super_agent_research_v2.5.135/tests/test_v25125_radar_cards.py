@@ -4,7 +4,7 @@ R=Path(__file__).resolve().parents[1]
 class RadarCardContracts(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.html=(R/'dashboard.html').read_text();cls.js=(R/'static/radar_cards.js').read_text();cls.css=(R/'static/radar_cards.css').read_text()
+  cls.html=((R/'dashboard.html').read_text()+(R/'static/dashboard_page.css').read_text()+(R/'static/dashboard_page.js').read_text());cls.js=(R/'static/radar_cards.js').read_text();cls.css=(R/'static/radar_cards.css').read_text()
  def test_safe_raw_id(self):self.assertIn('data-radar-id="${esc(typeof o.id==="string"?o.id:"")}"',self.html)
  def test_semantic_heading(self):self.assertIn("createElement('h4')",self.js)
  def test_labelled_ranking(self):self.assertIn("'Grade ' + parts[0] + ' · Score '",self.js)

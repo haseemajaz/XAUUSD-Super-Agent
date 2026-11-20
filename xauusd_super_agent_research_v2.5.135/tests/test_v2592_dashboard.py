@@ -17,7 +17,7 @@ class DashboardBoundaryTests(unittest.TestCase):
     def test_only_valid_levels_expand_extent(self):self.run_js('let e=v.priceExtent([row(100)],[50,200,NaN,Infinity,-1]);assert(e.min<50&&e.max>200)')
     def test_missing_price_label_is_explicit(self):self.run_js('assert.equal(v.formatPrice(NaN),"—")')
 class DashboardSourceTests(unittest.TestCase):
-    def setUp(self):self.html=(ROOT/'dashboard.html').read_text();self.css=(ROOT/'static/dashboard_refresh.css').read_text()
+    def setUp(self):self.html=((ROOT/'dashboard.html').read_text()+(ROOT/'static/dashboard_page.css').read_text()+(ROOT/'static/dashboard_page.js').read_text());self.css=(ROOT/'static/dashboard_refresh.css').read_text()
     def test_single_flight_has_finally_release(self):self.assertIn('if(fetchRender.inFlight)return;',self.html);self.assertIn('clearTimeout(timer);fetchRender.inFlight=false;',self.html)
     def test_missing_timeframe_not_retained(self):self.assertIn('G.candles=data.candles&&data.candles[G.cTF]||null;',self.html)
     def test_research_status_always_present(self):self.assertIn('Research only',self.html);self.assertIn('Execution disabled',self.html)

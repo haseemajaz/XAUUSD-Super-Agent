@@ -3,7 +3,7 @@ import json,re,subprocess,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 class InterfaceTests(unittest.TestCase):
- def terminal(self):return (ROOT/'xau_terminal.html').read_text()
+ def terminal(self):return ((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text())
  def run_data(self,chart,body):
   source=self.terminal();fn=source[source.index('function renderCandleData()'):source.index('function showCandleData()')]
   setup="const assert=require('assert'),S={active:0,replay:false,charts:["+json.dumps(chart)+"]};const elements={};const document={getElementById(id){return elements[id]||(elements[id]={})}};const esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"

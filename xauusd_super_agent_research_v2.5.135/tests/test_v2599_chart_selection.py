@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import unittest
 ROOT=Path(__file__).resolve().parents[1]
-HTML=(ROOT/'xau_terminal.html').read_text()
+HTML=((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text())
 CSS=(ROOT/'static/workspace_ui.css').read_text()
 HELPERS=HTML[HTML.index('function activateChart('):HTML.index('function syncTFButtons(')]
 class ChartSelectionTests(unittest.TestCase):

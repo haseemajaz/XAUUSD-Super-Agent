@@ -244,7 +244,7 @@ class BrowserSafetyTests(unittest.TestCase):
 
     def harness(self):
         return '''const fs=require('fs'),vm=require('vm'),assert=require('assert');
-        const html=fs.readFileSync('xau_terminal.html','utf8'),scripts=[...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/g)].map(x=>x[1]).join('\\n');
+        const html=fs.readFileSync('xau_terminal.html','utf8'),scripts=[...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/g)].map(x=>x[1]).join('\\n')+fs.readFileSync('static/terminal_page.js','utf8');
         const named=name=>{let start=scripts.indexOf('function '+name+'(');if(scripts.slice(start-6,start)==='async ')start-=6;const rest=scripts.slice(start),end=rest.search(/\\n(?=(?:async )?function |setInterval\\()/);return end<0?rest:rest.slice(0,end);};
         const elements=new Map();const document={getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',className:'',dataset:{},classList:{remove(){},add(){},toggle(){},contains(){return false}}});return elements.get(id)}};
         const S={state:null,charts:[],active:0,tf:['M1'],alerts:[{active:true,condition:'above',price:99,last:90,scope:{account:'a'.repeat(64),symbol:'XAUUSDm'}}],replay:false,last:0};
@@ -291,7 +291,7 @@ class BrowserSafetyTests(unittest.TestCase):
 
     def test_actual_dashboard_pause_clears_selection_chart_and_healthy_status(self):
         self.run_js('''const fs=require('fs'),vm=require('vm'),assert=require('assert');
-        const html=fs.readFileSync('dashboard.html','utf8'),scripts=[...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/g)].map(x=>x[1]).join('\\n');
+        const html=fs.readFileSync('dashboard.html','utf8'),scripts=[...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/g)].map(x=>x[1]).join('\\n')+fs.readFileSync('static/dashboard_page.js','utf8');
         const named=name=>{const rest=scripts.slice(scripts.indexOf('function '+name+'(')),end=rest.search(/\\n(?=(?:async )?function |setInterval\\()/);return end<0?rest:rest.slice(0,end);};
         const elements=new Map(),make=()=>({textContent:'',className:'',style:{},children:new Map(),querySelector(sel){if(!this.children.has(sel))this.children.set(sel,make());return this.children.get(sel)}}),document={getElementById(id){if(!elements.has(id))elements.set(id,make());return elements.get(id)}};
         const G={state:{connected:true},signals:[1],opportunities:[1],candles:[1],sel:{name:'old'},pSK:new Set(['old'])};
@@ -300,7 +300,7 @@ class BrowserSafetyTests(unittest.TestCase):
         assert.strictEqual(G.state,null);assert.strictEqual(G.candles,null);assert.strictEqual(G.sel,null);assert.strictEqual(G.pSK.size,0);assert.strictEqual(context.ops.connected,false);assert.strictEqual(context.account,null);assert.strictEqual(context.alertHidden,true);assert.strictEqual(context.cleared,true);assert.strictEqual(context.canvas.attrs['aria-hidden'],'true');assert.strictEqual(document.getElementById('chart-empty').style.display,'flex');''')
 
     def test_client_sources_include_timeout_watchdog_and_chart_request_versioning(self):
-        terminal=(ROOT/'xau_terminal.html').read_text();dashboard=(ROOT/'dashboard.html').read_text()
+        terminal=((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text());dashboard=((ROOT/'dashboard.html').read_text()+(ROOT/'static/dashboard_page.css').read_text()+(ROOT/'static/dashboard_page.js').read_text())
         for source in (terminal,dashboard):
             self.assertIn('/static/live_safety.js',source);self.assertIn('new AbortController()',source);self.assertIn('1000)',source)
         self.assertIn('requestId!==this.loadRequest',terminal);self.assertIn('seq!==fetchRender.latest',dashboard)
