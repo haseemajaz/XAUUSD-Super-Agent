@@ -796,6 +796,10 @@ class XAUUSDScanner:
             except Exception as e:
                 from trade_ledger import LedgerUnavailableError
                 from sqlite_resources import note_sqlite_failure
+                # Bind to a regular local: the exception variable `e` is
+                # cleared when the except block exits and is not a valid
+                # closure capture for nested helpers (ruff F821).
+                fatal_error = e
                 htf_dfs = {}
                 fib_research_report = {}
                 fatal_reason = None
@@ -817,14 +821,14 @@ class XAUUSDScanner:
                     # allow another cycle or disguise fatal quarantine as retry.
                     self._running = False
                     self._stop_requested = True
-                    self._last_fatal_error = e
+                    self._last_fatal_error = fatal_error
                     self._stop_reason = fatal_reason or "Failure diagnostics unavailable; restart required"
                     try:
                         event = getattr(self, '_stop_event', None)
                         if event is not None:
                             event.set()
                     except BaseException as secondary:
-                        note_sqlite_failure(e, 'stop event', secondary, context='Scanner diagnostics')
+                        note_sqlite_failure(fatal_error, 'stop event', secondary, context='Scanner diagnostics')
 
                 if fatal_reason:
                     mark_stopped()

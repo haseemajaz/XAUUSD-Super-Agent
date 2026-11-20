@@ -1,0 +1,85 @@
+"""v2.5.136 Step 0 regression tests: F821 fix, pinned requirements,
+baseline release manifest.
+
+House pattern: source-level assertions where the behaviour under test
+is a source property (same style as the existing substring suites).
+"""
+import hashlib
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class TestScannerFatalHandlerBinding(unittest.TestCase):
+    def test_fatal_error_is_bound_to_a_regular_local(self):
+        source = (ROOT / "scanner.py").read_text(encoding="utf-8")
+        self.assertIn("fatal_error = e", source)
+
+    def test_nested_mark_stopped_uses_fatal_error_not_exception_var(self):
+        source = (ROOT / "scanner.py").read_text(encoding="utf-8")
+        self.assertIn("self._last_fatal_error = fatal_error", source)
+        self.assertIn(
+            "note_sqlite_failure(fatal_error, 'stop event'", source)
+        self.assertNotIn("self._last_fatal_error = e\n", source)
+
+
+class TestPinnedRequirements(unittest.TestCase):
+    def test_every_requirement_is_exactly_pinned(self):
+        lines = [
+            line.strip()
+            for line in (ROOT / "requirements.txt").read_text(
+                encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertIn("==", line, line)
+            self.assertNotIn(">=", line, line)
+
+    def test_validated_versions_are_the_pins(self):
+        text = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        for pin in ("flask==3.1.3", "flask-cors==6.0.5", "pandas==2.1.4",
+                    "numpy==1.26.4", "scipy==1.11.4"):
+            self.assertIn(pin, text)
+
+
+class TestBaselineManifest(unittest.TestCase):
+    def test_v25135_manifest_exists_and_verifies(self):
+        # The manifest records the PRISTINE v2.5.135 baseline (git tag
+        # v2.5.135). Files changed by the v2.5.136 programme itself are
+        # excluded; every other present file must hash to baseline.
+        changed_by_programme = {
+            "scanner.py", "server.py", "requirements.txt",
+            "SETUP_WINDOWS.bat", "DEEP_AUDIT_REPORT_v2.5.135.md",
+            "build_info.py", "README.md", "dashboard.py",
+            "dashboard.html", "xau_terminal.html", "DOCS.html",
+            "backtest.html", "radar.html", "view_radar.py",
+        }
+        manifest = ROOT / "RELEASE_MANIFEST_v2.5.135.sha256"
+        self.assertTrue(manifest.exists())
+        entries = {}
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                digest, rel = line.split("  ", 1)
+                entries[rel] = digest
+        self.assertGreater(len(entries), 900)
+        checked = 0
+        for rel, digest in entries.items():
+            if rel in changed_by_programme or "/" in rel:
+                continue
+            target = ROOT / rel
+            if not target.exists():
+                continue
+            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            self.assertEqual(actual, digest, rel)
+            checked += 1
+        self.assertGreater(checked, 50)
+        # Spot-check two large untouched modules explicitly.
+        for rel in ("patterns.py", "trade_ledger.py"):
+            actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+            self.assertEqual(actual, entries[rel], rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

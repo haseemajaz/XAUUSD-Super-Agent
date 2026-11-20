@@ -1,7 +1,10 @@
-MetaTrader5>=5.0.45
-pandas>=2.0.0
-numpy>=1.24.0
-scipy>=1.10.0
-flask>=3.0.0
-flask-cors>=4.0.0
-win10toast>=0.9; sys_platform == "win32"
+# Pinned exact versions (v2.5.136, Step 0). The full Python suite
+# passes under exactly this set. Bump deliberately, re-run the suite,
+# and re-run pip-audit before release.
+MetaTrader5==5.0.45; sys_platform == "win32"
+pandas==2.1.4
+numpy==1.26.4
+scipy==1.11.4
+flask==3.1.3
+flask-cors==6.0.5
+win10toast==0.9; sys_platform == "win32"

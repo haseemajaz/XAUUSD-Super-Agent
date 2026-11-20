@@ -89,11 +89,25 @@ timeout /t 4 /nobreak >nul
 goto :install_requirements
 
 :verify
-echo [4/4] Verifying MT5 and application modules...
+echo [4/5] Verifying MT5 and application modules...
 ".venv\Scripts\python.exe" -c "import MetaTrader5 as mt5; import pandas,numpy,scipy,flask; print('MetaTrader5 module OK:', mt5.__version__); print('Application dependencies OK')"
 if errorlevel 1 goto :requirements_failed
 ".venv\Scripts\python.exe" -m pip check
 if errorlevel 1 goto :requirements_failed
+
+echo [5/5] Auditing pinned dependencies for known vulnerabilities...
+REM pip-audit checks the exact pins in requirements.txt against the
+REM vulnerability database. A failure here is a warning, not a setup
+REM failure: pip-audit needs network access and its own resolver venv,
+REM which some locked-down machines block. If it reports actual
+REM vulnerabilities, do not use this install until they are fixed.
+".venv\Scripts\python.exe" -m pip install --disable-pip-version-check --no-input "pip-audit==2.10.1" >nul 2>&1
+if errorlevel 1 (
+  echo [WARN] pip-audit could not be installed; dependency audit skipped.
+) else (
+  ".venv\Scripts\python.exe" -m pip_audit -r requirements.txt
+  if errorlevel 1 echo [WARN] pip-audit reported findings or could not complete; see output above.
+)
 
 echo.
 echo ============================================================
