@@ -1,0 +1,28 @@
+VALIDATION REPORT — v2.5.17 startup hotfix
+Baseline: v2.5.16, 378 tests. Added: 19. Complete suite: 397.
+Source suite: PASS, 397/397 in 6.472 seconds.
+Packaged-copy suite: PASS, 397/397 (release-run log retained separately).
+Python: PASS, 108 files AST-parsed and compiled.
+JavaScript: PASS, 1 standalone file and 5 inline bundles, Node syntax checks.
+Static execution-marker scan: no order_send/TRADE_ACTION_DEAL/place_order/submit_order
+in production Python; no automatic order-execution feature added.
+Archive: PASS, ZIP CRC and exact member set.
+Manifest: PASS, all 218 payload files hashed and verified from ZIP.
+Manifest excludes itself; ZIP checksum is in the adjacent .zip.sha256 file.
+No runtime account data, database, bytecode or old manifests shipped.
+
+Reproductions:
+- Headless real UI construction reproduced and fixed undefined sep NameError.
+- Actual scanner event loop + real tracker/audit reproduced payload ValueError.
+- Actual mixed web pattern loop reproduced WATCH direction-gate ValueError.
+- Related nested event list and stale version banner corrected.
+- Complete loop harnesses now reach success with mocked feed/analysis.
+- Fault-injected transient WinError 5/32/33 replacement retries; persistent failures
+  preserve destination and clean temporary file. Other errors are not retried.
+- OS singleton tested with independent Linux process and forced exit.
+- Windows locking calls/conflicts tested with mock msvcrt backend.
+
+Not tested: real Windows GUI/thread/window rendering, Windows terminal/MT5 feed,
+antivirus/ACL contention, broker fills, or a sustained Windows soak run.
+Lease protects standard live entrypoints, not embedded/standalone writers or
+separate installations configured with shared paths. Ledger schema remains 3.

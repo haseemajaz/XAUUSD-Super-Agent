@@ -1,0 +1,31 @@
+VALIDATION REPORT — v2.5.33
+
+Verified delivered v2.5.32 ZIP baseline SHA-256:
+22b1f5634c1d57aab16a301c378106cfa1d6b17d8bb0a006db95c46e46ec664a
+ZIP CRC and all 285 payload hashes passed. Baseline: 986/986 tests, 22.296s.
+
+Source: Ran 1030 tests in 22.546s, OK.
+Clean staged tree: Ran 1030 tests in 21.289s, OK.
+New regressions: 44 methods in tests/test_v2533_numerical_reporting.py.
+Python AST and compileall: 131 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+DB schema versions unchanged: web 4, paper 3, tracker 3.
+No strategy, new application dependency or automatic-order capability added.
+NumPy was already declared in requirements.txt.
+Live MT5 backtesting remains intentionally disabled for shared SDK ownership safety.
+
+Packaging verifies exact archive member set, ZIP CRC and every payload SHA-256.
+Payload: 290 files plus RELEASE_MANIFEST_v2.5.33.sha256.
+ZIP digest is supplied in its separate .sha256 sidecar.
+ZIP-reconstructed packaged tree: Ran 1030 tests in 22.561s, OK.
+Final packaging changes only this validation record; the final ZIP is also reconstructed
+and its full suite rerun, with the result checked before file delivery.
+
+Platform: Linux Python 3.13 with installed Flask QA support. Synthetic boundary fixtures,
+real statistical/report/audit/SQLite functions and injected errors were exercised.
+Native Windows/Python 3.12/Tk/MT5 broker startup/fills were not available.
+No performance/profitability or production certification is implied by passing tests.
+Bootstrap/Wilson statistical assumptions and out-of-sample evidence remain unverified.
+Acceptance compares unrounded binary64 metrics; display precision is not gate precision.
+Audit-signal-order R drawdown is not realized cash/account-equity drawdown.
+Upgrade: stop all launchers, back up and preserve coordinated histories/bindings/risk/audit.

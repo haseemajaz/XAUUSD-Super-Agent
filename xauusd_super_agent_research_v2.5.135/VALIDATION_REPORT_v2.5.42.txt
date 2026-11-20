@@ -1,0 +1,25 @@
+XAUUSD Super Agent Research v2.5.42 — validation
+
+Source: 1,268/1,268 tests passed (15.806s).
+Clean staging copy: 1,268/1,268 tests passed (15.031s).
+Python: 143 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 23 methods, including real temporary SQLite WAL copies,
+independent-writer exclusion, controlled process exit and injected failures.
+Prior v2.5.41 against new tests: 5 failures, 2 errors, 15 skips; one pass.
+The skipped methods depend on the new helper absent in that baseline.
+
+Release packaging checks require ZIP CRC, exact membership, all payload SHA-256
+values and no bundled databases/caches. Manifest excludes its own checksum.
+The final extracted ZIP is tested again after packaging; its observed results
+and archive digest are provided in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy expansion or added order-execution capability.
+No production/broker data used in these tests.
+
+Compatibility: hard-link-capable trusted local/same-filesystem storage required;
+unsupported publication fails closed. Directory fsync is best effort.
+Hidden interrupted-copy orphans are not completed backups or automatic restore
+inputs. Native Windows/Tk/MT5, real storage/power-loss, sustained contention and
+coordinated restore/broker demo-shadow validation remain outstanding.

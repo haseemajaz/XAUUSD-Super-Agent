@@ -1,0 +1,23 @@
+# v2.5.110 — readable Overview setup controls
+
+## Findings and improvements
+Overview → Setups placed an unassociated Hide after label, a narrow range control, its value and an H1 confirmation button in one crowded row. Shared input styling made the slider resemble a large filled block. The quality filters already received aria-pressed from the existing dashboard accessibility helper; the H1 toggle did not. This release adds explicit visible On/Off badges to all four toggles and pressed-state exposure to H1, retaining the existing quality-filter state semantics.
+
+The expiry slider now spans the panel, has a 44px interaction area, a distinct track/thumb and visible focus. Its associated label and visible value share the row above. An explicit matching accessible name prevents the shared generic input-label helper from overriding the new label. Native arrow/Home/End interaction, 5–60 minute bounds, step5, default30 and updateExpiry handler remain unchanged. aria-valuetext announces minutes; the duplicated visual value is hidden from assistive technology.
+
+The H1 control is labelled H1 conflict filter, with accurate persistent help: enabling it excludes non-H1 setups that disagree with directional H1 bias; neutral H1 does not block them. This corrects the previous overly strict tooltip wording without changing the decision rule. Expiry help clarifies that the control affects time since first detection in the list, not order placement or closing. Confidence and Session quality labels replace abbreviations. Three full-width quality toggles preserve DOM/reading/tab order, have 44px targets, consistent padding and clear on/off text. No new toggle handlers, storage or network calls were added.
+
+## Verification
+Input v109 archive SHA256 e4b31661fb26eccaa8f503061e0b4657ab7f43bfeddbc98a0acbea358c16bad9; CRC, membership and all 598 payload hashes verified. Sandbox dependencies Flask/flask-cors were restored from declared requirements; no requirements edits. Untouched baseline passed 3721 tests. This pass adds 18 unit contracts, for 3739 tests total, and 208 synthetic browser assertions. Source/stage/extracted-ZIP acceptance, retained checks and integrity results are in delivery_gate.json in the companion evidence.
+
+The browser harness covers both themes, widths320/390/600/650/768/1100/1101/1440, contained targets and reading order, labelled range/value/focus, native arrows/Home/End, Space/Enter toggling, focus retention, unchanged source packet data, no requests caused by controls, full-tab scrolling and desktop filter/result reachability, tab-navigation retention and missing-helper fallback. Synthetic fixtures do not exercise a broker. Exact source scope checks establish unchanged setup calculation logic.
+
+Visual review fixed an initial value placement below the slider and a visual/DOM ordering mismatch in a two-column candidate layout. A browser assertion exposed the shared generic accessible name overriding the visible label; explicit matching names fixed it. Desktop review also found controls extending beyond the fixed-height sidebar; full-tab scrolling now keeps filters and results reachable. An interim archive lacked that refinement and failed the newly added reachability assertion; it was rebuilt before final acceptance. Final screenshots and an independent static render are inspected individually. Sampled contrast checks cover new controls, not every unchanged app style. This is Chromium/Linux evidence, not full WCAG, screen-reader, cross-browser or real-device certification.
+
+## Scope and limits
+Dashboard inline scripts are byte-identical after normalizing exactly two H1 tooltip strings. Existing filter handlers, expiry decisions, setup/grade/risk calculations, thresholds, rendering rules, publication validation, persistence, endpoints and execution safeguards are unchanged. Shared assets and other pages, including v109 Radar filters, v108 Analytics cards and v106 Chart palette, are byte-identical. New page-local presentation assets only expose existing state and style the controls.
+
+No installed runtime was modified. Execution remains disabled. Screenshots, account values and LIVE/HEALTHY labels are synthetic fixtures, not connectivity or performance proof. Windows/MT5 and authentic broker acceptance remain OPEN. Counts are per-suite assertions/scenarios, not unique real-world workflows.
+
+## Handoff
+Verify checksums, back up runtime state, stop the prior process and extract into a fresh directory rather than overwriting live state. Complete native shadow-mode acceptance before operational use. This archive is downloadable/tested, not installed.

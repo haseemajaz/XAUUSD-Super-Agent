@@ -1,0 +1,43 @@
+VALIDATION REPORT — v2.5.23 UTC identity / atomic candle corrections
+Baseline v2.5.22: 576 tests. Added: 40. Total: 616.
+PASS source suite: 616/616 in 8.890 seconds.
+PASS packaged-copy suite: 616/616 (separate release-run log retained).
+PASS Python AST parsing and compilation: 116 files.
+PASS Node syntax checks: 1 standalone JavaScript file + 5 inline bundles.
+PASS production execution-marker scan: no order_send/TRADE_ACTION_DEAL/
+place_order/submit_order markers; no automatic order-execution feature added.
+PASS ZIP CRC, exact member set and all 244 payload SHA-256 digests verified.
+Manifest excludes itself; ZIP hash is in the adjacent .zip.sha256 file.
+Runtime logs/databases/account state, caches and old manifests excluded.
+
+Baseline reproductions:
+- Equal UTC/UTC+05 signal instants yielded different IDs and two paper trades.
+- Corrected Close=100.8/Volume=12 still stored old Close=100/Volume=10 with new logic.
+- Removed evaluation names remained stored; offset candle aliases created two rows.
+
+New regression coverage:
+- Structured UTC/microsecond signal identity; equivalent offsets/python/pandas
+  timestamps equal; distinct microseconds and DST fold instants remain distinct.
+- Single legacy UTC/offset IDs retained, including trade/outbox/audit linkage.
+- Ambiguous duplicates, corrupt/naive/submicrosecond times and occupied conflicting
+  IDs fail closed without merging, overwriting or inferring new admissions.
+- Four independent processes using offsets yield one signal and one paper trade.
+- Corrected OHLCV, derived features and full logic replacement atomic; removed or
+  empty sets clear obsolete rows; identical/reordered input no-ops.
+- Real candle logic aligned with corrected stored prices; revision journal includes
+  before/after rows and logic sets, idempotently delivered by the audit outbox.
+- Forced revision-audit failure restores candle and logic; input/generator failures
+  do not partially write; legacy candle IDs and logic references retained.
+- Aware time order/precision, symbol ownership, finite fields, booleans, scores and
+  concurrent candle aliases checked. Earlier live admission/recovery tests retained.
+
+Ledger/tracker remain schema 3; only nonunique lookup indexes added.
+Use record_signal's returned ID, not a recomputed candidate for legacy records.
+No bulk historical ID retagging, silent duplicate reconciliation or reconstruction.
+Do not mix/downgrade writers; preserve absolute audit binding and risk history.
+Candle evaluations remain caller-supplied complete snapshots, not broker-authenticated.
+Historical corrections do not rewrite frozen trade decisions or outcomes.
+
+Not validated: real Windows/Tk/MT5, broker candle revisions/fills, NTFS/antivirus
+contention, production-scale lookup/index/audit cost, physical power loss or
+long-duration soak. Existing calendar/retention/partial-tail gates remain open.

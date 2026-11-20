@@ -1,0 +1,45 @@
+XAUUSD SUPER AGENT RESEARCH EDITION v2.5.0
+FINAL VALIDATION REPORT
+
+RESULT: PASS FOR RESEARCH / SHADOW USE
+
+Automated verification
+- Unit and regression tests: 140/140 passed
+- Python bytecode compilation: passed
+- Python AST parse: 89 files passed
+- Focused calibration/trade-logic/tick-replay integration smoke: passed
+- Embedded JavaScript syntax: 5/5 scripts passed
+- Automatic order execution calls: none found
+- Runtime external HTML dependencies: none found
+
+Material v2.5 checks
+- Incomplete holding horizons are DATA_END censored.
+- Nested validation selects thresholds inside each training fold.
+- Selection lower bounds account for the declared trial count.
+- Post-test rows can resolve outcomes but cannot create test decisions.
+- Brier score, log loss, ECE and reliability bins are reported.
+- Playbook/timeframe calibration requires adequate subgroup support and
+  otherwise records global fallback.
+- Simultaneous calibrated signals can be ranked by cost-adjusted expected R.
+- Broker tick replay uses chronological executable bid/ask quotes.
+- MT5 tick retrieval is UTC-aware and preserves millisecond time.
+- Trade release checks feed age, closed-bar state, cost-to-risk and calibration
+  sample support.
+- Risk sizing includes half-spread and enforces broker tick size, minimum stop
+  distance, volume limit and spread-to-stop constraints.
+- No automatic order execution was added.
+
+Environment limitations
+- Flask is unavailable in this Linux validation container, so live Flask route
+  smoke tests were not executed here. Static server-hardening tests passed.
+- MetaTrader5 is unavailable on Linux. Tick retrieval, symbol metadata and all
+  broker-specific controls must be exercised on the target Windows terminal.
+- Tick replay cannot correct missing or broker-filtered historical ticks.
+- The multiplicity adjustment is only valid when the declared trial count is
+  honest and complete.
+
+Research interpretation
+Passing engineering tests does not establish profitability. Keep v2.5.0 in
+research/shadow mode until unchanged broker-specific OHLC, tick-replay and
+forward-demo evidence pass preregistered cost, uncertainty, drawdown and
+concentration gates.

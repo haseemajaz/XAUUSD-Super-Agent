@@ -1,0 +1,19 @@
+/* Directional context and native chart timeframe buttons; research rules unchanged. */
+#bias-overview{min-width:0;border-bottom:1px solid var(--line)}
+#bias-overview #bblk{padding:16px;border-bottom:0}
+#app #bias-context-heading{font:650 18px/1.4 var(--font-ui)!important;color:var(--text);margin:0 0 16px}
+#bias-context-view[hidden]{display:none!important}
+#bias-overview[data-enhanced] #bdir,#bias-overview[data-enhanced] #btxt{display:none!important}
+#bias-context-state{display:block;color:var(--text);font-weight:650;margin-bottom:8px;overflow-wrap:anywhere}
+#bias-context-counts{color:var(--text);font-family:var(--font-mono);font-variant-numeric:tabular-nums;line-height:1.6;overflow-wrap:anywhere;margin:0 0 8px}
+#bias-context-detail,#bias-scope{color:var(--muted);line-height:1.6;overflow-wrap:anywhere;margin:0}
+#bias-overview .bias-timeframe-heading{padding:0 16px}
+#app #bias-timeframe-heading{font:650 14px/1.5 var(--font-ui)!important;color:var(--text);margin:0 0 8px}
+#bias-overview #tfgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:8px;border:0;min-width:0}
+#bias-overview .tfc{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;min-height:112px;margin:0;padding:12px;border:1px solid var(--muted);border-radius:8px;background:var(--panel2);color:var(--text);text-align:left;cursor:pointer;transition:none;overflow-wrap:anywhere}
+#bias-overview .tfc[aria-pressed="true"]{background:var(--b2);border-color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
+#bias-overview .tfc:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#bias-overview .tfcl{color:var(--text);font-weight:650;letter-spacing:normal}
+#bias-overview .tfcs{color:var(--text)!important;font-weight:500;margin:0;max-width:100%;overflow-wrap:anywhere}
+#bias-overview .tfcount{display:flex;flex-wrap:wrap;gap:4px 8px;color:var(--muted);max-width:100%;min-width:0}
+#bias-overview .tfcc{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:650;margin:0;color:var(--text);overflow-wrap:anywhere}

@@ -1,0 +1,26 @@
+XAUUSD Super Agent Research v2.5.69 — validation
+
+Baseline v2.5.68 ZIP SHA-256: 890505e03e51179aac58dfd8a51ba988db15b47fb2ab5b558947cde07c55332d
+Baseline ZIP SHA/CRC/all 444 payload hashes: verified.
+Retained tests: 2,369. New regression/control methods: 59. Total: 2,428.
+Source complete suite: 2,428 passed, no skips reported.
+Clean-stage complete suite: 2,428 passed, no skips reported.
+Re-extracted exact final ZIP complete suite: 2,428 passed, no skips reported.
+All retained test files identical except build-identity expectations in 3 files.
+No retained test method/assertion/fixture removed or weakened.
+Python AST: 181 passed. JavaScript syntax: 2 standalone + 5 inline passed.
+Direct non-test order_send AST calls: 0 found; scoped scan, not dynamic-path proof.
+Frozen synthetic replay: 6 fixtures x 8 module cases; all corrected cases finite/successful.
+Final ZIP CRC/exact membership/all 448 payload hashes: verified.
+Release manifest excludes itself; companion file provides ZIP SHA-256.
+
+Linux Python 3.13.14; pandas 3.0.6; NumPy 2.5.3; SciPy 1.18.1;
+Flask 3.1.3; Flask-CORS 6.0.5; Werkzeug 3.1.9.
+Runtime logs/databases/caches and audit dependency binaries excluded from release.
+Tracker schema 3 retained. Valid microsecond identities unchanged.
+Nonzero sub-microsecond tracker times rejected, not silently truncated or rekeyed.
+Existing precision-ambiguous tracker state needs backup-based verified review.
+No new live-order capability, automatic historical repair or strategy optimization.
+Native Windows/MT5 and actual broker-data replay/fill validation NOT performed.
+Keep enhancements paused pending real-data replay and intended-broker shadow evidence.
+See DEEP_AUDIT_REPORT_v2.5.69.md and CHANGELOG_v2.5.69.md before use.

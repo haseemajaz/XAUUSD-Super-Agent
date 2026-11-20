@@ -1,0 +1,53 @@
+XAUUSD Super Agent Research v2.5.75 — validation
+
+Baseline v2.5.74 ZIP SHA-256:
+302f5bad1c0dcb1ec6a93ca0f83d5956589c6af0d85319d3a2ced8a5018bb15c
+Baseline CRC, exact membership and all 468 payload hashes verified before extraction.
+Final source full suite: 2,709 passed.
+Clean-stage full suite: 2,709 passed.
+Exact final ZIP fresh-extraction full suite: 2,709 passed (delivery gate).
+Retained executed tests: 2,666. New regression/control methods: 43.
+Retained static methods: 2,653. Assertion calls/statements: 4,613 -> 4,613.
+Only three retained build-version expectations change; other prior files identical.
+No retained method/assertion/fixture removed or tolerance relaxed.
+Baseline reproduction: 43 methods, 24 unique nonpassing, 19 passing controls;
+35 failure entries and eight error entries include repeated subtests.
+Initial/final baseline and patched logs retained; final targeted checks all pass.
+Python AST: 187 passed. JavaScript: two standalone + five inline passed.
+Scoped non-test direct order_send calls: zero found; not dynamic/security proof.
+Remaining direct span-EWM sites: zero; Wilder/alpha RSI policy unchanged.
+Targeted inv_cdf/stdev/selection_score peer search matches walk_forward only.
+Prior frozen replays: 245 calibration + 144 detector + 79 event + 16 tick = 484
+successful cases per version, with identical outputs.
+Ordinary walk-forward: 36 successful cases per version, 108 folds; selections,
+summaries, calibration and boundaries unchanged. Raw diagnostic differences fit
+prior six-place precision; diagnostics are no longer display-rounded before ranking.
+Seven targeted walk-forward cases reviewed: two baseline errors corrected;
+all seven patched cases succeed. Three selections intentionally corrected; tiny
+validation and mutation scenarios use the intended captured/closed-history inputs.
+Independent two-point SEM and lower-bound oracle verified.
+Total comparison scope: 527 scenario pairs, not 527 baseline successful cases.
+Final-stage outputs equal reviewed patched outputs in all 527 scenarios.
+Five integration controls verify first-test entry, outcome-only tail, censored test
+exclusion, complete-tail resolution and no calibration support from censored training.
+Final archive: 472 payload hashes; 473 members including self-excluded manifest.
+CRC, exact member/hash set and post-extracted-test payload verification required.
+Exact checksum and final gate status recorded in final_archive_integrity.json.
+Runtime caches/logs/databases and audit dependency binaries excluded from software ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+No feature, dependency, live-order capability, formula tuning or ledger/model migration.
+Candidate diagnostics now retain measured expectancy/factor/SEM/score precision.
+Summary rounding, sample-SEM definition, lower-bound/trial correction formula,
+selection/fallback priorities and fill/censoring classifications remain unchanged.
+Full owned source/config validation occurs before callbacks and even with no folds.
+Genuine integer count arguments required; numeric-text/Decimal arithmetic retained.
+Truly unrepresentable final lower bounds remain unavailable; nonzero diagnostic
+values that underflow to zero fail explicitly instead of silently becoming flat.
+No historical reports, source records, ledger or persisted models rewritten.
+Back up evidence, extract fresh and regenerate affected reports deliberately.
+Synthetic arithmetic controls are not forecast, strategy-profitability or fill proof.
+No real broker replay or native Windows/MT5 validation performed.
+Keep enhancements paused pending real-data/platform shadow acceptance.
+Not a whole-software bug-free or security certification.

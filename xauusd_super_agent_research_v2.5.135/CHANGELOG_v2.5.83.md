@@ -1,0 +1,9 @@
+# v2.5.83 — runtime and historical-evidence boundary corrections
+
+- Validate scanner account equity before float conversion and before durable profile/risk-anchor binding. Complex, array, boolean, temporal and unrepresentable values cannot establish account authority. Existing text/Decimal/Fraction/NumPy real adapters remain supported.
+- Use the existing finite scalar validator in history database APIs. Complex/array prices, setup values, P&L and excursions are rejected rather than projected into stored financial evidence. Oversized integers and invalid scalar conversions raise ValueError. No historical rows are rewritten.
+- Use the existing exact-operand midpoint helper in live publication and broker-observed history checks. Valid large finite bid/ask pairs no longer fail because bid+ask overflows. Existing geometry tolerances, freshness, conflict/idempotency and receipt-only history policies remain unchanged.
+- Reject explicitly malformed falsy live account contexts ([], false, 0, empty text), without revoking existing optional None/missing/empty-mapping behavior. This validates publication shape, not account equity or trading approval.
+- 39 new regression/control methods; 3,046 tests pass on source, clean stage and exact final ZIP extraction. All 3,007 prior executed tests retained; only three old build-version expectation files change.
+- 3,169 prior frozen comparisons remain identical. A further 548 downstream boundary scenarios cover an independent Fraction midpoint oracle, temporary history persistence and account state; 45 intentional corrections and 503 unchanged outputs.
+- No enhancement, dependency, strategy, risk limit, schema, live order or stored-history migration. Real broker replay and native Windows/MT5 shadow acceptance remain open gates before enhancements.

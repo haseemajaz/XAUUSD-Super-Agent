@@ -1,0 +1,32 @@
+VALIDATION REPORT — v2.5.18 integration integrity audit
+Baseline v2.5.17: 397 tests. Added: 43. Total: 440.
+PASS source suite: 440/440 in 5.220 seconds.
+PASS packaged-copy suite: 440/440 (release-run log retained separately).
+PASS Python AST parsing and compilation: 109 files.
+PASS Node syntax checks: 1 standalone JS file + 5 inline bundles.
+PASS static production execution-marker scan: no order_send, TRADE_ACTION_DEAL,
+place_order or submit_order markers; no automatic execution feature added.
+PASS ZIP CRC and exact payload membership.
+PASS all 222 payload SHA-256 digests verified directly from ZIP.
+Manifest excludes itself. ZIP digest is in the adjacent .zip.sha256 file.
+Runtime logs/account data/databases, caches and old manifests are excluded.
+
+New coverage:
+- Actual GUI construction/refresh with independent mocked widgets and real context;
+  stale/naive ticks, empty scans, invalidation, startup failure/cancellation, errors.
+- Tracker path agreement, geometry/ID precision, UTC offset aliases, legacy schema
+  migration/backup conflicts, corrupt/duplicate JSON, permission errors and no-reset.
+- Actual alert admission code: denied plan, durable publication success, flush failure;
+  monotonic cooldowns and no duplicate scanner log call.
+- Side-effect-free HTF collection before account validation.
+- Wrong-side SR detector rows and common pattern-geometry filtering.
+- Real analytical builders/detectors/tracker/export roundtrip on synthetic M5/H1
+  frames with strict JSON checks (not only mocked builder return values).
+- Existing mocked full-loop and Linux independent-process/crash tests remain.
+
+Paper ledger schema remains 3. Tracker JSON schema becomes 2 with legacy backup.
+Prior lost/rounded geometry cannot be recovered automatically. Invalid state blocks.
+Windows/Tk/MT5 actual startup/window behavior, broker execution, Windows filesystem
+ACL/antivirus contention and long-duration soak were not available/tested here.
+Tracker state/event mirroring/audit are not one transaction; analytical persistence
+can degrade independently of in-memory packets. See detailed audit limitations.

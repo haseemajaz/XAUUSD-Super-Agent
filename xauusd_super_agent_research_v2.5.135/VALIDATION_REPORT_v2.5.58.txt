@@ -1,0 +1,15 @@
+XAUUSD Super Agent Research v2.5.58 — validation
+
+Baseline focused regression: 51 methods; 38 failures, 3 errors, 10 passes.
+Patched source suite: 1,862 passed, no skips; 1,811 existing + 51 new methods.
+Clean-stage suite: 1,862 passed, no skips.
+Extracted-archive suite: 1,862 passed, no skips.
+Python AST/compile: 164 files passed.
+JavaScript syntax: 2 standalone + 5 inline bundles passed.
+Static non-test AST direct order_send calls: 0 found.
+Manifest: 398 payloads; manifest excludes itself.
+ZIP: exact manifest membership, all payload SHA-256 hashes and CRC verified.
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1; Monte Carlo 1.
+Existing assertions preserved; radar sample fixture now explicitly UTC.
+No native Windows/Tk/MT5 or broker/demo tests; no profitability certification.
+No strategy expansion, execution addition, schema migration or history repair.

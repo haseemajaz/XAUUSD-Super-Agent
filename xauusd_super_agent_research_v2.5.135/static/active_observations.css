@@ -1,0 +1,48 @@
+/* Active research observations: presentation only. */
+#app #tab-active{overflow-y:auto!important;overflow-x:hidden!important;display:flex;min-height:0}
+#app #tab-active[hidden]{display:none!important}
+#app #strat-panel{flex:0 0 auto!important;overflow:visible!important;max-height:none!important;padding:16px;border:0}
+#app .active-heading,#app #cl-title{font:700 18px/1.35 system-ui,sans-serif;color:var(--text);margin:0 0 10px}
+#app .active-empty,#app .active-count,#app .active-disclaimer{font:400 14px/1.55 system-ui,sans-serif;color:var(--muted);overflow-wrap:anywhere}
+#app .active-empty{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+#app .active-count{margin:0 0 12px}
+#app .active-card{margin:0 0 12px;padding:16px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-width:0;color:var(--text)}
+#app .active-card-head{display:flex;gap:10px;justify-content:space-between;align-items:start}
+#app .active-name{font:650 16px/1.4 system-ui,sans-serif;color:var(--text);overflow-wrap:anywhere;min-width:0}
+#app .active-direction{font:700 14px/1.4 system-ui,sans-serif;padding:3px 7px;border-radius:4px;background:var(--raised);color:var(--text);flex-shrink:0}
+#app .active-direction.buy{background:var(--g3);color:var(--green)}#app .active-direction.sell{background:var(--r3);color:var(--red)}
+#app .active-meta{font:400 14px/1.55 system-ui,sans-serif;color:var(--muted);margin:8px 0 12px;overflow-wrap:anywhere}
+#app .active-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app .active-levels div{min-width:0}#app .active-levels dt{font:400 14px/1.5 system-ui,sans-serif;color:var(--muted)}#app .active-levels dd{font:600 14px/1.5 system-ui,sans-serif;color:var(--text);overflow-wrap:anywhere}
+#app .active-notes{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font:400 14px/1.55 system-ui,sans-serif;color:var(--text)}
+#app .active-notes summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;color:var(--blue);font-weight:650}
+#app .active-notes p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}
+#app .active-select,#app .active-more{display:block;min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--blue);border-radius:8px;background:var(--b2);color:var(--blue);font:650 14px/1.4 system-ui,sans-serif;cursor:pointer}
+#app .active-select{margin-top:12px}#app .active-select:focus-visible,#app .active-more:focus-visible,#app .active-notes summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#app #cl-blk{padding:16px;border-top:1px solid var(--line);border-bottom:0;flex:0 0 auto}#app .active-disclaimer{margin:0 0 12px}#app #cl-items .ci{font:400 14px/1.5 system-ui,sans-serif;color:var(--text);gap:10px;padding:5px 0;align-items:flex-start}#app #cl-items .ck{width:20px;height:20px;font-size:14px;line-height:1}
+@media(max-width:350px){#app .active-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Let the right column scroll as a whole, instead of squeezing the active list
+   into the few pixels left under feed and account cards on desktop. */
+#app #tab-active.active{overflow:visible!important;flex:0 0 auto!important}
+
+#app .active-selected{font:600 14px/1.5 system-ui,sans-serif;color:var(--text);overflow-wrap:anywhere;margin:0 0 8px}
+
+/* Explicit selection feedback and a user-controlled route to detail. */
+#app #tab-active .active-review{margin:16px 16px 0;flex:0 0 auto}
+#app .active-card[data-selected="true"]{border-color:var(--blue);box-shadow:inset 3px 0 0 var(--blue)}
+#app .active-current{font:650 14px/1.5 system-ui,sans-serif;color:var(--blue);margin:8px 0 0}
+
+/* An unknown checklist item is neither a pass nor a failure. */
+#app #cl-items .ci.unknown .ck{background:var(--panel2);border:1px solid var(--line2);color:var(--muted)}
+
+/* Give unavailable-value text room to wrap without crowding adjacent cells. */
+#app .active-levels.has-unavailable{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
+
+/* Checklist labels carry the state in words, not color or icon alone. */
+#app #cl-items .ci{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start;min-width:0}
+#app #cl-items .ci>span:not(.checklist-status){min-width:0;overflow-wrap:anywhere}
+#app #cl-items .checklist-status{font:600 14px/1.5 system-ui,sans-serif;color:var(--text);text-align:right;white-space:nowrap}
+#app #cl-items .ci.unknown .checklist-status{color:var(--muted)}
+#app #cl-items .ci.pass .ck{background:var(--g3);color:var(--text)}
+#app #cl-items .ci.fail .ck{background:var(--r3);color:var(--text)}
+#app #cl-items .ci.warn .ck{background:var(--gd3);color:var(--text)}

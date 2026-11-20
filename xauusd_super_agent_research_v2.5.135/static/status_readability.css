@@ -1,0 +1,12 @@
+/* v2.5.111 — compact, explicit feed/scanner status; no hidden fields. */
+#right .ops-console{margin:0 12px 12px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+#right .ops-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#app #ops-heading{font:700 16px/1.5 var(--font-ui)!important;margin:0;color:var(--text);letter-spacing:0;text-transform:none}
+#right .ops-mode{font:600 14px/1.5 var(--font-ui);background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--muted);padding:4px 8px;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+#right .ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#right .ops-cell{min-width:0;padding:8px;background:var(--panel2);border:0;border-radius:6px;text-align:left}
+#right .ops-k{display:block;margin:0;color:var(--muted);font:400 14px/1.5 var(--font-ui);letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+#right .ops-v{display:block;margin:4px 0 0;color:var(--text);font:700 14px/1.5 var(--font-mono);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#right .ops-note{display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;padding:0;color:var(--muted);font:14px/1.5 var(--font-ui);overflow-wrap:anywhere;min-width:0}
+#right .ops-note::before{width:7px;height:7px;margin-top:6px;box-shadow:none}
+#right .ops-explanation{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font:14px/1.5 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}

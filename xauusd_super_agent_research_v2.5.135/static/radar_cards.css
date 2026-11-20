@@ -1,0 +1,34 @@
+/* Overview Radar cards only. Values retain the original renderer's numeric strings. */
+#app #radar-list .radar-card[data-radar-card-enhanced]{padding:16px;margin-bottom:16px;border:1px solid var(--line2);border-left:3px solid var(--line2);border-radius:8px;background:var(--panel);min-width:0}
+#app #radar-list .radar-card.long[data-radar-card-enhanced]{border-left-color:var(--green)}
+#app #radar-list .radar-card.short[data-radar-card-enhanced]{border-left-color:var(--red)}
+#app #radar-list .radar-top{gap:8px;margin:0;min-width:0}
+#app #radar-list .radar-thesis{font:650 18px/1.5 var(--font-ui)!important;letter-spacing:0;order:0;flex:1 0 100%;color:var(--text);margin:0 0 4px;overflow-wrap:anywhere;min-width:0}
+#app #radar-list .radar-state,#app #radar-list .radar-ready{font:600 14px/1.5 var(--font-ui)!important;white-space:normal;overflow-wrap:anywhere;letter-spacing:0;max-width:100%;padding:4px 8px;border-radius:4px}
+#app #radar-list .radar-score{flex:1 0 100%;font:600 14px/1.5 var(--font-ui)!important;color:var(--text);margin:4px 0 0;overflow-wrap:anywhere}
+#app #radar-list .radar-ranking-note{font:14px/1.5 var(--font-ui);color:var(--muted);margin:8px 0 16px;overflow-wrap:anywhere}
+#app .radar-card-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;min-width:0}
+#app .radar-card-levels>div{background:var(--panel2);border-radius:8px;padding:10px;min-width:0}
+#app .radar-card-levels>div:first-child{grid-column:1/-1}
+#app .radar-card-levels dt,#app .radar-context-fields dt{font:14px/1.5 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#app .radar-card-levels dd{font:650 14px/1.5 var(--font-mono);color:var(--text);font-variant-numeric:tabular-nums;margin:4px 0 0;overflow-wrap:anywhere;min-width:0}
+#app .radar-card[data-radar-wide] .radar-card-levels{grid-template-columns:minmax(0,1fr)}
+#app .radar-context-details{margin-top:16px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);min-width:0}
+#app .radar-context-details>summary{min-height:44px;padding:10px 12px;color:var(--blue);font:600 14px/1.5 var(--font-ui);cursor:pointer;overflow-wrap:anywhere;border-radius:8px;box-sizing:border-box}
+#app .radar-context-details>summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#app .radar-context-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin:0;padding:16px;border-top:1px solid var(--line);min-width:0}
+#app .radar-context-fields>div{min-width:0}
+#app .radar-context-fields dd{font:500 14px/1.6 var(--font-ui);color:var(--text);margin:4px 0 0;overflow-wrap:anywhere}
+#app #radar-list .radar-explain{background:var(--panel2);padding:12px;margin-top:16px;border:1px solid var(--line);border-radius:8px}
+#app #radar-list .radar-explain strong{font:650 16px/1.5 var(--font-ui)!important;color:var(--text);text-transform:none;letter-spacing:0;margin-bottom:8px}
+#app #radar-list .radar-explain div{font:14px/1.6 var(--font-ui);color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+#app #radar-list .radar-foot{font:14px/1.6 var(--font-ui);color:var(--muted);margin-top:16px;padding-top:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+@media(max-width:350px){#app .radar-card-levels,#app .radar-context-fields{grid-template-columns:minmax(0,1fr)}}
+#app .radar-card-levels dt{min-height:42px}
+#app .radar-card-levels>div:first-child dt{min-height:21px}
+#app .radar-card[data-radar-wide] .radar-card-levels dt{min-height:0}
+@media(max-width:350px){#app .radar-card-levels dt{min-height:0}}
+#app .radar-context-fields dt{min-height:42px}
+@media(max-width:350px){#app .radar-context-fields dt{min-height:0}}
+
+#app #radar-list .radar-integrity-note{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:var(--panel2);color:var(--text);font:14px/1.5 var(--font-ui);overflow-wrap:anywhere}

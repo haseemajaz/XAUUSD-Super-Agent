@@ -1,0 +1,40 @@
+/* Labelled chart controls; original callbacks, canvas renderer and state sync retained. */
+#app #chart-hd{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:16px;background:var(--panel);min-width:0;flex-shrink:0}
+.chart-control-group{min-width:0}
+#app .chart-control-label{display:block;margin:0 0 8px;color:var(--text);font:600 14px/1.5 var(--font-ui)!important}
+.chart-timeframe-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chart-overlay-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app #chart-hd .ctb,#app #chart-hd .togbtn{min-width:0;min-height:44px;padding:8px;border:1px solid var(--muted);border-radius:8px;background:var(--panel2);color:var(--muted);margin:0;white-space:normal;overflow-wrap:anywhere;transition:none;font:600 14px/1.5 var(--font-ui)!important}
+#app #chart-hd .ctb.active,#app #chart-hd .togbtn.on{background:var(--b2);color:var(--blue);border-color:var(--blue)}
+#app #chart-hd .togbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px}
+#app #chart-hd .chart-toggle-state{font:400 14px/1.5 var(--font-ui)!important;color:inherit}
+#chart-hd .chart-toggle-state::after{content:'Off'}
+#chart-hd .togbtn.on .chart-toggle-state::after{content:'On'}
+#app #chart-hd button:focus-visible{outline:3px solid var(--blue)!important;outline-offset:3px}
+#app #cst{margin:0;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font:14px/1.5 var(--font-ui)!important;overflow-wrap:anywhere;width:100%;min-width:0}
+#app #mid{height:auto;min-height:0;overflow:hidden}
+#app #chart-area{height:clamp(320px,45vh,440px);min-height:320px;flex:none}
+@media(max-width:760px){#app #chart-area{height:360px}}
+@media(max-width:480px){.chart-overlay-buttons{grid-template-columns:1fr}#app #chart-hd .togbtn{flex-direction:row;justify-content:space-between;min-height:44px;padding:8px 12px}#chart-hd .togbtn>span:first-child{text-align:left}}
+/* Do not show price levels over an unavailable chart or a legend for disabled averages. */
+#chart-area:has(#chart-empty:not([style*="display: none"])) #lvl-lbs{display:none!important}
+#mid:has(#tEMA:not(.on)) .chart-key{display:none}
+
+/* Compact, responsive control layout; presentation only. */
+#app #mid{container-type:inline-size}
+#app #chart-hd{padding:16px!important}
+#app #cst{display:block}
+@container (min-width:640px){
+  #app #chart-hd{display:grid;grid-template-columns:minmax(0,37fr) minmax(0,63fr);column-gap:16px;row-gap:12px}
+  #app #chart-hd .togbtn{flex-direction:column;justify-content:center;flex-wrap:nowrap;gap:0;min-height:60px}
+  #app #cst{grid-column:1 / -1}
+}
+/* Do not leave a previous candle summary visible over an unavailable chart. */
+#mid:has(#chart-empty:not([style*="display: none"])) #cst{display:none!important}
+
+/* Separate the live values from the chart's display limitations. */
+#app #chart-summary{min-width:0;width:100%;padding-top:12px;border-top:1px solid var(--line)}
+#app #chart-summary #cst{padding:0;border:0}
+#app #chart-display-note{margin:8px 0 0;color:var(--muted);font:14px/1.5 var(--font-ui)}
+@container (min-width:640px){#app #chart-summary{grid-column:1 / -1}}
+#mid:has(#chart-empty:not([style*="display: none"])) #chart-summary{display:none!important}

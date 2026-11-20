@@ -1,0 +1,45 @@
+XAUUSD Super Agent Research v2.5.52 — validation
+
+Final source: 1,551/1,551 tests passed (17.414s).
+Clean staging: 1,551/1,551 tests passed (17.976s).
+Python AST/compile: 154 files passed.
+JavaScript node --check: 2 standalone files + 5 embedded bundles passed.
+34 new regressions against v2.5.51: 21 failures, 1 error, 12 passes; no skips.
+The error is a reproduced mixed-read corruption case, not a fixture setup error.
+These regression outcomes are not independent bug counts.
+No inherited behavioral assertions were relaxed; current-version strings only
+advanced. Final source/stage full suites had no skips.
+
+Coverage: deterministic second-connection WAL commits after first-read
+materialization, consistent risk caps/exposure/cohorts, repaired/corrupt/new
+states, coherent empty/trade/candle/logic summaries, one-statement readers,
+no reader commit/rollback, existing caller/admission transactions, precise
+microsecond/offset close ordering, actual ID ties, weekly/session UTC boundaries,
+legacy-naive vs strict-aware parsing, unsupported precision, checker ERROR,
+contradictory OPEN lifecycle fields and read-error propagation.
+No non-test Python order_send calls found by AST inspection.
+
+Package requirements: ZIP CRC, exact membership, every manifest payload SHA,
+370 payload files excluding the manifest's own checksum, and no bundled
+runtime logs/databases/caches. Final extracted package runs the full suite;
+observed outcome and archive digest are supplied in release handoff/sidecar.
+
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, risk threshold, dependency or order-execution addition.
+Synthetic temporary SQLite only; no production/broker account data used.
+
+Limits: one-statement snapshot is coherent but can be stale after return;
+it is not a reservation/latest-state promise or cross-file transaction.
+Managed final admission retains its owned writer transaction and rechecks.
+History materialization uses O(history) memory; large-history/long contention
+was not certified. Legacy naive-as-UTC is explicit; strict identity timestamps
+still require awareness. Unsupported fractional precision is rejected before
+truncation; no historical records are rewritten. Invalid snapshots return
+blocked decisions/null financial metrics with zero temporal diagnostic
+placeholders, not proof of empty activity. Numeric/time/lifecycle validation
+does not authenticate fills/geometry/horizon provenance or privileged edits.
+Existing custom-adapter, hard-link backup, uncertain-commit quarantine and
+shared live-MT5 SDK restrictions remain. Native Windows/Python 3.12/Tk/MT5,
+sustained concurrency, forced-kill/WAL/coordinated restore and intended-broker
+demo-shadow validation remain pre-enhancement gates. Local passes do not certify
+live fills or profitability.

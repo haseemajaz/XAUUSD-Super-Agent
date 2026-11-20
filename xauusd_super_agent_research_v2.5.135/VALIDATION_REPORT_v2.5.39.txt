@@ -1,0 +1,38 @@
+XAUUSD Research v2.5.39 — actual validation record
+
+Source suite:
+Ran 1198 tests in 14.918s
+
+OK
+
+Clean staging suite:
+Ran 1198 tests in 14.632s
+
+OK
+
+Python AST/compile: 138 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+24 new HTTP boundary methods use direct predicates and real Flask requests
+with extracted server functions and mocked destructive callbacks. No real
+research data was cleared or broker connected. Baseline v2.5.38 comparison:
+22 failures and 25 errors across subcases; not independent defect counts.
+Some baseline errors reflect newly added scheme-aware helper arguments.
+
+Packaging checks ZIP CRC, exact member set and all 315 payload hashes.
+The manifest itself is an additional member. Delivery requires a successful
+full suite on a fresh extraction of the final ZIP; that result is reported
+in the handoff with the external archive SHA-256 sidecar.
+
+Linux/Python 3.13 QA with Flask/flask-cors for existing server tests.
+Native Windows/Tk/MT5, actual browser exploitation, TLS/reverse-proxy trust,
+read access authentication, full network security, real fills, operational
+soak and forced-kill/WAL recovery were not certified.
+This hardens mutation boundaries, not every HTTP endpoint. Keep default
+loopback binding; review Host/read/firewall/proxy controls before LAN access.
+HTTP callers of remote_write_allowed must always supply Host; server does.
+Clear body requires JSON media type and exactly {"confirm":"CLEAR"} in UTF-8.
+
+No strategy, application dependency or automatic execution added.
+Schemas unchanged: web/paper/tracker 4/3/3, OHLC manifest 1.
+Stop launchers and preserve/back up coordinated history/audit/risk/ownership
+state before code replacement. Shared live-MT5 SDK backtesting stays disabled.

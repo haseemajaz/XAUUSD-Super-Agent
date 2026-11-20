@@ -1,0 +1,12 @@
+{
+  "automaticPermissionPrompts": 1,
+  "titleMarkupInterpreted": 2,
+  "closeTag": "SPAN",
+  "closeHeight": 11,
+  "titleFont": "11px",
+  "bodyFont": "10px",
+  "closeFont": "8px",
+  "oldTimerHidesReplacement": true,
+  "unsupportedApiThrows": true,
+  "unsupportedApiMessage": "Cannot read properties of undefined (reading 'permission')"
+}

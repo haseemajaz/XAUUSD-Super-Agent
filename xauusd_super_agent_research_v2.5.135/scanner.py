@@ -1,0 +1,966 @@
+"""
+scanner.py — XAUUSD Pattern Scanner  (v4.0 — Accuracy Upgrade)
+================================================================
+Changes from v3.x:
+  • SignalFilter integrated — HTF bias gate, confidence recal,
+    dynamic SL/TP, session filter, dedup
+  • Cached HTF data (H1 + H4) validated for live readiness each cycle
+  • Signal report shows Grade (A/B/C) not raw %
+  • Only A/B grade signals trigger alerts
+  • Console output shows MTF confluence bias
+"""
+
+import time
+import csv
+import threading
+import signal
+import sys
+import argparse
+import math
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from app_paths import PROJECT_ROOT, data_path
+from build_info import VERSION
+from runtime_lease import RuntimeLease
+from runtime_workers import scanner_runtime
+import atexit
+from runtime_identity import require_same_account, validate_identity_digest
+
+from mt5_feed import MT5Feed
+from patterns import scan_all, Direction, PatternType, build_market_context
+from alerts import AlertDeduplicator, fire_alert, log_signal
+from gui_dashboard import GUIDashboard
+from signal_filter import SignalFilter, compute_mtf_confluence, format_signal_report
+from risk_manager import RiskConfig, RiskManager, format_trade_plan
+from audit_log import AuditLogger
+from regime_router import RegimeRouter
+from news_gate import NewsGate
+from trade_ledger import TradeLedger
+from trade_checker import TradeChecker
+from candle_logic import evaluate_candle_logics
+from data_manager import TIMEFRAME_MINUTES
+from strategy_voter import vote
+from drift_monitor import DriftMonitor
+from health_monitor import HealthMonitor
+from playbook_strategies import detect_playbooks
+from portfolio_risk import PortfolioRiskConfig, PortfolioRiskGuard
+from asian_studies import detect_asian_studies
+from candle_matrix import build_candle_matrix, candle_gate, save_candle_matrix
+from trade_radar import scan_trade_radar, save_radar
+from fib_fvg_analysis import build_fib_fvg_analysis, save_fib_fvg
+from fib_fvg_tracker import update_zone_tracker, recover_zone_tracker
+from fib_fvg_research import build_fib_fvg_research, save_fib_fvg_research
+from smc_price_action import build_smc_price_action, save_smc_price_action
+from ma_rsi_analysis import build_ma_rsi_analysis, save_ma_rsi
+from analysis_export import build_export_snapshot, save_export_snapshot
+from gold_intelligence import (
+    build_gold_intelligence,
+    load_gold_context,
+    save_gold_intelligence,
+)
+from market_context import (
+    multi_timeframe_context,
+    session_context,
+    volatility_context,
+)
+from trade_logic import evaluate_trade_logic
+
+DEFAULT_CONFIG = {
+    "symbol":           "XAUUSD",
+    "timeframes":       ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"],
+    "htf_timeframes":   ["H1", "H4", "D1", "W1"],
+    "bars":             500,
+    "scan_interval":    10,
+    "min_confidence":   72.0,
+    "min_grade":        "B",
+    "alert_sound":      True,
+    "alert_desktop":    True,
+    "alert_cooldown":   15,
+    "risk_pct":         0.50,
+    "max_daily_loss_pct": 2.0,
+    "max_spread":       0.60,
+    "news_calendar":    "data/news_calendar.csv",
+    "news_minutes_before": 30,
+    "news_minutes_after": 30,
+    "news_fail_closed_if_unavailable": False,
+    "news_require_coverage": False,
+    "news_max_source_age_hours": 24,
+    "ledger_path":       "data/super_agent.db",
+    "audit_path":        "data/audit_events.jsonl",
+    "risk_state_path":   "data/risk_state.json",
+    "allow_legacy_profile_binding": False,
+    "paper_trade_expiry_hours": 24,
+    "min_vote_groups":   2,
+    "drift_min_trades":  20,
+    "max_open_risk_pct": 1.0,
+    "max_weekly_loss_pct": 4.0,
+    "max_consecutive_losses": 3,
+    "loss_cooldown_hours": 2.0,
+    "max_trades_per_session": 2,
+    "max_open_trades": 2,
+    "enable_asian_studies": False,
+    "dashboard":          True,
+    "alert_types": {
+        "CHART": True, "CANDLE": True, "SR": True,
+        "INDICATOR": True, "VOLUME": True,
+    }
+}
+
+
+class XAUUSDScanner:
+    def _validate_runtime_account(self, account):
+        if not isinstance(account, dict):
+            raise ValueError("A fresh account observation is required")
+        identity = validate_identity_digest(account.get("account_identity_sha256"))
+        # Validate before float projection and before durable profile binding.
+        from research_statistics import finite_number
+        equity = finite_number(account.get("equity"), "Account equity")
+        if not math.isfinite(equity) or equity <= 0:
+            raise ValueError("Fresh account equity must be finite and positive")
+        newly_bound = self.ledger.bind_runtime_profile(
+            identity, self.feed.symbol,
+            allow_legacy=self.cfg["allow_legacy_profile_binding"],
+        )
+        profile = self.ledger.get_runtime_profile()
+        self.risk.bind_account_identity(
+            identity, equity, allow_legacy=self.cfg["allow_legacy_profile_binding"],
+            allow_initialize=newly_bound and not bool(profile["legacy_adoption"]),
+        )
+        return identity
+
+    def _flush_audit_outbox(self):
+        while self.ledger.drain_audit_outbox(self.audit):
+            pass
+
+    def _load_news(self):
+        return NewsGate.from_csv(
+            self.cfg["news_calendar"],
+            minutes_before=self.cfg["news_minutes_before"],
+            minutes_after=self.cfg["news_minutes_after"],
+            fail_closed_if_unavailable=self.cfg["news_fail_closed_if_unavailable"],
+            require_coverage=self.cfg["news_require_coverage"],
+            max_source_age_hours=self.cfg["news_max_source_age_hours"],
+        )
+
+    def __init__(self, config=None, *, runtime_owner=None):
+        self.feed = None
+        self.ledger = None
+        self.dash = None
+        self._resources_closed = False
+        self._started = False
+        self._start_lock = threading.Lock()
+        self._signal_handlers = []
+        if runtime_owner is not None:
+            # Registered before any resource allocation, so a failed __init__
+            # cannot lose the partially built instance or its cleanup state.
+            runtime_owner.register_cleanup(self._cleanup_runtime, 'scanner resources and signals')
+        try:
+            self.cfg   = {**DEFAULT_CONFIG, **(config or {})}
+            from strategy_voter import validate_min_groups
+            self.cfg["min_vote_groups"] = validate_min_groups(self.cfg["min_vote_groups"])
+            for key in ("ledger_path", "audit_path", "risk_state_path", "news_calendar"):
+                path = Path(self.cfg[key])
+                self.cfg[key] = str((path if path.is_absolute() else PROJECT_ROOT / path).resolve())
+            self.feed  = MT5Feed(symbol=self.cfg["symbol"])
+            self.dedup = AlertDeduplicator(cooldown_minutes=self.cfg["alert_cooldown"])
+            self.dash  = GUIDashboard() if self.cfg["dashboard"] else None
+            self.sf    = SignalFilter(
+                min_confidence=self.cfg["min_confidence"],
+                min_grade=self.cfg["min_grade"],
+                max_per_tf_per_side=2,
+                dedup_window_min=15,
+            )
+            self.risk = RiskManager(RiskConfig(
+                risk_pct=self.cfg["risk_pct"],
+                max_daily_loss_pct=self.cfg["max_daily_loss_pct"],
+                max_spread_price=self.cfg["max_spread"],
+            ), state_path=self.cfg["risk_state_path"])
+            self.audit = AuditLogger(self.cfg["audit_path"])
+            recover_zone_tracker(audit_logger=self.audit)
+            self.router = RegimeRouter()
+            self.news = self._load_news()
+            self.ledger = TradeLedger(self.cfg["ledger_path"])
+            self._flush_audit_outbox()
+            self.checker = TradeChecker(
+                self.ledger, self.cfg["paper_trade_expiry_hours"]
+            )
+            self.drift = DriftMonitor(
+                self.ledger, min_trades=self.cfg["drift_min_trades"]
+            )
+            self.portfolio_risk = PortfolioRiskGuard(
+                self.ledger,
+                PortfolioRiskConfig(
+                    max_open_risk_pct=self.cfg["max_open_risk_pct"],
+                    max_weekly_loss_pct=self.cfg["max_weekly_loss_pct"],
+                    max_consecutive_losses=self.cfg["max_consecutive_losses"],
+                    loss_cooldown_hours=self.cfg["loss_cooldown_hours"],
+                    max_trades_per_session=self.cfg["max_trades_per_session"],
+                    max_open_trades=self.cfg["max_open_trades"],
+                ),
+            )
+            self.health = HealthMonitor(
+                max_cycle_seconds=max(30, self.cfg["scan_interval"] * 2)
+            )
+            self._health_counter = 0
+            self._running     = False
+            self._scan_errors = 0
+            self._last_fatal_error = None
+            self._stop_reason = None
+            self._account     = {}
+            self._stop_requested = False
+            self._stop_event = threading.Event()
+
+        except BaseException as primary:
+            try:
+                self._close_resources()
+            except BaseException as secondary:
+                from app_paths import _note_cleanup_failure
+                _note_cleanup_failure(primary, secondary, context="Scanner construction cleanup")
+            raise
+
+    def _shutdown(self, *args):
+        # Signal handlers request cancellation; never close SQLite or MT5
+        # reentrantly while an interrupted scan still owns those resources.
+        self._running = False
+        self._stop_requested = True
+
+    def _wait_for_stop(self, seconds):
+        deadline = time.monotonic() + seconds
+        while self._running and not self._stop_requested:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return
+            self._stop_event.wait(min(0.25, remaining))
+
+    def _close_resources(self):
+        # Single-use immediately; only confirmed successes are removed from
+        # the explicit retry obligation. Diagnostics must not skip resources.
+        import traceback
+        from app_paths import _note_cleanup_failure
+        self._resources_closed = True
+        self._running = False
+        completed = getattr(self, "_cleanup_completed", None)
+        if completed is None:
+            completed = self._cleanup_completed = set()
+        failures = []
+        for name, method in (("feed", "disconnect"), ("ledger", "close"), ("dash", "invalidate")):
+            if name in completed:
+                continue
+            try:
+                resource = getattr(self, name, None)
+                if resource is not None and (name != "dash" or resource):
+                    if name == "dash":
+                        resource.invalidate(getattr(self, "_stop_reason", None) or "Scanner stopped")
+                    else:
+                        getattr(resource, method)()
+            except BaseException as error:
+                failures.append(error)
+                if isinstance(error, Exception):
+                    try:
+                        traceback.print_exc()
+                    except BaseException as diagnostic:
+                        _note_cleanup_failure(error, diagnostic, context="Scanner cleanup traceback")
+                        if not isinstance(diagnostic, Exception):
+                            failures.append(diagnostic)
+            else:
+                completed.add(name)
+        # Retain the established False-on-ordinary-cleanup-failure contract,
+        # but never turn a cleanup-only cancellation/exit into success.
+        interrupts = [error for error in failures if not isinstance(error, Exception)]
+        if interrupts:
+            primary = interrupts[0]
+            for error in failures:
+                if error is not primary:
+                    _note_cleanup_failure(primary, error, context="Scanner resource cleanup")
+            raise primary
+        return completed == {"feed", "ledger", "dash"}
+
+    def _install_signal_handlers(self):
+        # Embedded background starts must not mutate process-wide handlers.
+        if threading.current_thread() is not threading.main_thread():
+            return
+        for signum in (signal.SIGINT, signal.SIGTERM):
+            previous = signal.getsignal(signum)
+            self._signal_handlers.append((signum, previous))
+            signal.signal(signum, self._shutdown)
+
+    def _restore_signal_handlers(self):
+        import traceback
+        from app_paths import _note_cleanup_failure
+        handlers, self._signal_handlers = self._signal_handlers, []
+        failed = []
+        interrupts = []
+        for signum, previous in reversed(handlers):
+            try:
+                # Do not overwrite a replacement deliberately installed by a host.
+                if signal.getsignal(signum) == self._shutdown:
+                    signal.signal(signum, previous)
+            except BaseException as error:
+                failed.append((signum, previous))
+                if not isinstance(error, Exception):
+                    interrupts.append(error)
+                else:
+                    try:
+                        traceback.print_exc()
+                    except BaseException as diagnostic:
+                        _note_cleanup_failure(error, diagnostic, context="Signal restoration traceback")
+                        if not isinstance(diagnostic, Exception):
+                            interrupts.append(diagnostic)
+        # Failed restores remain available for explicit retry in install order.
+        self._signal_handlers = list(reversed(failed))
+        if interrupts:
+            primary = interrupts[0]
+            for error in interrupts[1:]:
+                _note_cleanup_failure(primary, error, context="Signal restoration")
+            raise primary
+
+    def _cleanup_runtime(self):
+        """Disposal gate used by the owner after the scanner body has ended."""
+        from app_paths import _note_cleanup_failure
+        failures = []
+        complete = True
+        for action in (self._restore_signal_handlers, self._close_resources):
+            try:
+                if action() is False:
+                    complete = False
+            except BaseException as error:
+                failures.append(error)
+        if failures:
+            primary = failures[0]
+            for error in failures[1:]:
+                _note_cleanup_failure(primary, error, context='Scanner disposal')
+            raise primary
+        return complete and not self._signal_handlers
+
+    def start(self):
+        with self._start_lock:
+            if self._started or self._resources_closed:
+                raise RuntimeError("Scanner instances are single-use; construct a new instance")
+            self._started = True
+        from app_paths import _note_cleanup_failure
+        primary = None
+        try:
+            self._install_signal_handlers()
+            return self._start_loop()
+        except BaseException as error:
+            primary = error
+            raise
+        finally:
+            cleanup_error = None
+            for action in (self._restore_signal_handlers, self._close_resources):
+                try:
+                    if action() is False:
+                        raise RuntimeError('Scanner cleanup incomplete; ownership must be retained')
+                    if action == self._restore_signal_handlers and getattr(self, '_signal_handlers', ()):
+                        raise RuntimeError('Signal restoration incomplete; explicit cleanup retry required')
+                except BaseException as secondary:
+                    if primary is not None:
+                        _note_cleanup_failure(primary, secondary, context="Scanner start cleanup")
+                    elif cleanup_error is None:
+                        cleanup_error = secondary
+                    else:
+                        _note_cleanup_failure(cleanup_error, secondary, context="Scanner start cleanup")
+            if cleanup_error is not None:
+                raise cleanup_error
+
+    def _start_loop(self):
+        print("=" * 60)
+        print(f"  XAUUSD Super Agent  —  Research v{VERSION}")
+        print(f"  Symbol    : {self.cfg['symbol']}")
+        print(f"  Timeframes: {', '.join(self.cfg['timeframes'])}")
+        print(f"  HTF Gate  : {', '.join(self.cfg['htf_timeframes'])} (bias filter active)")
+        print(f"  Min Conf  : {self.cfg['min_confidence']}%  Min Grade: {self.cfg['min_grade']}")
+        print(f"  Interval  : {self.cfg['scan_interval']}s")
+        print("=" * 60)
+        if not self.feed.connect():
+            print("[ERROR] Could not connect to MT5.")
+            raise RuntimeError("Could not connect to MT5; check terminal/account before restarting")
+        self._account = self.feed.get_account()
+        if self.dash:
+            try:
+                self.dash.start()
+            except RuntimeError as exc:
+                print(f"[Dashboard] {exc}; continuing in console mode.")
+                self.dash = None
+            else:
+                print("[Scanner] GUI window launched. Scanning...")
+        else:
+            print("[Scanner] Minimal console mode. Scanning...")
+        if self._stop_requested or self._stop_event.is_set():
+            return
+        self._running = True
+        self._loop()
+
+    def _fetch_htf_data(self):
+        htf_dfs = {}
+        for tf in self.cfg["htf_timeframes"]:
+            df = self.feed.get_ohlcv(tf, bars=300)
+            # Collection is side-effect free until the account is rechecked.
+            htf_dfs[tf] = df if (df is not None and len(df) >= 50) else None
+        return htf_dfs
+
+    def _record_latest_candle(self, tf, df):
+        """Persist every newly observed closed candle and every candle rule."""
+        if tf not in TIMEFRAME_MINUTES or df is None or len(df) == 0:
+            return
+        open_time = df.index[-1]
+        close_time = open_time + timedelta(
+            minutes=TIMEFRAME_MINUTES[tf]
+        )
+        self.ledger.record_candle(
+            self.feed.symbol,
+            tf,
+            open_time,
+            close_time,
+            df.iloc[-1],
+            evaluate_candle_logics(df),
+        )
+        self.health.candle(tf, open_time)
+
+    def _loop(self):
+        from live_readiness import require_live_frames, research_for_frames
+        from runtime_identity import require_fresh_tick
+        htf_refresh = 0
+        htf_dfs = {}
+        fib_research_report = {}
+
+        while self._running and not getattr(self, "_stop_requested", False):
+            try:
+                t0   = time.time()
+                self._flush_audit_outbox()
+                account_before = self.feed.get_account()
+                tick = self.feed.get_tick()
+                if not tick:
+                    if getattr(self, "dash", None):
+                        self.dash.invalidate("Broker quote unavailable")
+                    self.health.error()
+                    self._scan_errors += 1
+                    (self._wait_for_stop(3) if hasattr(self, "_wait_for_stop") else time.sleep(3))
+                    continue
+                account_after = self.feed.get_account()
+                require_same_account(account_before, account_after)
+                self._validate_runtime_account(account_after)
+                self._account = account_after
+                if tick.get("symbol") != self.feed.symbol:
+                    raise ValueError("Tick symbol changed during account/quote observation")
+                if tick.get("time") is None:
+                    raise ValueError("Live feed tick requires a broker timestamp")
+                require_fresh_tick(tick)
+                self.health.tick(tick["time"])
+                checker_events = self.checker.check_tick(tick)
+                for trade_id, action in checker_events:
+                    if action != "MONITOR":
+                        print(f"[TradeChecker] Trade #{trade_id}: {action}")
+                self._flush_audit_outbox()
+
+                htf_refresh += 1
+                if htf_refresh >= 6 or not htf_dfs:
+                    htf_dfs     = self._fetch_htf_data()
+                    htf_refresh = 0
+
+                # Scan
+                raw_results = {}
+                ctx_map     = {}
+                scan_dfs    = {}
+                for tf in self.cfg["timeframes"]:
+                    df = self.feed.get_ohlcv(tf, bars=self.cfg["bars"])
+                    if df is None or len(df) < 50:
+                        raw_results[tf] = []
+                        continue
+                    require_live_frames({tf: df}, as_of=tick["time"])
+                    scan_dfs[tf] = df
+                    raw_results[tf] = (
+                        scan_all(df, tf) + detect_playbooks(df, tf)
+                        + (
+                            detect_asian_studies(df, tf)
+                            if self.cfg["enable_asian_studies"] else []
+                        )
+                    )
+                    ctx_map[tf]     = build_market_context(df, tf)
+
+                require_same_account(self._account, self.feed.get_account())
+                self._validate_runtime_account(self._account)
+                required = list(dict.fromkeys(self.cfg["timeframes"] + self.cfg["htf_timeframes"]))
+                require_live_frames({**htf_dfs, **scan_dfs}, as_of=tick["time"], required=required)
+                for tf, df in {**htf_dfs, **scan_dfs}.items():
+                    self._record_latest_candle(tf, df)
+
+                # Build the same point-in-time packets used by the web app.
+                all_candle_frames = {**htf_dfs, **scan_dfs}
+                required = list(dict.fromkeys(
+                    self.cfg["timeframes"] + self.cfg["htf_timeframes"]
+                ))
+                candle_matrix = build_candle_matrix(
+                    all_candle_frames, required
+                )
+                save_candle_matrix(candle_matrix)
+                fib_fvg = build_fib_fvg_analysis(all_candle_frames)
+                save_fib_fvg(fib_fvg)
+                smc_price_action = build_smc_price_action(all_candle_frames)
+                save_smc_price_action(smc_price_action)
+                ma_rsi = build_ma_rsi_analysis(all_candle_frames)
+                save_ma_rsi(ma_rsi)
+                gold_context_error = None
+                try:
+                    gold_context = load_gold_context(
+                        "data/gold_context.csv",
+                        as_of=tick.get("time") or datetime.now(timezone.utc),
+                    )
+                except (OSError, ValueError, csv.Error) as exc:
+                    gold_context = None
+                    gold_context_error = f"Optional gold context unavailable ({type(exc).__name__})"
+                    print(f"[GoldContext] {exc}")
+                gold_intelligence = build_gold_intelligence(
+                    all_candle_frames, gold_context,
+                    as_of=tick.get("time") or datetime.now(timezone.utc),
+                    context_error=gold_context_error
+                )
+                save_gold_intelligence(gold_intelligence)
+                tracker_snapshot = update_zone_tracker(fib_fvg, audit_logger=self.audit)
+                current_research = research_for_frames(
+                    all_candle_frames, fib_research_report, build_fib_fvg_research
+                )
+                if current_research is not fib_research_report:
+                    save_fib_fvg_research(current_research)
+                fib_research_report = current_research
+                radar = scan_trade_radar(
+                    all_candle_frames,
+                    candle_matrix,
+                    intelligence=gold_intelligence,
+                    fib_fvg=fib_fvg,
+                    smc_price_action=smc_price_action,
+                    ma_rsi=ma_rsi,
+                )
+                save_radar(radar)
+
+                # Filter
+                filtered, htf_bias, regime, kz_active, kz_name = \
+                    self.sf.process(raw_results, htf_dfs, as_of=tick["time"], apply_dedup=False)
+                filtered, route_reasons = self.router.filter_results(
+                    filtered, regime
+                )
+                vote_result = vote(
+                    filtered, min_groups=self.cfg["min_vote_groups"]
+                )
+                self.news = self._load_news()
+                news_decision = self.news.evaluate(datetime.now(timezone.utc))
+
+                confluence = compute_mtf_confluence(filtered, htf_bias)
+                self._print_status(tick, htf_bias, regime, kz_active, kz_name, confluence)
+                require_same_account(self._account, self.feed.get_account())
+                require_fresh_tick(tick)
+                live_readiness = require_live_frames(
+                    all_candle_frames, as_of=datetime.now(timezone.utc), required=required, validate_contents=False
+                )
+                export_snapshot = build_export_snapshot(
+                    symbol=self.feed.symbol,
+                    df_map=all_candle_frames,
+                    filtered=filtered,
+                    intelligence=gold_intelligence,
+                    radar=radar,
+                    candle_matrix=candle_matrix,
+                    fib_fvg=fib_fvg,
+                    fib_fvg_tracker=tracker_snapshot,
+                    fib_fvg_research=fib_research_report,
+                    smc_price_action=smc_price_action,
+                    ma_rsi=ma_rsi,
+                    public_snapshot=(
+                        gold_context.to_dict() if gold_context else {}
+                    ),
+                    source_metadata={
+                        **self.feed.get_source_identity(),
+                        "account_identity_sha256": self._account["account_identity_sha256"],
+                        "broker": self._account.get("broker"),
+                        "server": self._account.get("server"),
+                        "symbol": self.feed.symbol,
+                    },
+                )
+                export_snapshot["live_readiness"] = live_readiness
+                save_export_snapshot(export_snapshot)
+
+                # Alert grade A/B only
+                for tf, patterns in filtered.items():
+                    for p in patterns:
+                        if p.signal not in {"BUY", "SELL"}:
+                            continue
+                        if getattr(p, "_grade", "C") in ("A", "B"):
+                            if self.dedup.can_alert(p):
+                                candle_allowed, candle_reason = candle_gate(
+                                    candle_matrix, p.signal, p.timeframe
+                                )
+                                if not candle_allowed:
+                                    self.audit.write("candle_matrix_block", {
+                                        "pattern": p.name,
+                                        "timeframe": p.timeframe,
+                                        "reason": candle_reason,
+                                        "matrix": candle_matrix.to_dict(),
+                                    })
+                                    continue
+                                if vote_result.side != p.signal:
+                                    self.audit.write("vote_block", {
+                                        "pattern": p.name,
+                                        "timeframe": p.timeframe,
+                                        "signal": p.signal,
+                                        "vote": vars(vote_result),
+                                    })
+                                    print(
+                                        f"VOTE GATE: BLOCKED {p.signal} "
+                                        f"— {vote_result.reason}"
+                                    )
+                                    continue
+                                drift = self.drift.evaluate(p.name)
+                                if drift.quarantined:
+                                    self.audit.write("drift_quarantine", {
+                                        "pattern": p.name,
+                                        "timeframe": p.timeframe,
+                                        "drift": vars(drift),
+                                    })
+                                    print(
+                                        f"DRIFT GATE: BLOCKED {p.name} "
+                                        f"— {drift.reason}"
+                                    )
+                                    continue
+                                if news_decision.blocked:
+                                    self.audit.write("news_block", {
+                                        "pattern": p.name,
+                                        "timeframe": p.timeframe,
+                                        "reason": news_decision.reason,
+                                        "minutes_to_event": news_decision.minutes_to_event,
+                                    })
+                                    print(
+                                        f"NEWS GATE: BLOCKED {p.signal} {p.timeframe} "
+                                        f"— {news_decision.reason}"
+                                    )
+                                    continue
+                                direction = (
+                                    "LONG" if p.signal == "BUY" else "SHORT"
+                                )
+                                logic_decision = evaluate_trade_logic(
+                                    p,
+                                    vote_result=vote_result,
+                                    news_decision=news_decision,
+                                    session=session_context(
+                                        tick.get("time")
+                                        or datetime.now(timezone.utc)
+                                    ),
+                                    volatility=volatility_context(
+                                        all_candle_frames.get("H1")
+                                        if all_candle_frames.get("H1")
+                                        is not None
+                                        else all_candle_frames.get(tf)
+                                    ),
+                                    mtf=multi_timeframe_context(
+                                        all_candle_frames, direction
+                                    ),
+                                    spread=float(
+                                        tick.get("spread", 0) or 0
+                                    ),
+                                    atr=float(regime.get("atr", 0) or 0),
+                                    data_age_seconds=max(
+                                        0.0,
+                                        (
+                                            datetime.now(timezone.utc)
+                                            - (
+                                                tick.get("time")
+                                                or datetime.now(timezone.utc)
+                                            )
+                                        ).total_seconds(),
+                                    ),
+                                    max_data_age_seconds=max(
+                                        30.0,
+                                        float(
+                                            self.cfg["scan_interval"]
+                                        ) * 3,
+                                    ),
+                                    bar_closed=True,
+                                    require_calibration=False,
+                                )
+                                if logic_decision.status == "BLOCKED":
+                                    self.audit.write(
+                                        "trade_logic_block",
+                                        {
+                                            "pattern": p.name,
+                                            "timeframe": p.timeframe,
+                                            "decision": (
+                                                logic_decision.to_dict()
+                                            ),
+                                        },
+                                    )
+                                    print(
+                                        f"TRADE LOGIC: BLOCKED {p.signal} "
+                                        f"{p.timeframe} — "
+                                        f"{'; '.join(logic_decision.blockers)}"
+                                    )
+                                    continue
+                                fresh_account = self.feed.get_account()
+                                require_same_account(self._account, fresh_account)
+                                self._validate_runtime_account(fresh_account)
+                                self._account = fresh_account
+                                plan = self.risk.build_plan(
+                                    p,
+                                    symbol=self.feed.symbol,
+                                    equity=float(self._account.get("equity", 0) or 0),
+                                    spread=float(tick.get("spread", 0) or 0),
+                                    symbol_spec=self.feed.get_symbol_spec(),
+                                )
+                                portfolio_decision = self.portfolio_risk.evaluate(
+                                    plan
+                                )
+                                print(format_signal_report(p, htf_bias, regime,
+                                                           kz_active, kz_name))
+                                print(format_trade_plan(plan))
+                                decision_context = {
+                                    "runtime_profile": {
+                                        "account_identity_sha256": self._account["account_identity_sha256"],
+                                        "symbol": self.feed.symbol,
+                                    },
+                                    "htf_bias": htf_bias,
+                                    "regime": regime,
+                                    "killzone_active": kz_active,
+                                    "killzone_name": kz_name,
+                                    "mtf_confluence": confluence,
+                                    "spread": tick.get("spread"),
+                                    "news_gate": {
+                                        "blocked": news_decision.blocked,
+                                        "reason": news_decision.reason,
+                                        "source_available": news_decision.source_available,
+                                        "coverage_required": self.cfg["news_require_coverage"],
+                                    },
+                                    "regime_route": [
+                                        x for x in route_reasons
+                                        if x["pattern"] == p.name
+                                        and x["timeframe"] == p.timeframe
+                                    ],
+                                    "strategy_vote": vars(vote_result),
+                                    "drift": vars(drift),
+                                    "portfolio_risk": vars(portfolio_decision),
+                                    "trade_logic": logic_decision.to_dict(),
+                                }
+                                from runtime_identity import require_fresh_tick
+                                require_fresh_tick(tick)
+                                signal_id = self.ledger.record_signal(
+                                    self.feed.symbol, p, plan, decision_context, live_tick=tick
+                                )
+                                if not plan.approved or not portfolio_decision.allowed:
+                                    decision_context["paper_admission"] = {
+                                        "admitted": False,
+                                        "reason": portfolio_decision.reason,
+                                    }
+                                    self._flush_audit_outbox()
+                                    print(
+                                        "PORTFOLIO GATE: BLOCKED — "
+                                        f"{portfolio_decision.reason}"
+                                    )
+                                    continue
+                                require_same_account(self._account, self.feed.get_account())
+                                require_fresh_tick(tick)
+                                admission = self.ledger.admit_paper_trade(
+                                    signal_id, self.feed.symbol, p, plan,
+                                    portfolio_guard=self.portfolio_risk,
+                                )
+                                self._flush_audit_outbox()
+                                trade_id = admission.trade_id
+                                if trade_id:
+                                    require_fresh_tick(tick)
+                                    self.dedup.register(p)
+                                    fire_alert(
+                                        p,
+                                        sound=self.cfg["alert_sound"],
+                                        desktop=self.cfg["alert_desktop"],
+                                    )
+                                    print(
+                                        f"[TradeLedger] Opened paper trade "
+                                        f"#{trade_id} for tracking"
+                                    )
+                                else:
+                                    print("[TradeLedger] Paper open was not admitted")
+
+                require_fresh_tick(tick)
+                if self.dash:
+                    self.dash.update(tick, filtered, self._account, ctx_map)
+
+                elapsed = time.time() - t0
+                self.health.cycle(elapsed)
+                self._health_counter += 1
+                if self._health_counter >= 60:
+                    health = self.health.snapshot()
+                    self.audit.write("health_snapshot", health)
+                    if not health["healthy"]:
+                        print(f"[Health] WARNING: {', '.join(health['issues'])}")
+                    self._health_counter = 0
+                (self._wait_for_stop(max(0.5, self.cfg["scan_interval"] - elapsed)) if hasattr(self, "_wait_for_stop") else time.sleep(max(0.5, self.cfg["scan_interval"] - elapsed)))
+                self._scan_errors = 0
+
+            except KeyboardInterrupt:
+                self._shutdown()
+            except Exception as e:
+                from trade_ledger import LedgerUnavailableError
+                from sqlite_resources import note_sqlite_failure
+                htf_dfs = {}
+                fib_research_report = {}
+                fatal_reason = None
+                diagnostic_failed = False
+                try:
+                    reason = getattr(getattr(self, "ledger", None), "unavailable_reason", None)
+                    if reason is not None:
+                        if not isinstance(reason, str) or not reason:
+                            raise RuntimeError("Invalid ledger availability status")
+                        fatal_reason = reason
+                except BaseException as secondary:
+                    note_sqlite_failure(e, 'ledger status', secondary, context='Scanner diagnostics')
+                    fatal_reason = 'Ledger availability cannot be established; restart and inspect persisted state'
+                if isinstance(e, LedgerUnavailableError):
+                    fatal_reason = fatal_reason or 'Ledger unavailable; restart and inspect persisted state'
+
+                def mark_stopped():
+                    # Set flags before diagnostics: secondary failures cannot
+                    # allow another cycle or disguise fatal quarantine as retry.
+                    self._running = False
+                    self._stop_requested = True
+                    self._last_fatal_error = e
+                    self._stop_reason = fatal_reason or "Failure diagnostics unavailable; restart required"
+                    try:
+                        event = getattr(self, '_stop_event', None)
+                        if event is not None:
+                            event.set()
+                    except BaseException as secondary:
+                        note_sqlite_failure(e, 'stop event', secondary, context='Scanner diagnostics')
+
+                if fatal_reason:
+                    mark_stopped()
+                try:
+                    if getattr(self, "dash", None):
+                        self.dash.invalidate(e)
+                except BaseException as secondary:
+                    note_sqlite_failure(e, 'dashboard invalidation', secondary, context='Scanner diagnostics')
+                    diagnostic_failed = True
+                try:
+                    self.health.error()
+                except BaseException as secondary:
+                    note_sqlite_failure(e, 'health reporting', secondary, context='Scanner diagnostics')
+                    diagnostic_failed = True
+                self._scan_errors += 1
+                try:
+                    print(f"[Scanner] Error #{self._scan_errors}: {e}")
+                    if fatal_reason:
+                        print(f"[Scanner] FATAL: {fatal_reason}")
+                    elif diagnostic_failed:
+                        print("[Scanner] FATAL: Failure diagnostics unavailable; restart required")
+                    # Ordinary validation/filesystem errors never force SDK reconnect.
+                    import traceback
+                    traceback.print_exc()
+                except BaseException as secondary:
+                    note_sqlite_failure(e, 'console reporting', secondary, context='Scanner diagnostics')
+                    diagnostic_failed = True
+                if fatal_reason or diagnostic_failed:
+                    if not fatal_reason:
+                        mark_stopped()
+                    # Propagate the ORIGINAL error so start() unwinds resources
+                    # and a CLI launch cannot claim successful completion.
+                    raise
+                (self._wait_for_stop(5) if hasattr(self, "_wait_for_stop") else time.sleep(5))
+
+    def _print_status(self, tick, htf_bias, regime, kz_active, kz_name, confluence):
+        now_pkt = datetime.now().strftime("%H:%M:%S")
+        price   = tick.get("bid", 0) if isinstance(tick, dict) else float(tick)
+        kz_str  = f"✅{kz_name}" if kz_active else "—"
+        print(
+            f"[{now_pkt}] ${price:.2f} | "
+            f"Bias={confluence.get('bias','?')} "
+            f"({confluence.get('buy',0)}B/{confluence.get('sell',0)}S) | "
+            f"HTF={htf_bias['bias']}({htf_bias['strength']}) | "
+            f"Regime={regime.get('name','?')} | KZ={kz_str}"
+        )
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description="XAUUSD Pattern Scanner v4.0")
+    p.add_argument("--symbol",     default="XAUUSD")
+    p.add_argument("--tfs",        default="M1,M5,M15,H1")
+    p.add_argument("--htftfs",     default="H1,H4")
+    p.add_argument("--interval",   default=10,  type=int)
+    p.add_argument("--minconf",    default=72,  type=float)
+    p.add_argument("--mingrade",   default="B")
+    p.add_argument("--cooldown",   default=15,  type=int)
+    p.add_argument("--no-sound",   action="store_true")
+    p.add_argument("--no-desktop", action="store_true")
+    p.add_argument("--no-dashboard", action="store_true")
+    p.add_argument("--bars",       default=500, type=int)
+    p.add_argument("--risk-pct",   default=0.50, type=float,
+                   help="Advisory risk per trade as %% of equity")
+    p.add_argument("--max-daily-loss-pct", default=2.0, type=float)
+    p.add_argument("--max-spread", default=0.60, type=float,
+                   help="Maximum XAUUSD spread in price units")
+    p.add_argument("--news-calendar", default="data/news_calendar.csv")
+    p.add_argument("--news-before", default=30, type=int)
+    p.add_argument("--news-after", default=30, type=int)
+    p.add_argument("--ledger", default="data/super_agent.db")
+    p.add_argument("--audit-log", default="data/audit_events.jsonl")
+    p.add_argument("--risk-state", default="data/risk_state.json")
+    p.add_argument("--adopt-legacy-profile", action="store_true",
+                   help="One-time adoption only after verifying account, paths, and backups")
+    p.add_argument("--news-fail-closed", action="store_true")
+    p.add_argument("--news-require-coverage", action="store_true")
+    p.add_argument("--news-max-source-age-hours", default=24, type=float)
+    p.add_argument("--paper-expiry-hours", default=24, type=int)
+    p.add_argument("--min-vote-groups", default=2, type=int)
+    p.add_argument("--drift-min-trades", default=20, type=int)
+    p.add_argument("--max-open-risk-pct", default=1.0, type=float)
+    p.add_argument("--max-weekly-loss-pct", default=4.0, type=float)
+    p.add_argument("--max-consecutive-losses", default=3, type=int)
+    p.add_argument("--loss-cooldown-hours", default=2.0, type=float)
+    p.add_argument("--max-trades-per-session", default=2, type=int)
+    p.add_argument("--max-open-trades", default=2, type=int)
+    p.add_argument(
+        "--enable-asian-studies", action="store_true",
+        help="Enable experimental Japanese/ChanLun candidate strategies",
+    )
+    return p.parse_args()
+
+
+if __name__ == "__main__":
+    args   = parse_args()
+    config = {
+        "symbol":          args.symbol,
+        "timeframes":      args.tfs.split(","),
+        "htf_timeframes":  args.htftfs.split(","),
+        "scan_interval":   args.interval,
+        "min_confidence":  args.minconf,
+        "min_grade":       args.mingrade,
+        "alert_cooldown":  args.cooldown,
+        "alert_sound":     not args.no_sound,
+        "alert_desktop":   not args.no_desktop,
+        "dashboard":       not args.no_dashboard,
+        "bars":            args.bars,
+        "risk_pct":        args.risk_pct,
+        "max_daily_loss_pct": args.max_daily_loss_pct,
+        "max_spread":      args.max_spread,
+        "news_calendar":   args.news_calendar,
+        "news_minutes_before": args.news_before,
+        "news_minutes_after": args.news_after,
+        "ledger_path":      args.ledger,
+        "audit_path":       args.audit_log,
+        "risk_state_path":  args.risk_state,
+        "allow_legacy_profile_binding": args.adopt_legacy_profile,
+        "news_fail_closed_if_unavailable": args.news_fail_closed,
+        "news_require_coverage": args.news_require_coverage,
+        "news_max_source_age_hours": args.news_max_source_age_hours,
+        "paper_trade_expiry_hours": args.paper_expiry_hours,
+        "min_vote_groups":  args.min_vote_groups,
+        "drift_min_trades": args.drift_min_trades,
+        "max_open_risk_pct": args.max_open_risk_pct,
+        "max_weekly_loss_pct": args.max_weekly_loss_pct,
+        "max_consecutive_losses": args.max_consecutive_losses,
+        "loss_cooldown_hours": args.loss_cooldown_hours,
+        "max_trades_per_session": args.max_trades_per_session,
+        "max_open_trades": args.max_open_trades,
+        "enable_asian_studies": args.enable_asian_studies,
+    }
+    lease = RuntimeLease(data_path(".scanner_runtime.lock"))
+    try:
+        lease.acquire()
+    except (RuntimeError, OSError) as exc:
+        print(f"[STARTUP] {exc}")
+        sys.exit(1)
+    with scanner_runtime(lease, register_exit=atexit.register) as owner:
+        XAUUSDScanner(config=config, runtime_owner=owner).start()

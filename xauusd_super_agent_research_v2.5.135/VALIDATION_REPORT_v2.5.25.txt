@@ -1,0 +1,41 @@
+XAUUSD Super Agent — v2.5.25 maintenance validation
+
+Recovered v2.5.24 baseline:
+- Exact delivered ZIP SHA-256 verified:
+  dd2c0024be58fa7d6e6b1e335cf5d510dfdefaa8be8bcbc61595935023f44205
+- ZIP CRC and 248 manifest payloads verified.
+- Restored baseline: 664/664 tests passed (6.897s).
+- Temporary baseline reproduction: cross-session quote could resolve prior setup;
+  no persistent web database ownership table existed.
+
+v2.5.25 source and clean release-copy validation:
+- 695/695 source tests passed (7.420s).
+- 695/695 clean release-copy tests passed (7.120s).
+- 31 new ownership/adoption/migration/API/concurrency/scanner regressions passed.
+- Actual scanner function rejects a synthetic wrong-owner session before frames,
+  research writes or live publication; no real broker connection used.
+- Spawned competing-account processes: only one owner and one setup persisted.
+- Spawn/fork child processes cannot inherit verified access.
+- Failed adoption backup leaves historical rows unowned and inaccessible in live mode.
+- Clear retains owner, backing up research history before deleting research rows.
+- Web database schema: 3. Paper ledger and FVG tracker schemas remain 3.
+- 118 Python files parsed and compiled.
+- Node syntax checks: 1 standalone JavaScript file + 5 embedded bundles passed.
+- Production Python execution-marker scan: no order_send, TRADE_ACTION_DEAL,
+  place_order or submit_order matches. This scan is not a formal security proof.
+- No runtime database files included in source/release payloads.
+
+Release verification:
+- Manifest contains 252 payload checksums, excluding the manifest itself.
+- ZIP exact member set, per-payload SHA-256 and CRC checked by packaging script.
+- Archive SHA-256 is published in the separate .zip.sha256 sidecar.
+- Released-tree regression suite is rerun before handoff; retained log:
+  /data/v2525_packaged_tests.log
+
+Limits:
+Linux/Python synthetic testing only. Actual Windows/Tk/MT5, broker specifications,
+file locking/antivirus, rollover/DST, reconnect/long soak and demo fills unverified.
+Identity hashes are identifiers, not broker authentication. Explicit legacy adoption
+is an operator provenance assertion, not retroactive validation. Sparse sampled quote
+outcomes are not broker fills, full tick replay or evidence of profitability.
+No automatic order execution or strategy enhancement was added.

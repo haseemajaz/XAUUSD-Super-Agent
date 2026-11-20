@@ -1,0 +1,35 @@
+XAUUSD Super Agent Research v2.5.47 — validation
+
+Source: 1,393/1,393 tests passed (24.346s).
+Clean staging copy: 1,393/1,393 tests passed (22.887s).
+Python: 149 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 27 methods covering atomic check/milestone writes, failure/
+interrupt replay, stale snapshots, two connections, close races, early/late
+commit, corrupt peak types, legacy APIs/NULL defaults and immutable acknowledgement.
+Prior v2.5.46: 13 failures, 1 new-API skip and 13 passes; these are regression
+outcomes, not independent bug counts. Failure/replay regressions run on baseline.
+Standalone baseline: failed event left counts (checks,events,watermarks)=(1,0,1)
+and identical replay returned [] without recovery. TEXT '1_0' remained selected
+by SQLite MAX even when requested numeric peak was 20.
+No inherited behavioral assertions were relaxed.
+
+Packaging checks require ZIP CRC, exact membership, payload SHA-256 and no
+bundled databases/caches/logs. Manifest excludes its own checksum.
+Final extracted ZIP is tested after packaging; observed results and archive
+digest are supplied in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, threshold, dependency or order-execution addition.
+No broker/production account history used.
+
+Limits: atomicity is per observation/trade, not a whole tick batch or cross-file
+audit/risk unit. Late commit errors can follow persistence: quarantine/reopen
+and inspect before retrying. SQLite events are not exactly-once console/audit
+outbox delivery. Caller peak provenance is trusted, not independently verified.
+Corrupted historical rows may require operator review; no automatic repair.
+Custom checker adapters need the atomic record_management_check API; legacy
+boolean update_check remains available without automatic milestone creation.
+Existing local/same-filesystem hard-link backup requirements still apply.
+Native Windows/Python 3.12/Tk/MT5, sustained contention, forced-kill/WAL/
+coordinated restore and broker demo-shadow validation remain enhancement gates.

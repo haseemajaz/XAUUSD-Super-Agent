@@ -1,0 +1,12 @@
+Release: 2.5.92
+Baseline v2.5.91 tests: 3336 passed
+Final source / clean stage / exact ZIP extraction: 3377 passed each
+Retained replay/matrix scenarios: 5484 unchanged
+Retained launcher fault scenarios: 728 matching unchanged independent reference
+New disposal fault matrix: 125 / 125 matching reference
+Standalone JS helper boundaries: 28 passed
+Browser UI assertions: 30 passed, light/dark, desktop/mobile, empty/disconnected/panels/populated
+Payload membership and SHA-256 entries: 543; manifest excluded from own inventory
+No changes to requirements.txt, strategy/risk algorithms, database schema or runtime evidence
+No installed deployment updated; no native Windows/MT5 or authentic broker acceptance
+See DEEP_AUDIT_REPORT_v2.5.92.md and companion evidence delivery_gate.json for scope and raw results.

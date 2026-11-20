@@ -1,0 +1,37 @@
+XAUUSD Super Agent Research v2.5.15 — validation
+
+Platform: Linux; intended Windows/MT5 broker terminal not connected.
+Unit/regression suite: 337 tests, OK.
+New recovery/shared-state tests: 29, OK.
+Python compilation/AST parsing: 104 files, PASS.
+JavaScript syntax: 1 bundled .js and 5 inline scripts, PASS.
+Static automatic order-submission scan: no matches.
+
+Crash/replay:
+- Kill after admission/before append: durable queue survives, one trade remains,
+  replay publishes one event, SQLite integrity_check=ok.
+- Kill after complete append/before acknowledgment: durable event reused,
+  no duplicate, pending receipt acknowledged on replay, integrity_check=ok.
+- Two concurrent drainers: delivered counts 1 and 0, one logical audit event.
+- Append failure retains pending data; queue failure rolls back admission.
+- Conflicting ID/typed payload rejected; missing acknowledged evidence blocks.
+- Queued origin version preserved independently of delivery logger version.
+- Final close outcome is queued and published with signal/trade lineage.
+
+State/correctness:
+- Independent preloaded managers preserve a 10000 anchor and block 9700 equity.
+- External/duplicate-key state corruption blocks without overwrite.
+- Relative read/write bases match; numeric config strings normalized.
+- Peak updates/close preserve maxima; closed milestones rejected.
+- Contradictory status/P&L rejected; bad historical rows block portfolio approval.
+- Duplicate CSV headers and extra fields rejected.
+- Schema 1 -> 2 backup readable, original signal preserved.
+
+Reproduce:
+python -m unittest discover -s tests -v
+python -m compileall -q .
+node --check static/vendor/chart.umd.js
+
+Packaging: payload SHA-256 verified from ZIP bytes, ZIP CRC and archive SHA verified.
+Full scope/limitations: DEEP_AUDIT_REPORT_v2.5.15.md.
+No physical power-loss, mid-write tail repair, Windows filesystem, or long-soak claim.

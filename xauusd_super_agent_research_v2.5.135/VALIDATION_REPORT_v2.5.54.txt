@@ -1,0 +1,17 @@
+XAUUSD Super Agent Research — v2.5.54 validation
+Baseline: v2.5.53
+New focused regression methods: 62
+Baseline outcome: 50 failures, 5 errors, 7 passes; 0 skips.
+Revised focused outcome: 62 passed; 0 skips.
+Full source suite: 1,655 passed; 0 skips.
+Clean-stage suite: 1,655 passed; 0 skips.
+Extracted-archive suite: 1,655 passed; 0 skips.
+Python AST and compile: 157 files.
+JavaScript syntax: 2 standalone + 5 inline bundles.
+Node stub-DOM behavior checks are included in focused suite.
+Manifest: 379 payload SHA-256 entries; exact archive membership and CRC verified.
+No packaged DB, SQLite, Python bytecode or cache/log directories.
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+Native Windows/Tk/MT5/broker fills: NOT TESTED. Feed paths use mocks/synthetic bars.
+Configuration hash/internal evidence validation is not broker authentication.
+No new execution, strategy thresholds, migration or historical repair.

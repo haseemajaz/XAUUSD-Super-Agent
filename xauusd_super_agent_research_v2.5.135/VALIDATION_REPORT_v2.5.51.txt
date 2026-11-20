@@ -1,0 +1,45 @@
+XAUUSD Super Agent Research v2.5.51 — validation
+
+Final source: 1,517/1,517 tests passed (17.654s).
+Clean staging: 1,517/1,517 tests passed (18.804s).
+Python AST/compile: 153 files passed.
+JavaScript node --check: 2 standalone files + 5 embedded bundles passed.
+36 new regressions against v2.5.50: 27 failures, 9 passes, no errors/skips.
+These are regression outcomes, not independent bug counts.
+No inherited behavioral assertions were relaxed; only current-version strings
+advanced. Final source/stage full suites had no skips.
+
+Coverage: native vs TEXT/BLOB P&L/risk, missing/nonfinite/sign contradictions,
+all-or-nothing summary, opposing infinities, catastrophic cancellation and
+small residuals, intermediate overflow vs unrepresentable totals, empty/native
+REAL-affinity contracts, drift recent/baseline history, invalid-risk null
+metrics, valid risk outcomes and read-only failure behavior.
+No non-test Python order_send calls found by AST inspection.
+
+Packaging: require ZIP CRC, exact archive membership, each payload SHA-256,
+366 payload files excluding the manifest's own checksum, and no runtime
+logs/databases/caches. Final extracted package runs the full suite after
+packaging; observed result and digest are supplied in release handoff/sidecar.
+
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, risk threshold, dependency or execution addition.
+Only synthetic temporary SQLite was used. No broker/production data altered.
+
+Compatibility: invalid resolved summary raises ValueError; invalid drift
+quarantines; invalid ledger/aggregate risk blocks with null financial metrics.
+Consumers must not translate unknown/error evidence into healthy zeroes.
+Stored-number checks apply to native database reads, not unchanged CSV/input
+parsing contracts. REAL-affinity-normalized native numbers remain allowed.
+Invalid reads do not permanently quarantine the database connection; uncertain
+transaction quarantine is a separate existing policy.
+
+Limits: numeric/status validity is not executable geometry, fill, trigger,
+horizon or provenance authentication. Historical rows are not repaired. Raw
+ERROR evidence and censored outcomes are not resolved performance. Summary,
+drift and risk retain distinct historical timestamp policies. Thread-local
+serialization is not a new cross-process multi-query snapshot or cross-file
+transaction. Existing custom-adapter, hard-link backup, quarantine and shared
+live-MT5 SDK restrictions remain. Native Windows/Python 3.12/Tk/MT5, sustained
+contention, forced-kill/WAL/coordinated restore and intended-broker demo-shadow
+runs remain enhancement gates. Local passes do not certify live fills or
+profitability.

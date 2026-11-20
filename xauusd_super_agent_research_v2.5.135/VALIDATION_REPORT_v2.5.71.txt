@@ -1,0 +1,41 @@
+XAUUSD Super Agent Research v2.5.71 — validation
+
+Baseline ZIP SHA-256: 96d62105a3b786d00381ae82e857817c7e3c9d4efa8336af89442fea89eef15b
+Baseline CRC and all 452 payload hashes verified before isolated extraction.
+Final source complete suite: 2,514 passed.
+Clean-stage complete suite: 2,514 passed.
+Exact final ZIP fresh-extraction complete suite: 2,514 passed (delivery gate).
+Retained executed tests: 2,471. New regression/control methods: 43.
+Static retained test functions: 2,458; inherited/dynamic cases affect executed count.
+Retained assertion call/statement count: 4,360 -> 4,360.
+Only 3 retained test files update expected build identity; all others byte-identical.
+No retained test method/assertion/fixture removed, no skip or relaxed tolerance.
+Initial 39-method reproduction: 33 unique nonpassing methods; 37 failure entries
+and 6 error entries include multiple subtest failures. Six methods were controls.
+Final regression suite adds four strict volume-threshold boundary methods.
+Initial full source run: 2,510 passed before adding those four controls.
+Python AST: 183 files passed. JavaScript: 2 standalone + 5 inline passed.
+Direct non-test order_send calls: 0 found; scoped static check, not dynamic proof.
+Remaining direct span-EWM sites: 0 found in non-test Python sources.
+31 price EMA consumers replaced across seven modules; one MACD signal consumer
+uses a signed helper. Existing alpha/Wilder RSI smoothing remains unchanged.
+Frozen synthetic replay: 6 fixtures x 21 paths = 126 cases, all baseline and
+patched cases successful with finite normalized output. Ten raw numeric leaves
+changed, maximum absolute delta 1.0913936421275139e-11. Original 9 paths identical.
+No replay labels/counts/identities/directions/scores/confidences changed.
+Final ZIP: 456 payload hashes, 457 members including self-excluded manifest.
+ZIP CRC, membership and payload hashes verified, and hashes rechecked after
+fresh-extraction tests. Exact result recorded in the separate evidence bundle.
+Runtime logs/databases/caches and audit dependency binaries excluded.
+Companion checksum identifies the exact release ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+No new dependencies, tracker migration/history repair, execution capability or feature.
+Triple-confluence zero baseline now gives no setup, because its ratio is undefined.
+Strict >5% expansion and >30% volume bonus thresholds are preserved/tested.
+Tracker schema 3 and microsecond identity contract remain unchanged.
+Back up state/audit evidence and extract into a fresh directory.
+No actual broker data replay/fill validation or native Windows/MT5 run performed.
+Keep enhancements paused pending those real-data/platform shadow gates.
+This is not whole-software bug-free, security or profitability certification.

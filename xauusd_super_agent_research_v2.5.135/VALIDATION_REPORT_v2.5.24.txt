@@ -1,0 +1,46 @@
+VALIDATION REPORT — v2.5.24 web quote provenance / outcome integrity
+Baseline v2.5.23: 616 tests. Added: 48. Total: 664.
+PASS source suite: 664/664 in 10.056 seconds.
+PASS packaged-copy suite: 664/664 (separate release-run log retained).
+PASS Python AST parsing and compilation: 117 files.
+PASS Node syntax checks: 1 standalone JavaScript file + 5 inline bundles.
+PASS production execution-marker scan: no order_send/TRADE_ACTION_DEAL/
+place_order/submit_order markers; no automatic order-execution feature added.
+PASS ZIP CRC, exact member set and all 248 payload SHA-256 digests verified.
+Manifest excludes itself; ZIP hash is in the adjacent .zip.sha256 file.
+Runtime logs/databases/account state, caches and old manifests excluded.
+
+Baseline reproductions:
+- Closed web outcome overwritten by another terminal call.
+- Future mid-only tick resolved pending setup as a win.
+- Rejecting schema 99 still created four tables first.
+
+Coverage added:
+- Explicit observed/received timestamps, legacy/receipt classifications, freshness
+  and quality checks, repeated quote no-op and same-time quote conflict rejection.
+- Correct BUY bid / SELL ask boundaries; no bid-bar/mid fallback; future/pre-entry/
+  horizon filtering; in-window evidence before timeout; actual observed stop gap R;
+  conservative target boundary; true observed exit time and final excursions.
+- Immutable terminal transitions, geometry/P&L/chronology/count validations, zero-R
+  data errors and separate error/model/unrevalidated-history diagnostics.
+- Real Pattern/server-packet one-decimal R:R accepted with full stored geometry;
+  arbitrary nearby R:R formats rejected. Raw signal/setup validation; independent-process dedup
+  yields one setup; no change to strategy/confluence selection thresholds.
+- Actual web loop forced-persistence failure invalidates publication; endpoint
+  mutations use HTTP 500/503 and safe explicit mapping-based confirmation.
+- Real independent writer waits across clear backup/delete; backup failure leaves
+  data intact; write error rolls back/closes connection; schema migration backup
+  preserves old image; failed migration atomic; future version leaves file unchanged.
+- Dashboard/doc wording distinguishes sampled observations from broker fills.
+
+Web scanner.db schema advances 1 -> 2 with pre-migration SQLite backup.
+Paper ledger/FVG tracker remain schema 3; absolute audit binding unchanged.
+Legacy ticks are not retroactively declared broker-observed. Existing outcomes
+remain unchanged/unrevalidated; new pending legacy setups may expire without proof.
+Quote time_basis is not broker authentication or persistent account ownership.
+Isolate web research directories per account/symbol; do not mix/downgrade writers.
+
+Sparse polling is not complete tick replay or execution-cost/demo-fill evidence.
+Saved exports and whole scanner phases are not one atomic filesystem/DB transaction.
+Not validated: Windows/Tk/MT5, actual fills/revisions, NTFS/antivirus contention,
+long-volume retention/performance/soak, physical power loss or production readiness.

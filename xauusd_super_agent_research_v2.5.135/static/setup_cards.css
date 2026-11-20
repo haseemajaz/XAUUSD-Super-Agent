@@ -1,0 +1,60 @@
+/* Setup list is read-only research presentation; filter/scoring code is unchanged. */
+#app #tab-setups .noise-notice{padding:16px;color:var(--muted);font:400 14px/1.6 var(--font-ui);background:var(--panel2)}
+#app #tab-setups .noise-notice strong{color:var(--text);font-weight:650}
+#app #setups-list{padding:16px;min-width:0}
+#app .setup-list-head h3{font:650 18px/1.4 var(--font-ui);color:var(--text);margin:0 0 8px}
+#app .setup-list-summary{font:400 14px/1.5 var(--font-ui);color:var(--muted);margin:0 0 16px;overflow-wrap:anywhere}
+#app .setup-empty{padding:16px;border:1px dashed var(--line2);border-radius:8px;background:var(--panel2);font:400 14px/1.6 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#app .setup-empty strong{display:block;margin:0 0 8px;color:var(--text);font:650 16px/1.4 var(--font-ui)}
+#app .setup-empty p{margin:0}
+#app .research-setup-card{padding:16px;margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);min-width:0;overflow-wrap:anywhere}
+#app .setup-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#app .setup-card-title{min-width:0}
+#app .setup-card-kicker{font:600 14px/1.5 var(--font-ui);color:var(--muted);margin:0 0 4px}
+#app .setup-card-name{font:650 16px/1.45 var(--font-ui)!important;color:var(--text);margin:0;overflow-wrap:anywhere}
+#app .setup-card-direction{font:700 14px/1.4 var(--font-ui);padding:3px 7px;border-radius:4px;flex-shrink:0}
+#app .setup-card-direction.buy{color:var(--green);background:var(--g3)}#app .setup-card-direction.sell{color:var(--red);background:var(--r3)}
+#app .setup-card-metrics,#app .setup-card-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0 0}
+#app .setup-card-metrics div,#app .setup-card-levels div{min-width:0;padding:10px;background:var(--panel);border-radius:8px}
+#app .setup-card-metrics dt,#app .setup-card-levels dt{font:400 14px/1.4 var(--font-ui);color:var(--muted)}
+#app .setup-card-metrics dd,#app .setup-card-levels dd{font:650 14px/1.5 var(--font-ui);color:var(--text);margin:4px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#app .setup-card-context{margin-top:16px;border-top:1px solid var(--line);padding-top:8px}
+#app .setup-card-context summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--blue);font:650 14px/1.5 var(--font-ui)}
+#app .setup-context-body{font:400 14px/1.6 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#app .setup-context-body p{margin:0 0 12px}
+#app .setup-context-warning{color:var(--text);border-left:3px solid var(--gold);padding-left:10px}
+#app .setup-card-action{min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--blue);border-radius:8px;background:var(--panel);color:var(--blue);font:650 14px/1.4 var(--font-ui);cursor:pointer;white-space:normal;text-align:left}
+#app .setup-card-action:focus-visible,#app .setup-card-context summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:350px){#app .setup-card-metrics,#app .setup-card-levels{grid-template-columns:minmax(0,1fr)}}
+
+#app .setup-share-note{margin:12px 0 0;color:var(--muted);font:400 14px/1.5 var(--font-ui)}
+
+#app #setup-session-help{margin:0 16px 12px;padding:12px;border-left:3px solid var(--gold);border-radius:4px;background:var(--gd3);color:var(--text);font:400 14px/1.55 var(--font-ui);overflow-wrap:anywhere}
+
+#app #setup-session-status{margin:0 16px 12px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}
+#app #setup-session-heading{font:650 15px/1.4 var(--font-ui);margin:0 0 6px;color:var(--text)}
+#app #setup-session-mode,#app #setup-session-timeframes{font:400 14px/1.55 var(--font-ui);color:var(--text);margin:0;overflow-wrap:anywhere}
+#app #setup-session-timeframes{padding-left:20px;margin-top:8px}
+#app .setup-session-off{margin:12px 0 0;padding:8px 10px;border-left:3px solid var(--gold);background:var(--gd3);color:var(--text);font:600 14px/1.5 var(--font-ui);overflow-wrap:anywhere}
+
+#app #setup-session-timeframes:empty{display:none}
+#app .setup-list-head h3:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+
+/* Explain the existing category count without changing the scoring rules. */
+#app .setup-evidence{margin:4px 0 16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)}
+#app .setup-evidence-heading{font:650 15px/1.45 var(--font-ui);color:var(--text);margin:0 0 6px}
+#app .setup-evidence-intro,#app .setup-evidence-note{font:400 14px/1.5 var(--font-ui);color:var(--muted)}
+#app .setup-evidence-list{list-style:none;padding:0;margin:0 0 12px}
+#app .setup-evidence-row{display:grid;grid-template-columns:minmax(85px, 0.7fr) minmax(0, 1.3fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font:400 14px/1.5 var(--font-ui);overflow-wrap:anywhere}
+#app .setup-evidence-category{font-weight:650;color:var(--text)}
+#app .setup-evidence-source{min-width:0;color:var(--text)}
+#app .setup-evidence-overlap{padding:8px 10px;border-left:3px solid var(--gold);background:var(--gd3);color:var(--text);font:600 14px/1.5 var(--font-ui)}
+#app .setup-evidence-note{margin-bottom:0!important}
+@media(max-width:350px){#app .setup-evidence-row{grid-template-columns:1fr;gap:2px}}
+
+/* Confidence integrity notice; text labels and list remain visible in both themes. */
+#app #setup-data-quality:not([hidden]){margin:0 16px 12px;padding:12px;border:1px solid var(--gold);border-left:3px solid var(--gold);border-radius:8px;background:var(--gd3);color:var(--text);overflow-wrap:anywhere}
+#app #setup-data-quality-title{font:650 15px/1.4 var(--font-ui);margin:0 0 6px;color:var(--text)}
+#app #setup-data-quality p,#app #setup-data-quality ul{font:400 14px/1.55 var(--font-ui);margin:0;color:var(--text)}
+#app #setup-data-quality ul:not(:empty){padding-left:20px;margin:8px 0}
+#app #setup-data-quality ul:empty{display:none}

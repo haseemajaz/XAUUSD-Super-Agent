@@ -1,0 +1,36 @@
+XAUUSD Super Agent Research v2.5.46 — validation
+
+Delivered v2.5.45 baseline archive and every manifest payload checksum verified
+before source recovery. Existing Flask dependencies restored in QA only;
+release requirements unchanged.
+Source: 1,366/1,366 tests passed (23.837s).
+Clean staging copy: 1,366/1,366 tests passed (22.116s).
+Python: 148 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 25 methods covering fatal scanner/no backoff, original-error
+identity, diagnostics/stop/status failures, real ledger health, final cleanup/
+handler restoration, specific GUI stop reason and confirmed checker error events.
+Prior v2.5.45: 19 failures, 2 errors and 4 passes across 25 methods; no skips.
+Outcome counts are not independent bug counts.
+Standalone baseline evidence: fatal ledger error retried once with no stop
+request; checker returned [] while persisted trade status was ERROR.
+No inherited behavioral assertions were relaxed.
+
+Packaging checks require ZIP CRC, exact membership, payload SHA-256 and no
+bundled databases/caches/logs. Manifest excludes its own checksum.
+Final extracted ZIP is tested after packaging; observed results and archive
+digest are provided in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, dependency or order-execution addition.
+No broker/production account histories used.
+
+Limits: fatal stop does not prove rollback, native disposal or functioning GUI.
+Primary KeyboardInterrupt retains cancellation handling; every OS/native cleanup
+interrupt boundary is not certified. Inspect durable trades/signals/outbox and
+coordinated state before explicit restart/reopen. Checker batches remain multiple
+transactions; an exception can follow earlier durable transitions.
+Ledger quarantine remains per instance; privileged raw access is outside this
+gate. Existing hard-link-capable trusted local/same-filesystem backup requirement
+applies. Native Windows/Python 3.12/Tk/MT5, sustained contention, forced-kill/WAL/
+coordinated restore and intended broker demo-shadow validation remain gates.

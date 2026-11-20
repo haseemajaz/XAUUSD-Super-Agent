@@ -1,0 +1,88 @@
+--- v2.5.127/dashboard.html
++++ v2.5.128/dashboard.html
+@@ -763,13 +763,23 @@
+ </div>
+ 
+ 
+-<!-- Grade A Alert Toast -->
+-<div id="grade-a-toast">
+-  <div class="toast-title">⭐ GRADE A SETUP</div>
+-  <div class="toast-body" id="toast-body">—</div>
+-  <div class="toast-levels" id="toast-levels">—</div>
+-  <span class="toast-close" onclick="document.getElementById('grade-a-toast').classList.remove('show')">Dismiss</span>
+-</div>
++<!-- Nonmodal research observation; never an order approval. -->
++<aside id="grade-a-toast" hidden aria-labelledby="research-alert-title" aria-describedby="research-alert-note">
++  <header class="research-alert-head"><div><p class="research-alert-eyebrow">Latest observation</p><h2 id="research-alert-title">Grade A research alert</h2></div><button id="research-alert-dismiss" type="button">Dismiss</button></header>
++  <h3 id="toast-name">—</h3>
++  <p id="toast-body">—</p>
++  <dl id="toast-levels" class="research-alert-levels">
++    <div><dt>Entry · USD</dt><dd id="alert-entry">—</dd></div><div><dt>Invalidation / SL · USD</dt><dd id="alert-sl">—</dd></div>
++    <div><dt>Target · USD</dt><dd id="alert-tp">—</dd></div><div><dt>Risk/reward</dt><dd id="alert-rr">—</dd></div>
++  </dl>
++  <p id="research-alert-note">Heuristic research scores, not win probabilities or trade approval. Execution disabled.</p>
++  <div class="research-alert-actions"><button id="research-alert-pin" type="button" aria-pressed="false">Keep open</button><button id="research-alert-permission" type="button">Enable desktop alerts</button></div>
++  <p id="research-alert-lifetime">Closes after 15 seconds of unpaused viewing. Hover, focus or Keep open to pause.</p>
++  <p id="research-alert-permission-status"></p>
++</aside>
++<p id="research-alert-announcer" role="status" aria-live="polite" aria-atomic="true"></p>
++<link rel="stylesheet" href="/static/research_alert.css">
++<script src="/static/research_alert.js"></script>
+ 
+ <dialog id="diag-panel" aria-labelledby="diag-title" aria-describedby="diag-intro">
+   <div class="diag-box">
+@@ -1095,28 +1105,22 @@
+   if(SETUP_STATE.notified.has(key)) return;
+   SETUP_STATE.notified.add(key);
+ 
+-  // Browser notification
+-  if(Notification.permission === "granted"){
+-    new Notification(`⭐ Grade A ${setup.dir} — ${setup.lead.name}`, {
+-      body: `[${setup.tf}] Entry $${parseFloat(setup.lead.entry).toFixed(2)} | SL $${parseFloat(setup.lead.sl).toFixed(2)} | TP $${parseFloat(setup.lead.tp).toFixed(2)} | 1:${setup.lead.rr} R:R`,
+-      icon: "",
+-      tag: key,
+-    });
+-  } else if(Notification.permission !== "denied"){
+-    Notification.requestPermission().then(p => {
+-      if(p === "granted") fireGradeAAlert(setup); // retry
+-    });
+-  }
+-
+-  // In-app toast
+-  const toast = document.getElementById("grade-a-toast");
+-  document.getElementById("toast-body").innerHTML =
+-    `<strong style="color:${setup.dir==="BUY"?"var(--green)":"var(--red)"}">${setup.dir}</strong> — ${setup.lead.name} <span style="color:var(--cyan)">[${setup.tf}]</span><br>` +
+-    `Confluence: ${setup.confluence.score}/${setup.confluence.max} · ${setup.lead.confidence}% conf`;
+-  document.getElementById("toast-levels").textContent =
+-    `Entry $${parseFloat(setup.lead.entry).toFixed(2)}  SL $${parseFloat(setup.lead.sl).toFixed(2)}  TP $${parseFloat(setup.lead.tp).toFixed(2)}  1:${setup.lead.rr} R:R`;
+-  toast.classList.add("show");
+-  setTimeout(() => toast.classList.remove("show"), 15000);
++  // Presentation only: no grading, eligibility or execution changes.
++  const money = value => Number.isFinite(parseFloat(value)) ? "$" + parseFloat(value).toFixed(2) : "Not supplied";
++  const alertView = {name:String(setup.lead.name), direction:String(setup.dir), timeframe:String(setup.tf),
++    score:`${setup.confluence.score}/${setup.confluence.max}`, confidence:`${setup.lead.confidence}%`,
++    entry:money(setup.lead.entry), sl:money(setup.lead.sl), tp:money(setup.lead.tp),
++    rr:setup.lead.rr == null ? "Not supplied" : `1:${setup.lead.rr}`};
++  window.ResearchAlert?.show(alertView);
++  // Permission is requested only by the explicit button, never by incoming data.
++  try {
++    if(typeof Notification !== "undefined" && Notification.permission === "granted"){
++      new Notification(`Grade A research ${setup.dir} — ${setup.lead.name}`, {
++        body:`[${setup.tf}] Entry ${alertView.entry} | SL ${alertView.sl} | TP ${alertView.tp} | ${alertView.rr} R:R. Research only; execution disabled.`,
++        tag:key,
++      });
++    }
++  } catch(e) { /* OS notification failure must not prevent the in-app card. */ }
+ 
+   // Beep simulation via AudioContext
+   try{
+@@ -1574,7 +1578,8 @@
+   clearSelectedSetup();
+   for(const id of ['ac-b','ac-e','ac-p','ac-f','sbias','sesv','emsg']){const el=document.getElementById(id);if(el)el.textContent='—';}
+   const context=document.getElementById('bcontext');if(context){context.textContent='';context.style.display='none';}
+-  const toast=document.getElementById('grade-a-toast');toast?.classList?.remove?.('show');
++  if(typeof window!=="undefined" && window.ResearchAlert) window.ResearchAlert.hide();
++  else { const toast=document.getElementById('grade-a-toast');toast?.classList?.remove?.('show'); }
+   document.getElementById('cl').style.color='var(--muted)';
+   if(ctx&&canvas)ctx.clearRect(0,0,canvas.width,canvas.height);
+   const empty=document.getElementById('chart-empty');if(empty)empty.style.display='flex';

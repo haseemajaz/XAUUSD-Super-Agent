@@ -1,0 +1,35 @@
+XAUUSD Super Agent — v2.5.28 maintenance validation
+
+Baseline:
+- Delivered v2.5.27 ZIP SHA-256 fa65ecfb5e6dea162139deb6f8d31dd5e81238fd0f13f21cccdf513ad8f76934 verified.
+- ZIP CRC and 263 payload hashes verified; unchanged baseline: 784/784 tests passed.
+- Real POSIX fork reproduction confirmed child close unlocked the parent's live lease.
+- Import-before-lease and atexit LIFO issues traced in baseline source.
+
+Patched verification:
+- 816 tests, including 32 new ownership/fork/startup/shutdown/Flask/cleanup regressions.
+- Final source: 816/816 passed (12.564s). Clean staged tree: 816/816 passed (13.527s).
+- No skipped tests in these runs; all available Node/Flask/POSIX fixtures executed.
+- Real full-server import asserts no database-init or Thread.start call.
+- Runtime workers and active Flask requests drain before ownership release; timeout and
+  cancellation failure retain ownership, and new work/requests are rejected.
+- Competing and concurrent startup cannot initialize the database twice.
+- Real POSIX fork tests preserve parent lock; existing simulated Windows byte-range tests pass.
+- Stop during successful web MT5 connect still disconnects in finally.
+- Console signal cancellation is flag-only; cleanup attempts both resources independently.
+- Live-server MT5 backtest is explicitly blocked with HTTP 409; historical results remain readable.
+- 124 Python files parsed/compiled; 2 standalone JS + 5 inline bundles pass Node syntax.
+- Production Python execution-marker scan: zero order_send/TRADE_ACTION_DEAL/place_order/submit_order matches.
+- Schemas unchanged: web 4, paper 3, tracker 3. No runtime database files shipped.
+- Manifest covers 268 payloads (manifest excluded); packaging validates exact members,
+  per-file SHA-256 and ZIP CRC. Archive SHA is in the .zip.sha256 sidecar.
+- The packaged suite is rerun before handoff; retained log /data/v2528_packaged_tests.log.
+
+Environment / limits:
+Linux Python 3.13; Flask 3.1.3 installed in isolated QA folder; Node available. No added
+application dependency. These are synthetic/threaded/POSIX/subprocess/Flask fixtures, not
+real Windows/Tk/MT5/native termination/broker/demo-fill validation or a security proof.
+Timed-out native work is not force-killed; ownership lasts until drain or process exit.
+Existing whole-system crash recovery, broker soak and shutdown gates remain. Back up
+coordinated state and preserve identity/history/risk bindings. No automatic order execution,
+strategy expansion, profitability or bug-free/production-ready claim is made.

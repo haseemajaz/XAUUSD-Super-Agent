@@ -1,0 +1,25 @@
+{
+  "unchanged_backend_modules": 73,
+  "unchanged_inline_blocks": [
+    {
+      "start": "const CONFLUENCE_CATS =",
+      "sha256": "056fc9706d5321ddb6493b2923eb81644deaca15b9de6358c055d703d0351f20",
+      "unchanged": true
+    },
+    {
+      "start": "function rSetups(signals){",
+      "sha256": "0715c0d0ce69bcfb2cfe1c045951bfc47a1db17e957ee1006bf55bad7cdc79f2",
+      "unchanged": true
+    },
+    {
+      "start": "function draw(){",
+      "sha256": "30b5c2b85b2e3b98234378f9e833a0da94f2228679ee2a8230602c7449bc6f88",
+      "unchanged": true
+    },
+    {
+      "start": "function pauseDashboard(message){",
+      "sha256": "6af88630f1bb87ca4f5c56c3ed92607f5b4edf0b7779e5f8802aff67f12dbdee",
+      "unchanged": true
+    }
+  ]
+}

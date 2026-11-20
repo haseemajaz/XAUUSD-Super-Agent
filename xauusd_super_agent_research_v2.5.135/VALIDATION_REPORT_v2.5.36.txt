@@ -1,0 +1,35 @@
+XAUUSD Research v2.5.36 — actual validation record
+
+Source suite:
+Ran 1137 tests in 20.035s
+
+OK
+
+Clean staging suite:
+Ran 1137 tests in 20.918s
+
+OK
+
+Python AST/compile: 135 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+20 new regression methods. Baseline comparison: 38 failures and 3 errors
+across subcases on v2.5.35; not a count of independent bugs.
+
+Packaging verifies ZIP CRC, exact member set and every payload hash against
+a 303-file manifest. The manifest itself is an additional member. Delivery
+requires a successful full suite on a fresh extraction of the final ZIP;
+that result and archive SHA-256 are reported in the final handoff.
+
+Linux/Python 3.13 QA; Flask and flask-cors supplied for existing server tests.
+No real Windows/Tk/MT5 broker runtime, fill, profitability or full operational
+soak/forced-kill/WAL certification. Fixture MT5 tests are not broker evidence.
+No strategy enhancement, application dependency or automatic execution added.
+Schemas unchanged: web/paper/tracker 4/3/3, OHLC manifest 1.
+
+Tick CSV now refuses naive/numeric time, fractional/scientific time_msc,
+dual clocks, ambiguous headers/rows and invalid quotes. Use a verified,
+explicit clock conversion rather than guessing zones or appending Z.
+A covered TIME result remains a latest-quote valuation, not a guaranteed
+fill at the cutoff. Full data coverage/source order is not authenticated.
+Stop launchers, back up and preserve coordinated history/audit/risk/ownership
+state before replacing code. Live shared-MT5 SDK backtesting stays disabled.

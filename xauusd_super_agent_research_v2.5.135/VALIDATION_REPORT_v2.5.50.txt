@@ -1,0 +1,42 @@
+XAUUSD Super Agent Research v2.5.50 — validation
+
+Final source: 1,481/1,481 tests passed (28.053s).
+Clean staging: 1,481/1,481 tests passed (27.565s).
+Python AST/compile: 152 files passed.
+JavaScript node --check: 2 standalone files + 5 embedded bundles passed.
+32 new regressions against v2.5.49: 24 failures, 8 passes, no errors/skips.
+Regression outcomes are not independent bug counts.
+First compatibility run: 1,481 methods, exactly 2 obsolete assertion failures.
+Both were tightened to known exit evidence: -1R exit MAE now 1R (not .4R);
++4R exit MFE now 4R (not legacy NULL-as-zero). No tests removed/disabled.
+Other existing assertions changed only for current build-version expectations.
+Final full suites had no skips.
+
+Coverage includes omitted/understated final extrema, BUY/SELL wins and gap
+losses, partial exits, censored signed/flat expiry marks, sub-cent precision,
+roundoff-equivalent and genuinely tiny marks, historical maxima, NULL defaults,
+invalid geometry/pre-opening/overflow monitoring, milestone derivation,
+legacy boolean behavior, stale/closed no-ops, rollback/replay and late commit.
+No non-test Python order_send calls found by AST inspection.
+
+Package requirement: ZIP CRC, exact membership and every manifest payload SHA;
+362 payload files excluding the manifest's own checksum. No runtime databases,
+logs or caches bundled. Final extracted archive runs the full suite after
+packaging; observed result and digest are supplied in release handoff/sidecar.
+
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, signal threshold, dependency or execution addition.
+Synthetic temporary SQLite only; no production/broker data altered.
+
+Limits: these are known-price lower bounds, not unseen-path reconstruction or
+independent authentication of larger supplied peaks. Relative tolerance 1e-10,
+zero absolute tolerance; equivalent float peaks do not churn. Gross R excludes
+fees/swaps/commissions. Final EXPIRED marks remain censored and may be outside
+the horizon; stored lifetime extrema are not guaranteed pre-horizon maxima.
+ERROR sentinel/corrupt evidence does not become normal price-mark extrema.
+Historical closures are not bulk repaired. Existing quarantine, raw ERROR
+consumer restrictions, custom adapters, local hard-link backup and shared
+live-MT5 SDK restrictions remain. Per-transition atomicity is not entire-tick
+or cross-file atomicity. Native Windows/Python 3.12/Tk/MT5, sustained contention,
+forced-kill/WAL/coordinated restore and intended-broker demo-shadow runs remain
+pre-enhancement gates. Local passes do not certify fills or profitability.

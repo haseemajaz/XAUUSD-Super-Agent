@@ -1,0 +1,45 @@
+XAUUSD Super Agent Research v2.5.53 — validation
+
+Final source: 1,593/1,593 tests passed (17.820s).
+Clean staging: 1,593/1,593 tests passed (17.759s).
+Python AST/compile: 155 files passed.
+JavaScript node --check: 2 standalone files + 5 embedded bundles passed.
+42 new regressions against v2.5.52: 30 failures, 4 errors, 8 passes; no skips.
+Errors reproduce masked primary failures and invalid cancellation adapters,
+not fixture setup failures. Outcomes are not independent bug counts.
+No inherited behavioral assertions were relaxed; only current-version strings
+advanced. Final source/stage full suites had no skips.
+
+Coverage: cancellation before feed allocation, during connect/load/final scan,
+cleanup/analysis/Monte Carlo; preserved artifact and pre-publication boundary;
+late-write cancellation consistent with published success; false/exceptional
+connect cleanup; primary exception/interrupt identity; cleanup-only and
+publication failures; empty/string/duplicate/unknown timeframe configuration;
+boolean/fractional/short/nonfinite numeric settings; native integer support;
+caller-mutation/provenance detachment; exact complete-horizon scan origins;
+actual expiry mark index; fresh instance results; detector cancellation
+propagation; short-data pre-cancel and disabled live-server MT5 API policy.
+No non-test Python order_send calls found by AST inspection.
+
+Package requirements: ZIP CRC, exact archive membership, each manifest payload
+SHA-256, 374 payload files excluding the manifest's own checksum, and no runtime
+logs/databases/caches. Final extracted package runs the full suite; observed
+outcome and archive digest are supplied in release handoff/sidecar.
+
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy threshold, dependency or order-execution addition.
+Mocked feed/analysis and synthetic candles only; no native SDK/broker activity.
+
+Limits: cancellation is cooperative and cannot interrupt arbitrary native,
+analysis or filesystem work. Requests after the final publication checkpoint
+do not retract an already published result. Cleanup failure does not prove
+SDK shutdown and requires controlled native recovery before retry. Independent
+standalone writers are not assigned a new coordinator/job ID by this release.
+The live-server shared-SDK backtest route stays disabled. Correcting the last
+complete scan origin can change counts/outcomes; frozen history must be rerun.
+This does not replace all legacy statistic/result-reader/provenance contracts.
+No old artifact or ledger is automatically rewritten. Existing custom-adapter,
+runtime lease, backup and quarantine policies remain. Windows/Python 3.12/Tk/MT5,
+broker/demo-shadow, sustained contention and forced-kill/WAL/coordinated restore
+remain pre-enhancement gates. Mocked tests do not certify native cleanup, actual
+fills or profitability.

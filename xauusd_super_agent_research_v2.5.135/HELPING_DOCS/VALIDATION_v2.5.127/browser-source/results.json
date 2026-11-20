@@ -1,0 +1,1012 @@
+{
+  "root": "/data/release127/xauusd_super_agent_research_v2.5.127",
+  "assertionCount": 251,
+  "failed": [],
+  "checks": [
+    {
+      "label": "light: startup snapshot visible despite unavailable live feed",
+      "pass": true
+    },
+    {
+      "label": "light: null profit factor is not zero",
+      "pass": true
+    },
+    {
+      "label": "light: numeric renderer outputs preserved",
+      "pass": true
+    },
+    {
+      "label": "light: existing grade data displayed",
+      "pass": true
+    },
+    {
+      "label": "light: existing timeframe data displayed",
+      "pass": true
+    },
+    {
+      "label": "light: recent observations displayed",
+      "pass": true
+    },
+    {
+      "label": "light: complete strategy name",
+      "pass": true
+    },
+    {
+      "label": "light: complete observation name",
+      "pass": true
+    },
+    {
+      "label": "light: observation grade labelled",
+      "pass": true
+    },
+    {
+      "label": "light: outcome labelled beyond color",
+      "pass": true
+    },
+    {
+      "label": "light: literal research text does not inject HTML",
+      "pass": true
+    },
+    {
+      "label": "light: absent Monte Carlo block hidden",
+      "pass": true
+    },
+    {
+      "label": "light/320: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "light/320: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "light/320: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "light/320: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/320: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/320: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/320: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/320: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "light/320: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "light/390: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "light/390: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "light/390: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "light/390: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/390: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/390: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/390: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/390: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "light/390: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "light/650: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "light/650: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "light/650: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "light/650: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/650: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/650: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/650: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/650: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "light/650: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "light/1100: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1100: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1100: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "light/1100: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/1100: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/1100: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/1100: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/1100: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1100: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "light/1440: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1440: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1440: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "light/1440: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/1440: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "light/1440: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/1440: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "light/1440: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1440: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "light: desktop metrics visible below sticky tabs",
+      "pass": true
+    },
+    {
+      "label": "light/error: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/error: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/error: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/error: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/empty: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/empty: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/empty: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/empty: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/pending: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/pending: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/pending: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/pending: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/http: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/http: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/http: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/http: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/malformed: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/malformed: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/malformed: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/malformed: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/badnested: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/badnested: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/badnested: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/badnested: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/badobservation: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/badobservation: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/badobservation: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/badobservation: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light/badjson: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "light/badjson: state message visible",
+      "pass": true
+    },
+    {
+      "label": "light/badjson: retry available",
+      "pass": true
+    },
+    {
+      "label": "light/badjson: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "light: duplicate refresh shares one promise",
+      "pass": true
+    },
+    {
+      "label": "light: duplicate refresh sends one GET",
+      "pass": true
+    },
+    {
+      "label": "light: loading disables repeated clicks",
+      "pass": true
+    },
+    {
+      "label": "light: loading hides old snapshot",
+      "pass": true
+    },
+    {
+      "label": "light: loading announces busy",
+      "pass": true
+    },
+    {
+      "label": "light: refresh completion never steals moved focus",
+      "pass": true
+    },
+    {
+      "label": "light: valid profit factor 0 retained",
+      "pass": true
+    },
+    {
+      "label": "light: valid profit factor 1.25 retained",
+      "pass": true
+    },
+    {
+      "label": "light: missing generated timestamp does not retain old time",
+      "pass": true
+    },
+    {
+      "label": "light: error text cannot inject HTML",
+      "pass": true
+    },
+    {
+      "label": "light: long error wraps",
+      "pass": true
+    },
+    {
+      "label": "light: timeout state and recovery action",
+      "pass": true
+    },
+    {
+      "label": "light: research state unchanged by refresh",
+      "pass": true
+    },
+    {
+      "label": "light: only read requests sent",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #stored-outcomes-heading",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor #stored-outcomes-heading",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #bt-header p",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor #bt-header p",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast .bt-scope-note",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor .bt-scope-note",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #bt-view-status",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor #bt-view-status",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast .bt-card-label",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor .bt-card-label",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #btv-wr",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor #btv-wr",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #btv-pf",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor #btv-pf",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast .bt-card-sub",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor .bt-card-sub",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #bt-run-btn",
+      "pass": true
+    },
+    {
+      "label": "light: text size floor #bt-run-btn",
+      "pass": true
+    },
+    {
+      "label": "light: helper failure never exposes metrics",
+      "pass": true
+    },
+    {
+      "label": "light: helper failure explained",
+      "pass": true
+    },
+    {
+      "label": "light: helper failure does not break navigation",
+      "pass": true
+    },
+    {
+      "label": "dark: startup snapshot visible despite unavailable live feed",
+      "pass": true
+    },
+    {
+      "label": "dark: null profit factor is not zero",
+      "pass": true
+    },
+    {
+      "label": "dark: numeric renderer outputs preserved",
+      "pass": true
+    },
+    {
+      "label": "dark: existing grade data displayed",
+      "pass": true
+    },
+    {
+      "label": "dark: existing timeframe data displayed",
+      "pass": true
+    },
+    {
+      "label": "dark: recent observations displayed",
+      "pass": true
+    },
+    {
+      "label": "dark: complete strategy name",
+      "pass": true
+    },
+    {
+      "label": "dark: complete observation name",
+      "pass": true
+    },
+    {
+      "label": "dark: observation grade labelled",
+      "pass": true
+    },
+    {
+      "label": "dark: outcome labelled beyond color",
+      "pass": true
+    },
+    {
+      "label": "dark: literal research text does not inject HTML",
+      "pass": true
+    },
+    {
+      "label": "dark: absent Monte Carlo block hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/320: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/320: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/320: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "dark/320: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/320: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/320: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/320: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/320: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/320: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "dark/390: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/390: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/390: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "dark/390: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/390: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/390: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/390: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/390: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/390: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "dark/650: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/650: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/650: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "dark/650: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/650: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/650: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/650: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/650: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/650: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: no page overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: no panel overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: bt-summary-grid contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: bt-grade-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: bt-tf-section contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: bt-strat-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: bt-trades-list contained",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: refresh target at least 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: clear metric hierarchy",
+      "pass": true
+    },
+    {
+      "label": "dark: desktop metrics visible below sticky tabs",
+      "pass": true
+    },
+    {
+      "label": "dark/error: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/error: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/error: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/error: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/empty: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/empty: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/empty: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/empty: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/pending: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/pending: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/pending: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/pending: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/http: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/http: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/http: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/http: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/malformed: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/malformed: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/malformed: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/malformed: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/badnested: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/badnested: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/badnested: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/badnested: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/badobservation: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/badobservation: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/badobservation: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/badobservation: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark/badjson: old metrics hidden",
+      "pass": true
+    },
+    {
+      "label": "dark/badjson: state message visible",
+      "pass": true
+    },
+    {
+      "label": "dark/badjson: retry available",
+      "pass": true
+    },
+    {
+      "label": "dark/badjson: no stuck busy state",
+      "pass": true
+    },
+    {
+      "label": "dark: duplicate refresh shares one promise",
+      "pass": true
+    },
+    {
+      "label": "dark: duplicate refresh sends one GET",
+      "pass": true
+    },
+    {
+      "label": "dark: loading disables repeated clicks",
+      "pass": true
+    },
+    {
+      "label": "dark: loading hides old snapshot",
+      "pass": true
+    },
+    {
+      "label": "dark: loading announces busy",
+      "pass": true
+    },
+    {
+      "label": "dark: refresh completion never steals moved focus",
+      "pass": true
+    },
+    {
+      "label": "dark: valid profit factor 0 retained",
+      "pass": true
+    },
+    {
+      "label": "dark: valid profit factor 1.25 retained",
+      "pass": true
+    },
+    {
+      "label": "dark: missing generated timestamp does not retain old time",
+      "pass": true
+    },
+    {
+      "label": "dark: error text cannot inject HTML",
+      "pass": true
+    },
+    {
+      "label": "dark: long error wraps",
+      "pass": true
+    },
+    {
+      "label": "dark: timeout state and recovery action",
+      "pass": true
+    },
+    {
+      "label": "dark: research state unchanged by refresh",
+      "pass": true
+    },
+    {
+      "label": "dark: only read requests sent",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #stored-outcomes-heading",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor #stored-outcomes-heading",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #bt-header p",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor #bt-header p",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast .bt-scope-note",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor .bt-scope-note",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #bt-view-status",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor #bt-view-status",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast .bt-card-label",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor .bt-card-label",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #btv-wr",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor #btv-wr",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #btv-pf",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor #btv-pf",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast .bt-card-sub",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor .bt-card-sub",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #bt-run-btn",
+      "pass": true
+    },
+    {
+      "label": "dark: text size floor #bt-run-btn",
+      "pass": true
+    },
+    {
+      "label": "dark: helper failure never exposes metrics",
+      "pass": true
+    },
+    {
+      "label": "dark: helper failure explained",
+      "pass": true
+    },
+    {
+      "label": "dark: helper failure does not break navigation",
+      "pass": true
+    },
+    {
+      "label": "no page script errors",
+      "pass": true
+    }
+  ],
+  "pageErrors": []
+}

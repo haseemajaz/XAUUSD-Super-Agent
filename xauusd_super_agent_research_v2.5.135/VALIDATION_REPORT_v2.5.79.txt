@@ -1,0 +1,50 @@
+XAUUSD Super Agent Research v2.5.79 — validation
+
+Baseline v2.5.78 ZIP SHA-256:
+b9391c561073ed03d5206970fbf93bd70dcb59da956c15bed9e48f6168b5a513
+CRC, exact membership and all 484 baseline payload hashes verified before extraction.
+Final source full suite: 2,870 passed.
+Final clean-stage full suite: 2,870 passed.
+Exact final ZIP fresh-extraction full suite: 2,870 passed (required delivery gate).
+2,830 retained executed tests plus 40 new regression/control methods.
+2,817 retained static test methods and 4,840 assertion calls/statements unchanged.
+Only three retained build-version expectation files change; all other prior tests identical.
+No retained assertion, fixture, skip rule or tolerance relaxed.
+Final baseline reproduction: 40 methods, 21 unique nonpassing, 19 passing controls.
+55 failure entries and 66 error entries include repeated subtests, not 121 independent bugs.
+Initial 38-method logs and full suites retained as provenance, not final acceptance.
+Final new test file passes all 40 methods.
+
+All 857 frozen comparisons identical across baseline, final work and final stage:
+245 calibration + 144 detector + 79 event + 16 tick + 43 walk-forward + 180 timed-artifact
++ 150 simulation settings. 856 successful outputs and one expected true simulation-range
+refusal in each version. This is not 857 successful executions; no output tolerance used.
+Fixture/settings hashes verified. Separate scalar matrix: 294/294 patched domain matches,
+versus 189/294 on baseline. Rejected cycle/binding mutation checks included.
+Five cooldown scenarios: baseline three range exceptions, two valid controls; patched
+three intended blocks, normal block and zero-duration admission, no exceptions.
+Final-stage outputs repeat final work outputs exactly, including scalar/cooldown probes.
+Synthetic compatibility checks only, not real broker fills, calibration or forecast proof.
+
+Python AST: 191 files passed. JavaScript syntax: two standalone plus five inline passed.
+Scoped direct non-test order_send AST calls: zero; not dynamic/security proof.
+Legacy span-EWM call sites: zero; indicator formulas unchanged.
+Software archive: 488 hashed payloads; 489 members including self-excluded manifest.
+CRC, exact membership and post-extracted-test hashes required before delivery.
+Exact final checksum and gate status: final_archive_integrity.json in evidence ZIP.
+Runtime caches/logs/databases and audit dependency binaries excluded from release payload.
+
+Linux Python 3.13.14; audit PYTHONPATH dependencies: pandas 3.0.6, NumPy 2.5.3,
+SciPy 1.18.1, Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+Production changes only health_monitor.py, risk_manager.py, portfolio_risk.py,
+runtime_identity.py and build identity. Existing shared finite_number helper reused.
+No dependency addition, enhancement, strategy tuning, live execution or state migration.
+Invalid health values cannot refresh ticks or clear errors; risk/portfolio/freshness
+scalar adapters reject lossy projections and normalize range errors. Valid historical
+numeric adapters remain. Corrupt oversized risk anchors block without rewrite or adoption.
+Finite cooldowns beyond timedelta range block a qualifying loss streak, with representable
+microsecond/expiry behavior preserved and no activation without a qualifying streak.
+Back up runtime evidence and use a fresh extraction, not a merge over runtime data.
+Real broker replay and native Windows/MT5 shadow validation remain open gates.
+Live-server backtesting remains disabled; no live-order capability enabled.
+Not a whole-software bug-free, security, profitability or broker-fill certification.

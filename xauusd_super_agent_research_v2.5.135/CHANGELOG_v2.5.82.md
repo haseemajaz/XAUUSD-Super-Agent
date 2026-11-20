@@ -1,0 +1,9 @@
+# v2.5.82 — native data boundaries and alert cooldowns
+
+- Reject complex, array, boolean, temporal, nonfinite and unrepresentable native broker quote/account financial values before float conversion can hide their type. Quotes fail closed before symbol admission or paper-trade settlement; malformed accounts return no account authority.
+- Intentional native SDK contract tightening: numeric text and Decimal quote/account values are no longer accepted. Native Real numeric adapters remain supported. Account zero/negative financial states remain observable; existing scanner/risk gates still decide sizing admission. TradeChecker's separate text/Decimal input compatibility is unchanged.
+- Use the existing exact-operand midpoint helper for native quotes, including subnormal tie-to-even rounding and large finite endpoints. Some final-bit midpoint values intentionally change; bid/ask/spread/time/symbol fields do not.
+- Validate alert cooldown scalar types and the converted seconds range. Reject finite minutes that overflow to infinite seconds. Preserve text/Decimal/Fraction/NumPy real configuration, monotonic timing, nonconsuming checks and atomic consumption.
+- 57 new regression/control methods; 3,007 tests pass on source, clean stage and exact ZIP extraction. All 2,950 retained executed tests remain, with only three build-version expectation files changed.
+- All 2,041 frozen compatibility comparisons are identical across baseline/work/stage, including 352 portfolio-risk cases. A further 1,128 native/alert cases validate boundaries and independent Fraction midpoint results; 72 intentional corrections, including 38 midpoint changes.
+- No enhancement, dependency, strategy tuning, live order, schema migration or stored-history rewrite. Real broker replay and native Windows/MT5 shadow acceptance remain open deployment gates.

@@ -1,0 +1,15 @@
+v2.5.91 bounded stabilization validation
+Baseline: supplied v2.5.90 ZIP, SHA-256 91bccbf978ce6d6de31d83d8910e6f271e0f5233ffd633ec1cb46b0866b06c90
+Baseline: 3300 tests passed after declared dependency setup.
+Final source / clean stage / exact final ZIP extraction: 3336 tests each.
+New regression methods: 36; baseline 31 nonpassing, 5 controls; patched all pass.
+New independent fault matrix: 728/728; baseline 74/728.
+Retained unchanged current-environment scenarios: 5484.
+Independent sizing Decimal reference: 288 matches.
+Payloads: 536 plus the self-excluding release manifest.
+Checks: archive CRC, unique exact membership, all payload hashes, staged/archived/extracted bytes, post-test hashes, source patch reproduction, Python/JavaScript syntax, bounded direct order_send-call scan.
+The companion evidence ZIP's delivery_gate.json and raw final logs are the authoritative completed check record. Intermediate failing logs are not passing gates.
+No strategy, risk, dependency, schema or runtime-data changes. No enhancements.
+Not bug-free certification, native Windows/MT5 acceptance, authentic broker replay, profitability, complete security or live-trading approval.
+Material limitation: ordinary scanner resource cleanup returns False on failure; the outer scanner lifecycle does not enforce complete resource disposal before lease release. See the audit report before restarting or extending the software.
+Install only into a fresh directory after backup/checksum verification. Preserve runtime evidence, risk anchors and lock files.

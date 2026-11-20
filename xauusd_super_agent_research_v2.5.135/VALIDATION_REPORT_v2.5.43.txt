@@ -1,0 +1,29 @@
+XAUUSD Super Agent Research v2.5.43 — validation
+
+Source: 1,292/1,292 tests passed (20.001s).
+Clean staging copy: 1,292/1,292 tests passed (19.784s).
+Python: 145 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 24 methods covering primary error identity, cleanup attempts,
+secondary interrupts, BEGIN/commit/guard/migration/copy failures, cleanup-only
+errors, real clear-failure row preservation and exception notes.
+Prior v2.5.42 against new methods: 16 failures, 5 skips, 3 passes.
+Skips require the new cleanup helper absent in that baseline; this is not an
+independent bug count. An inherited guard-primary assertion was strengthened.
+
+Packaging checks require ZIP CRC, exact membership, per-payload SHA-256 and no
+bundled databases/caches/logs. The manifest excludes its own checksum.
+The final extracted ZIP is tested again after packaging; observed results and
+archive digest are supplied in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy expansion, added dependency or order-execution capability.
+Fixtures do not use real broker/account trade data.
+
+Limits: attempted rollback/close is not guaranteed successful native cleanup.
+Commit/cleanup errors can leave persisted outcome uncertain: inspect before
+retrying. Standard exception notes require Python 3.11+ (intended runtime 3.12).
+Atomic backups still require trusted local same-filesystem hard-link support;
+unsupported publication fails closed. Native Windows/Tk/MT5, hardware power
+loss, sustained contention, coordinated restore and demo-shadow tests remain
+outstanding pre-enhancement gates.

@@ -1,0 +1,34 @@
+XAUUSD Super Agent — v2.5.29 maintenance validation
+
+Baseline:
+- Exact v2.5.28 ZIP SHA-256 df6a6b5f8b3fe6448d3d53b8a08160092f17893009477e9c52c603f5b864d06d verified.
+- 268 payload hashes and ZIP CRC verified; baseline source 816/816 passed (15.110s).
+- Reproductions: resolution failure retained connected flag without shutdown; shutdown failure
+  retained both flags; exhausted connect retained old flags; checker-construction failure did
+  not close ledger; stopped scanner retained SIGINT handler; failed version read did not close DB.
+
+Patched:
+- 857 tests including 41 new resource-failure/history-request/construction/signal regressions.
+- Final source: 857/857 passed (13.669s). Clean staged tree: 857/857 passed (13.306s).
+- No skipped tests in these runs; all available Node/Flask/POSIX fixtures executed.
+- Mock SDK checks state invalidation, initialized-session cleanup, uncertain shutdown retry and
+  refused initialize while cleanup fails. These are not native MT5 disconnect tests.
+- History arguments are refused before SDK calls; valid closed/forming positions and aware UTC ranges checked.
+- Real malformed SQLite file remains unchanged and its opened connection is closed.
+- AST-loaded production scanner class checks constructor rollback, handler restoration/partial
+  failure/background/host replacement, duplicate-start admission and per-resource cleanup retry.
+- Existing worker/request/fork/publication/Flask/Node full-suite regressions remain.
+- Syntax verified: 125 Python files, 2 standalone JavaScript files and 5 inline bundles.
+- Production execution-marker scan has no order_send/TRADE_ACTION_DEAL/place_order/submit_order matches.
+- Schemas unchanged: web DB 4, paper ledger 3, tracker 3; no runtime database files shipped.
+- Manifest covers 272 payloads, excluding manifest itself; exact ZIP membership, SHA-256 and CRC verified.
+- Archive digest in .zip.sha256 sidecar; packaged suite rerun before handoff, retained log
+  /data/v2529_packaged_tests.log.
+
+Environment and limits:
+Linux Python 3.13, isolated Flask 3.1.3 QA dependencies, Node available. No new application
+dependency. Not real Windows/Python 3.12/Tk/MT5/broker/native crash/demo-fill validation. SDK
+state remains process-global; live backtest remains disabled. Cleanup attempts are not proof
+of hardware shutdown; earlier committed effects are not rolled back. Preserve coordinated
+state/ownership/audit/risk history. No strategy, automatic execution, profitability, bug-free
+or production-ready claim. Windows/broker shutdown/reconnect/shadow and soak tests remain gates.

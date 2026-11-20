@@ -1,0 +1,21 @@
+{
+  "version": "2.5.128",
+  "stage": "source_prepackaging",
+  "unit_tests": 4065,
+  "new_test_methods": 8,
+  "browser_assertions": {
+    "browser-source": 147,
+    "stored-source": 251,
+    "connection-source": 265
+  },
+  "visual_captures_reviewed": 16,
+  "unchanged_backend_modules": 73,
+  "execution": "disabled",
+  "live_broker_tested": false,
+  "windows_mt5_tested": false,
+  "native_os_notifications_tested": false,
+  "audio_tested": false,
+  "historical_broad_suites_rerun": false,
+  "financial_replays_rerun": false,
+  "python": "3.13.15"
+}

@@ -1,0 +1,10 @@
+v2.5.90 final-gate requirements (completed results are in delivery_gate.json)
+Baseline v2.5.89: 3268 tests; 528 manifest payload hashes verified.
+New methods: 32; baseline 24 nonpassing / 8 controls; patched 32 passing.
+Final source / clean stage / exact ZIP extraction: 3300 tests each.
+Retained cases: 5150 unchanged (4436 replay + 256 serialization + 192 readers + 266 cleanup/publication).
+New independent ownership matrix: 334 exact reference matches per patched root; baseline 71 matches.
+Source patch replay, Python AST, seven JavaScript syntax checks, no direct order_send calls.
+532 release payloads plus one manifest; ZIP CRC, exact membership, all payload hashes and archived/extracted byte equality.
+See DEEP_AUDIT_REPORT_v2.5.90.md and AUDIT_EVIDENCE_v2.5.90.zip for methods, logs, reference outputs, caveats and external gates.
+No native Windows/MT5/broker or profitability certification. Enhancements paused.

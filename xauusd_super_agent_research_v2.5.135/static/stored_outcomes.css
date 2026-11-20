@@ -1,0 +1,39 @@
+/* v2.5.127 — stored snapshot presentation. Chart mechanics and research values unchanged. */
+#app #tab-backtest{overflow-y:auto!important;overflow-x:hidden!important}
+#app #tab-backtest [hidden]{display:none!important}
+#app #bt-header{padding:16px;border-bottom:1px solid var(--bdr);background:var(--bg1);flex-shrink:0}
+#app .bt-heading-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#app #stored-outcomes-heading{font-size:18px!important;line-height:1.35;font-weight:700;color:var(--white);margin:0;flex:1 1 160px}
+#app #bt-header p{margin:12px 0 0;color:var(--muted);line-height:1.6;font-size:14px!important}
+#app #bt-run-btn{min-height:44px;min-width:88px;padding:10px 14px;border:1px solid var(--blue);background:var(--b2);color:var(--blue);border-radius:8px;font-weight:650;cursor:pointer}
+#app #bt-run-btn:disabled{opacity:1;color:var(--muted);background:var(--bg2);border-color:var(--muted);cursor:wait}
+#app #bt-run-btn:focus-visible{outline:3px solid var(--blue)!important;outline-offset:3px}
+#app .bt-scope-note{margin:16px 16px 0;padding:12px;border:1px solid var(--gold);border-radius:8px;background:var(--gd3);color:var(--gold);line-height:1.6;font-size:14px!important}
+#app #bt-view-status{margin:16px 16px 0;line-height:1.5;color:var(--muted);font-weight:600;overflow-wrap:anywhere}
+#app #tab-backtest[data-results-state='unavailable'] #bt-view-status{color:var(--red)}
+#app #bt-results{flex:0 0 auto;overflow:visible;padding:16px;min-width:0}
+#app #bt-idle{padding:24px 16px!important;text-align:left!important;border:1px solid var(--bdr);border-radius:8px;background:var(--bg2);color:var(--white)!important;overflow-wrap:anywhere}
+#app #bt-state-title{font-size:18px!important;line-height:1.4;margin:0 0 8px;font-weight:650}
+#app #bt-state-detail{font-size:14px!important;line-height:1.6;color:var(--muted);margin:0}
+#app #bt-data{min-width:0;overflow-wrap:anywhere}
+#app .bt-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+#app .bt-extra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin-bottom:16px}
+#app #tab-backtest .bt-card{padding:12px;background:var(--bg2);border-radius:8px;min-width:0}
+#app #tab-backtest .bt-card-label{font-size:14px!important;line-height:1.5;letter-spacing:0;text-transform:none;margin-bottom:8px;color:var(--muted)}
+#app #tab-backtest .bt-card-val{font-size:24px!important;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+#app #tab-backtest .bt-card-sub{font-size:14px!important;line-height:1.5;color:var(--muted);margin-top:8px}
+#app #tab-backtest .bt-stat{padding:12px;background:var(--bg2);border-radius:8px;min-width:0}
+#app #tab-backtest .bt-stat-l{letter-spacing:0;text-transform:none;line-height:1.5;color:var(--muted)}
+#app #tab-backtest .bt-stat-v{font-size:18px!important;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
+#app #tab-backtest .bt-section-heading{font-size:16px!important;line-height:1.5;margin:24px 0 12px;font-weight:650}
+#app #bt-grade-section,#app #bt-tf-section{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))!important;gap:8px!important}
+#app #bt-strat-list .bt-strat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 0;align-items:center;min-width:0}
+#app #bt-strat-list .bt-strat-name{grid-column:1/-1;white-space:normal;overflow-wrap:anywhere;font-weight:650}
+#app #bt-strat-list .bt-strat-bar-wrap{grid-column:1;width:100%;min-width:0;max-width:160px;height:4px}
+#app #bt-strat-list .bt-strat-wr{grid-column:2;text-align:right;min-width:0}
+#app #bt-strat-list .bt-verdict{justify-self:end;border-radius:4px;max-width:100%;overflow-wrap:anywhere}
+#app #bt-trades-list .bt-strat-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:12px 0;min-width:0;align-items:start}
+#app #bt-trades-list .bt-strat-row>div:nth-child(3){grid-column:1/-1;grid-row:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+#app #bt-trades-list .bt-strat-row>div:last-child{grid-column:1/-1;text-align:left!important;min-width:0!important}
+#app #bt-generated{color:var(--muted);margin-top:16px!important;text-align:left!important;overflow-wrap:anywhere}
+@media(max-width:350px){#app .bt-summary-grid{grid-template-columns:minmax(0,1fr)}}

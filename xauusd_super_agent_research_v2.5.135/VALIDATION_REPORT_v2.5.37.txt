@@ -1,0 +1,35 @@
+XAUUSD Research v2.5.37 — actual validation record
+
+Source suite:
+Ran 1159 tests in 15.006s
+
+OK
+
+Clean staging suite:
+Ran 1159 tests in 14.126s
+
+OK
+
+Python AST/compile: 136 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+22 new regression methods; baseline v2.5.36 comparison produced 41 failures
+and 2 errors across subcases. This is not an independent-bug count.
+
+Packaging checks ZIP CRC, exact member set and all 307 payload hashes.
+The manifest itself is an additional member. Delivery requires the full
+suite to pass on a fresh extraction of the final ZIP. That check and archive
+SHA-256 are reported in the final handoff and external checksum sidecar.
+
+Strict finite native JSON hashes retain historical canonical byte compatibility.
+Offline research CLI hashes intentionally change to include active controls.
+No automatic secret redaction, source authentication, concurrent-input-mutation,
+full experiment identity or exhaustive caller-configuration certification.
+
+Linux/Python 3.13 QA; Flask/flask-cors supplied for existing server tests.
+Native Windows/Tk/MT5 broker integration, real fills, profitability, full
+operational soak and forced-kill/WAL recovery were not certified.
+No strategy, application dependency or automatic execution added.
+Schemas unchanged: web/paper/tracker 4/3/3, OHLC manifest 1.
+Preserve historical reports/hashes and coordinated data/audit/risk/ownership
+state; stop launchers and back up before replacing code.
+Live shared-MT5 SDK backtesting remains disabled.

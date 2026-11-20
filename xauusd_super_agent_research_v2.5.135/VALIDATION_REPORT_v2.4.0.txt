@@ -1,0 +1,42 @@
+XAUUSD SUPER AGENT RESEARCH EDITION v2.4.0
+FINAL VALIDATION REPORT
+
+RESULT: PASS FOR RESEARCH / SHADOW USE
+
+Automated verification
+- Unit and regression tests: 128/128 passed
+- Python bytecode compilation: passed
+- Python AST parse: 86 files passed
+- Embedded JavaScript syntax: 5/5 scripts passed
+- Automatic order execution calls: none found
+- Runtime external HTML dependencies: none found
+
+Material v2.4 checks
+- Walk-forward test decisions retain past-only training warm-up.
+- First test-open entries can originate from the final training close.
+- Structural entry mode preserves signal stop and target levels.
+- Per-bar spreads override fallback cost without future-bar lookup.
+- Same-bar skip outcomes are explicitly censored, not silently removed.
+- Threshold selection exposes candidate diagnostics and sparse-fold fallback.
+- Calibration reports sample size and a 90% uncertainty interval.
+- Trade logic separates evidence score from calibrated probability.
+- Cost-adjusted breakeven probability and expected R are deterministic.
+- MT5 quotes preserve broker precision and explicit UTC timestamps.
+- Scheduled weekend closure is separated from unexpected missing bars.
+- London/New York session logic is DST-aware.
+- Macro direction requires a material supplied rolling gold correlation.
+- No automatic order execution was added.
+
+Environment limitations
+- Flask was unavailable in this Linux validation container, so Flask route
+  smoke tests were not executed here. Static server hardening tests passed.
+- MetaTrader5 was unavailable on Linux. Windows terminal connection, symbol
+  aliases, tick precision, reconnect behavior and broker specifications must
+  be tested on the intended Windows + MT5 installation.
+- Bar-based backtests still cannot reconstruct intrabar path. Conservative is
+  the default; tick replay remains the next high-value research enhancement.
+
+Research interpretation
+Passing engineering tests does not establish profitability. Keep v2.4.0 in
+research/shadow mode until an unchanged broker-specific demo-forward sample
+passes preregistered, cost-inclusive acceptance gates and independent review.

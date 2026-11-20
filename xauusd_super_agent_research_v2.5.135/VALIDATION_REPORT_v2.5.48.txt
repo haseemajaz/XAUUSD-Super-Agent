@@ -1,0 +1,35 @@
+XAUUSD Super Agent Research v2.5.48 — validation
+
+Source: 1,417/1,417 tests passed (25.004s).
+Clean staging copy: 1,417/1,417 tests passed (24.797s).
+Python: 150 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 24 methods covering corrupt final peaks, rejected normal
+closures, explicit ERROR/evidence retention, JSON unknown/integrity metadata,
+valid/legacy merges, rollback/replay, early/late commit, quote fences and chained
+audit delivery. Prior v2.5.47: 3 failures, 14 errors, 7 passes; no skips.
+Regression outcomes are not independent bug counts.
+Standalone baseline: infinity ERROR close raised JSON ValueError and left OPEN
+with no closure outbox; LOSS close accepted TEXT '1_0' as audit mfe_r.
+No inherited behavioral assertions were relaxed.
+
+Packaging requires ZIP CRC, exact membership, payload SHA-256 and no bundled
+databases/caches/logs. Manifest excludes its own checksum.
+Final extracted ZIP is tested after packaging; observed results and archive
+digest are supplied in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, threshold, dependency or order-execution addition.
+No broker/production account history used.
+
+Limits: raw ERROR excursion values are retained and may not be JSON-safe;
+sanitized audit metrics are null/flagged, not automatically repaired numbers.
+Raw error rows must not be treated as normal performance evidence. Metadata is
+not authentication of the original corrupt value or arbitrary privileged edits.
+Legacy NULL-as-zero remains. Normal closure does not independently prove broker
+fill/P&L provenance. Quote fences still apply to ERROR requests.
+Late commit uncertainty still requires quarantine/reopen and coordinated review;
+atomicity is per transition, not a tick batch/cross-file audit-risk transaction.
+Existing native numeric adapter and local same-filesystem hard-link backup
+requirements remain. Windows/Python 3.12/Tk/MT5, sustained contention,
+forced-kill/WAL/coordinated restore and broker demo-shadow validation are gates.

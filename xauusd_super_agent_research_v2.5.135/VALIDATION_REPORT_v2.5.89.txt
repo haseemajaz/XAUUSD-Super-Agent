@@ -1,0 +1,13 @@
+v2.5.89 completed status is recorded in accompanying delivery_gate.json
+Baseline: 3223 tests passed.
+Final source / clean stage / exact ZIP extraction: require 3268 tests passed each.
+New methods: 45; baseline 35 nonpassing and 10 controls passing; patched 45 passing.
+Retained comparisons: require 4884 unchanged scenarios, including intended refusals.
+New independent fault matrix: require 266/266 matches on final source/stage/extraction.
+Baseline fault matrix matches 87; 179 intended corrections, not 179 independent bugs.
+Release: 528 payloads plus self-excluding manifest; require exact membership/CRC/hash gates.
+Require patch script replay to reproduce all code/test changes against verified baseline.
+No retained assertions weakened; only 3 retained build-version test expectations changed.
+No enhancements, strategy/risk-limit/schema/dependency requirement changes.
+Authentic broker replay and native Windows/MT5 acceptance remain open.
+These bounded checks are not a bug-free, security, profitability or live-trading guarantee.

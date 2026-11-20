@@ -1,0 +1,19 @@
+/* Signal list only: existing callbacks and data remain authoritative. */
+#signal-card-help{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.5}
+#siglist .sc[data-card-enhanced]{padding:12px!important;border:1px solid var(--muted);border-left:3px solid var(--muted);background:var(--panel);color:var(--text);border-radius:8px;min-width:0}
+#siglist .sc[data-card-enhanced] .sc1{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:center;margin:0 0 12px}
+#siglist .sc[data-card-enhanced] .sname{grid-column:1/-1;grid-row:2;font-size:16px!important;line-height:1.5;font-weight:650;white-space:normal;overflow-wrap:anywhere;min-width:0;color:var(--text)}
+#siglist .sc[data-card-enhanced] .stf{font-size:14px!important;color:var(--muted)}
+#siglist .sc[data-card-enhanced] .scnf{font-size:14px!important;font-weight:600;color:var(--text)!important;justify-self:end;text-align:right;overflow-wrap:anywhere;min-width:0}
+#siglist .sc[data-card-enhanced] .sbdg{font-size:14px!important;line-height:1.5}
+#siglist .sc[data-card-enhanced] .sc2{display:none}
+#siglist .signal-card-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;font-size:14px;line-height:1.5}
+#siglist .signal-card-levels>div{background:var(--panel2);border-radius:8px;padding:8px;min-width:0}
+#siglist .signal-card-levels dt{color:var(--muted);font-weight:400}
+#siglist .signal-card-levels dd{margin:4px 0 0;color:var(--text);font-family:Consolas,monospace;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#siglist .sc[data-card-wide] .signal-card-levels{grid-template-columns:minmax(0,1fr)}
+#siglist .signal-card-action{display:block;color:var(--blue);font-size:14px;line-height:1.5;font-weight:600;margin-top:12px}
+#siglist .sc[data-card-enhanced][aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+#siglist .sc[data-card-enhanced]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+#siglist .signal-card-levels dd.signal-value-missing{font-family:var(--font-ui);font-weight:500;color:var(--muted)}

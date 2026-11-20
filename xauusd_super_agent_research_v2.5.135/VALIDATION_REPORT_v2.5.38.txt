@@ -1,0 +1,37 @@
+XAUUSD Research v2.5.38 — actual validation record
+
+Source suite:
+Ran 1174 tests in 20.580s
+
+OK
+
+Clean staging suite:
+Ran 1174 tests in 19.319s
+
+OK
+
+Python AST/compile: 137 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+15 new regression methods. Baseline v2.5.37 comparison: 17 failures and
+3 errors across subcases, not an independent defect count.
+New synthetic shutdown/lease race suite: 50 repetitions, 750 executions,
+all passed. These repetitions are not a native MT5 operational soak.
+
+Release packaging verifies ZIP CRC, exact member set and all 311 payload
+hashes against the manifest. The manifest itself is an additional member.
+Delivery requires a full successful suite on a fresh extraction of the
+final ZIP; its result is reported in the handoff with the checksum sidecar.
+
+Linux/Python 3.13 QA. Flask/flask-cors available for server regression tests.
+Real POSIX runtime lease exclusion was tested; native Windows/Tk/MT5 runtime
+and broker fills, full operational soak and forced-kill/WAL recovery were
+not certified. Stop callbacks must be bounded/cooperative; the wait budget
+cannot forcibly interrupt arbitrary callback/close execution.
+False shutdown results retain ownership and require an explicit safe retry.
+Unregistered work and child processes are outside RuntimeWorkers tracking.
+
+No strategy, application dependency or automatic execution added.
+Schemas unchanged: web/paper/tracker 4/3/3, OHLC manifest 1.
+Stop launchers, back up and preserve coordinated histories/audit/risk/
+ownership state before code replacement. Do not delete runtime lock files
+or bypass a live worker lease. Shared live-MT5 SDK backtesting stays disabled.

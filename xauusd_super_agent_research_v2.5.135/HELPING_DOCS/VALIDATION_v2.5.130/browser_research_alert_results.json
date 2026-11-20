@@ -1,0 +1,595 @@
+{
+  "assertionCount": 147,
+  "checks": [
+    {
+      "label": "light: in-app alert shown",
+      "pass": true
+    },
+    {
+      "label": "light: no automatic permission request",
+      "pass": true
+    },
+    {
+      "label": "light: arrival never steals focus",
+      "pass": true
+    },
+    {
+      "label": "light: entry unchanged",
+      "pass": true
+    },
+    {
+      "label": "light: stop unchanged",
+      "pass": true
+    },
+    {
+      "label": "light: target unchanged",
+      "pass": true
+    },
+    {
+      "label": "light: RR unchanged",
+      "pass": true
+    },
+    {
+      "label": "light: scores unchanged and labelled",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast h2",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast h3",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #toast-body",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast dt",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast dd",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #research-alert-note",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast button",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #research-alert-lifetime",
+      "pass": true
+    },
+    {
+      "label": "light: strategy markup remains literal",
+      "pass": true
+    },
+    {
+      "label": "light: full literal name retained",
+      "pass": true
+    },
+    {
+      "label": "light/320: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "light/320: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/320: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "light/320: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "light/320: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "light/320: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "light/390: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "light/390: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/390: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "light/390: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "light/390: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "light/390: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "light/650: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "light/650: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/650: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "light/650: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "light/650: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "light/650: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "light/1100: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "light/1100: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1100: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1100: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1100: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1100: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "light/1440: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "light/1440: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1440: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1440: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1440: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1440: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "light: keep open pinned",
+      "pass": true
+    },
+    {
+      "label": "light: replacement retains pin",
+      "pass": true
+    },
+    {
+      "label": "light: rejected permission explained",
+      "pass": true
+    },
+    {
+      "label": "light: explicit permission does not replay observation",
+      "pass": true
+    },
+    {
+      "label": "light: future observation notifies",
+      "pass": true
+    },
+    {
+      "label": "light: dedupe unchanged",
+      "pass": true
+    },
+    {
+      "label": "light: native failure does not suppress in-app card",
+      "pass": true
+    },
+    {
+      "label": "light: denied permission is explained without repeated requests",
+      "pass": true
+    },
+    {
+      "label": "light: unsupported notifications still show card",
+      "pass": true
+    },
+    {
+      "label": "light: unsupported permission control hidden",
+      "pass": true
+    },
+    {
+      "label": "light: native dismiss works",
+      "pass": true
+    },
+    {
+      "label": "light: dismiss restores prior outside focus",
+      "pass": true
+    },
+    {
+      "label": "light: visible keyboard focus ring",
+      "pass": true
+    },
+    {
+      "label": "light: focused Escape dismisses",
+      "pass": true
+    },
+    {
+      "label": "light: stale feed hides even pinned observation",
+      "pass": true
+    },
+    {
+      "label": "light: pin resets after stale clearing",
+      "pass": true
+    },
+    {
+      "label": "light: old expiry cannot dismiss replacement",
+      "pass": true
+    },
+    {
+      "label": "light: replacement expires after full lifetime",
+      "pass": true
+    },
+    {
+      "label": "light: hover pauses expiry",
+      "pass": true
+    },
+    {
+      "label": "light: pointer leave resumes expiry",
+      "pass": true
+    },
+    {
+      "label": "light: focus pauses expiry",
+      "pass": true
+    },
+    {
+      "label": "light: focus departure resumes expiry",
+      "pass": true
+    },
+    {
+      "label": "light: manual keep-open survives a minute",
+      "pass": true
+    },
+    {
+      "label": "light: missing helper fails closed",
+      "pass": true
+    },
+    {
+      "label": "light: missing helper preserves other navigation",
+      "pass": true
+    },
+    {
+      "label": "dark: in-app alert shown",
+      "pass": true
+    },
+    {
+      "label": "dark: no automatic permission request",
+      "pass": true
+    },
+    {
+      "label": "dark: arrival never steals focus",
+      "pass": true
+    },
+    {
+      "label": "dark: entry unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark: stop unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark: target unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark: RR unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark: scores unchanged and labelled",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast h2",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast h3",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #toast-body",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast dt",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast dd",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #research-alert-note",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast button",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #research-alert-lifetime",
+      "pass": true
+    },
+    {
+      "label": "dark: strategy markup remains literal",
+      "pass": true
+    },
+    {
+      "label": "dark: full literal name retained",
+      "pass": true
+    },
+    {
+      "label": "dark/320: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/320: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/320: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/320: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/320: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/320: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "dark/390: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/390: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/390: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/390: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/390: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/390: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "dark/650: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/650: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/650: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/650: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/650: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/650: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: card fits viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: card has no horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: research-alert-dismiss 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: research-alert-pin 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: research-alert-permission 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: readable text floor",
+      "pass": true
+    },
+    {
+      "label": "dark: keep open pinned",
+      "pass": true
+    },
+    {
+      "label": "dark: replacement retains pin",
+      "pass": true
+    },
+    {
+      "label": "dark: rejected permission explained",
+      "pass": true
+    },
+    {
+      "label": "dark: explicit permission does not replay observation",
+      "pass": true
+    },
+    {
+      "label": "dark: future observation notifies",
+      "pass": true
+    },
+    {
+      "label": "dark: dedupe unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark: native failure does not suppress in-app card",
+      "pass": true
+    },
+    {
+      "label": "dark: denied permission is explained without repeated requests",
+      "pass": true
+    },
+    {
+      "label": "dark: unsupported notifications still show card",
+      "pass": true
+    },
+    {
+      "label": "dark: unsupported permission control hidden",
+      "pass": true
+    },
+    {
+      "label": "dark: native dismiss works",
+      "pass": true
+    },
+    {
+      "label": "dark: dismiss restores prior outside focus",
+      "pass": true
+    },
+    {
+      "label": "dark: visible keyboard focus ring",
+      "pass": true
+    },
+    {
+      "label": "dark: focused Escape dismisses",
+      "pass": true
+    },
+    {
+      "label": "dark: stale feed hides even pinned observation",
+      "pass": true
+    },
+    {
+      "label": "dark: pin resets after stale clearing",
+      "pass": true
+    },
+    {
+      "label": "dark: old expiry cannot dismiss replacement",
+      "pass": true
+    },
+    {
+      "label": "dark: replacement expires after full lifetime",
+      "pass": true
+    },
+    {
+      "label": "dark: hover pauses expiry",
+      "pass": true
+    },
+    {
+      "label": "dark: pointer leave resumes expiry",
+      "pass": true
+    },
+    {
+      "label": "dark: focus pauses expiry",
+      "pass": true
+    },
+    {
+      "label": "dark: focus departure resumes expiry",
+      "pass": true
+    },
+    {
+      "label": "dark: manual keep-open survives a minute",
+      "pass": true
+    },
+    {
+      "label": "dark: missing helper fails closed",
+      "pass": true
+    },
+    {
+      "label": "dark: missing helper preserves other navigation",
+      "pass": true
+    },
+    {
+      "label": "no page errors",
+      "pass": true
+    }
+  ],
+  "failed": [],
+  "pageErrors": []
+}

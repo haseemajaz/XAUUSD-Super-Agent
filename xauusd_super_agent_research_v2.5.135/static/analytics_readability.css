@@ -1,0 +1,25 @@
+/* v2.5.108 — page-local strategy views; shared charts and calculations untouched. */
+body[data-workspace-page=backtest] #strategyBreakdown [hidden]{display:none!important}
+body[data-workspace-page=backtest] #strategyBreakdown{padding:16px;min-width:0}
+body[data-workspace-page=backtest] .strategy-view-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+body[data-workspace-page=backtest] .strategy-view-label{font:600 14px/1.5 var(--fu);color:var(--text);margin-right:auto}
+body[data-workspace-page=backtest] .strategy-view-controls button{min-height:44px;min-width:72px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));border-radius:8px;background:var(--panel2);color:var(--muted);font:600 14px/1.5 var(--fu);cursor:pointer}
+body[data-workspace-page=backtest] .strategy-view-controls button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--panel));box-shadow:inset 0 -3px 0 var(--blue)}
+body[data-workspace-page=backtest] #strategyBreakdown :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+body[data-workspace-page=backtest] .strategy-view-status,body[data-workspace-page=backtest] .strategy-table-hint{font:14px/1.5 var(--fu);color:var(--muted);margin:12px 0}
+body[data-workspace-page=backtest] .strategy-cards{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+body[data-workspace-page=backtest] .strategy-data-card{min-width:0;padding:16px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+body[data-workspace-page=backtest] .strategy-data-card h3{font:650 16px/1.5 var(--fu);color:var(--text);text-transform:none;letter-spacing:0;margin:0 0 16px}
+body[data-workspace-page=backtest] .strategy-data-card dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+body[data-workspace-page=backtest] .strategy-card-field{min-width:0}
+body[data-workspace-page=backtest] .strategy-card-field dt{font:14px/1.5 var(--fu);color:var(--muted);margin:0 0 4px}
+body[data-workspace-page=backtest] .strategy-card-field dd{font:600 16px/1.5 var(--fm);color:var(--text);margin:0;font-variant-numeric:tabular-nums}
+body[data-workspace-page=backtest] .strategy-card-observed{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+body[data-workspace-page=backtest] .strategy-cards-empty{font:14px/1.6 var(--fu);padding:24px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--muted);text-align:center}
+body[data-workspace-page=backtest] #strategyTableView .ws-table{max-width:100%;overflow:auto}
+body[data-workspace-page=backtest] #strategyTableView .stable{min-width:800px}
+body[data-workspace-page=backtest] #strategyTableView .stable th,body[data-workspace-page=backtest] #strategyTableView .stable td{overflow-wrap:anywhere}
+@media(min-width:900px){body[data-workspace-page=backtest] .strategy-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){body[data-workspace-page=backtest] .strategy-view-label{width:100%;margin:0}}
+
+@media(max-width:380px){body[data-workspace-page=backtest] .strategy-card-long{grid-column:1/-1}}

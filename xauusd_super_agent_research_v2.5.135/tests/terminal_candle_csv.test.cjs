@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {serialize}=require('../static/terminal_candle_csv.js');
+const candle=(t='2026-11-16T12:00:00+00:00')=>({t,o:3000.123456789,h:3001,l:2999,c:3000.2,v:0});
+test('writes six columns and keeps browser-parsed numeric precision',()=>{assert.equal(serialize([candle()]),'time,open,high,low,close,volume\r\n"2026-11-16T12:00:00+00:00",3000.123456789,3001,2999,3000.2,0\r\n')});
+test('quotes commas, newlines and doubles quotes',()=>{assert.match(serialize([candle('date,\r\n"x"')]),/"date,\r\n""x""",3000/)});
+for(const t of ['=1+1','+1','-1','@foo','  =1','\t=1','\r=1','\n=1','\u00a0=1'])test('protects formula-like text '+JSON.stringify(t),()=>assert.ok(serialize([candle(t)]).includes('"\''+t+'",')));
+test('ordinary timestamps do not receive an apostrophe',()=>assert.ok(serialize([candle()]).includes('"2026-')));
+test('rejects empty, non-array, oversized series',()=>{for(const x of [[],null,Array(501).fill(candle())])assert.throws(()=>serialize(x))});
+test('rejects invalid candle values without serializing partial rows',()=>{for(const x of [candle(''),{...candle(),t:'x\0y'},{...candle(),t:'x'.repeat(129)},{...candle(),o:'3000'},{...candle(),o:NaN},{...candle(),v:-1},{...candle(),l:0},{...candle(),h:2990},{...candle(),l:3001},{...candle(),v:Infinity}])assert.throws(()=>serialize([candle(),x]))});
+test('accepts valid small positive values and zero volume',()=>assert.match(serialize([{t:'2026-01-01',o:1e-12,h:2e-12,l:1e-12,c:2e-12,v:0}]),/,1e-12,2e-12,1e-12,2e-12,0/));

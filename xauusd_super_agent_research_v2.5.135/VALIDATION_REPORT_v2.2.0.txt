@@ -1,0 +1,40 @@
+XAUUSD SUPER AGENT RESEARCH EDITION v2.2.0
+FINAL VALIDATION REPORT
+Generated: 2026-10-05 UTC
+
+RESULTS
+- Unit and regression tests: PASS — 106/106
+- Python bytecode compilation: PASS
+- Embedded JavaScript syntax: PASS — 5/5 scripts
+- Flask route smoke tests: PASS
+- Content Security Policy headers: PASS
+- Vendored Chart.js route: PASS
+- 64 KiB request ceiling: PASS — 70,000-byte JSON rejected with HTTP 413
+- DOCX package integrity: PASS
+- PDF generation and metadata: PASS — 55 pages, tagged
+- Runtime CDN/font dependencies: ABSENT
+- Automatic order execution: ABSENT
+
+ROUTE SMOKE OUTPUT
+[DB] Ready → /vercel/sandbox/data/xauusd_v22/xauusd_super_agent_research_v2.2.0/data/scanner.db
+/ 200 128082 True
+/backtest 200 24556 True
+/static/vendor/chart.umd.js 200 205125 True
+/api/system/status 200 1526 True
+/api/db/clear oversized 413 {'error': 'Request body exceeds the 64 KiB API limit', 'ok': False}
+
+THIRD-PARTY ASSET
+Chart.js 4.4.1 SHA-256:
+74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3  static/vendor/chart.umd.js
+
+TEST SUMMARY
+Ran 106 tests in 2.059s
+
+OK
+[DB] Ready → /tmp/tmpcmtp9yb1/scanner.db
+[DB] Ready → /tmp/tmplgvt_i1k/scanner.db
+
+RESEARCH BOUNDARY
+Passing engineering tests does not establish profitability. Expired observations
+are censored, confidence intervals and sample gates are exposed, and the system
+remains research/shadow software with no automatic execution.

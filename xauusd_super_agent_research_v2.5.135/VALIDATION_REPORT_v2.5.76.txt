@@ -1,0 +1,54 @@
+XAUUSD Super Agent Research v2.5.76 — validation
+
+Baseline v2.5.75 ZIP SHA-256:
+6c4499c2481d19337bb5091611855467f27d06fc7efeee57715177048e25165c
+Baseline CRC, exact membership and all 472 payload hashes verified.
+Final source full suite: 2,747 passed.
+Clean stage full suite: 2,747 passed.
+Exact final ZIP fresh-extraction full suite: 2,747 passed (required delivery gate).
+Retained executed tests 2,709; new regression/control methods 38.
+Retained static methods 2,696; assertion calls/statements 4,691 -> 4,691.
+Only three retained build-version expectations change; all other prior tests identical.
+No retained assertion, fixture, method or tolerance removed/relaxed.
+Final baseline reproduction: 38 methods, 24 unique nonpassing, 14 passing controls.
+116 failure entries and one error include repeated randomized/subtest assertions.
+Final targeted regression file passes all 38 methods.
+Initial full-suite message-compatibility failure retained transparently in evidence;
+production error wording restored, no retained assertion weakened; final suites pass.
+
+Independent 3000-digit Decimal arithmetic oracle:
+1,004 means; 970 loss-bearing factor cases; 49 expected range refusals.
+Synthetic exponent-spanning fixtures; no forecast or profitability meaning.
+All 527 frozen replay cases successful in each version:
+245 calibration, 144 detector, 79 event, 16 tick, 43 walk-forward.
+Calibration/event/tick outputs identical. 143/144 detector outputs identical;
+one SMC shelf price changes by one ULP with derived ATR distance only.
+Shelf states, touch counts, ordering and all other detector fields unchanged.
+36 ordinary walk-forward cases/108 folds: exactly 72 raw profit factor fields
+change by at most two ULPs. Selections, summaries, calibration, timing/bounds and
+all other diagnostics unchanged. Seven targeted prior walk-forward cases identical.
+231 walk-forward factor calls and six SMC means verified by independent Decimal
+oracle; actual changed shelf operands and distance inputs recorded.
+Final clean-stage replay outputs equal reviewed patched outputs exactly.
+Fixture hashes, field-level review and trace scripts/results retained.
+
+Python AST: 188 passed. JavaScript: two standalone + five inline passed.
+Scoped direct non-test order_send calls zero; not dynamic/security proof.
+Scoped legacy span-EWM calls zero; no indicator formula retuning.
+Shared-helper import consumer inventory: 29 files; bounded review, not all-code proof.
+Software archive: 476 hashed payloads; 477 members including self-excluded manifest.
+CRC, exact membership and post-extracted-test payload verification are delivery gates.
+Exact checksum/final gate status in final_archive_integrity.json (evidence ZIP).
+Runtime caches/logs/databases and audit dependency binaries excluded from software ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+No feature, dependency, live execution, strategy tuning, migration or evidence rewrite.
+Shared means/factors use exact normalized-float operands and one final conversion.
+Unsupported nonzero underflow fails explicitly; genuine zero/no-loss semantics retained.
+Count arguments require genuine integers; supported real/numeric-text adapters retained.
+Drift quarantines unrepresentable completed means; reports fail NOT_READY.
+Back up runtime data/models/evidence, extract fresh and preserve old report identities.
+Real broker replay, dependency deployment and native Windows/MT5 shadow validation
+remain open gates. Keep enhancements paused until those acceptance gates complete.
+Not a whole-software bug-free, security, profitability or broker-fill certification.

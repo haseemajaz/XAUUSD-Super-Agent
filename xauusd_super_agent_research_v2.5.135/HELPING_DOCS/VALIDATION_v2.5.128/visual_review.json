@@ -1,0 +1,101 @@
+{
+  "method": "Individual PNG inspection at rendered dimensions; short/long and permission states intentionally scroll inside card.",
+  "captures_reviewed": [
+    {
+      "file": "dark-1440-ready.png",
+      "result": "pass",
+      "observation": "Desktop bottom-right card remains inside viewport with readable spacing.",
+      "sha256": "044403f4eca78a5023dabc4fa26edf3cb14bf09f0f21a44533f332e53586822e"
+    },
+    {
+      "file": "dark-390-ready.png",
+      "result": "pass",
+      "observation": "Readable mobile hierarchy and labelled levels; all normal card content fits.",
+      "sha256": "6b4d806c7a87e1b3681187d02b459bcf74d3c999348aea0e2802cd98effd3f5a"
+    },
+    {
+      "file": "dark-long-name-bottom.png",
+      "result": "pass",
+      "observation": "Internal scroll reaches all fields, safety copy and unsupported-notification explanation.",
+      "sha256": "54df54afba1939b7507101e0784d4b4a11dbf981178fd6167ddf0a690d4cd3a8"
+    },
+    {
+      "file": "dark-long-name-top.png",
+      "result": "pass",
+      "observation": "Full literal HTML-like strategy name wraps without creating markup or horizontal overflow.",
+      "sha256": "195991ddd069afb398ca5ea3b5d197c8c068b0bbdba914cd98e184f0827035ba"
+    },
+    {
+      "file": "dark-permission-denied.png",
+      "result": "pass",
+      "observation": "Blocked-state explanation visible with disabled desktop control; in-app control remains available.",
+      "sha256": "f55f5529f2e82d7a3dab2a7523e01228dc979990765f7b287c53e64330206b3c"
+    },
+    {
+      "file": "dark-permission-enabled.png",
+      "result": "pass",
+      "observation": "Granted-state explanation visible; redundant enable control is removed.",
+      "sha256": "04d282065a7613b561b9999235f91cef606d6b011a02ca333eb0c473846c728f"
+    },
+    {
+      "file": "dark-permission-error.png",
+      "result": "pass",
+      "observation": "Rejected permission message visible at card bottom; retry and in-app controls remain available.",
+      "sha256": "fae46150a7a506c09276f7b87785ca16e72863076bfa47f44a1a151c30456140"
+    },
+    {
+      "file": "dark-short-pinned.png",
+      "result": "pass",
+      "observation": "Short portrait uses intentional internal scrolling; pinned control is clearly labelled.",
+      "sha256": "35f2d19557c32f82553ff108e117006e06f8d5e4cb91a0fc5efe9d611a9e91f6"
+    },
+    {
+      "file": "light-1440-ready.png",
+      "result": "pass",
+      "observation": "Desktop bottom-right card remains inside viewport with readable spacing.",
+      "sha256": "9050079ec167d8a87df6e92a5b1e127b970762bfef12255d30e43e862bd319ba"
+    },
+    {
+      "file": "light-390-ready.png",
+      "result": "pass",
+      "observation": "Readable mobile hierarchy and labelled levels; all normal card content fits.",
+      "sha256": "9f9c96bfdefb61978e834d5c7a22c3b65807f01a7a6e989995d9531980f2ba3d"
+    },
+    {
+      "file": "light-long-name-bottom.png",
+      "result": "pass",
+      "observation": "Internal scroll reaches all fields, safety copy and unsupported-notification explanation.",
+      "sha256": "3d5f7aa10c322ea51a9cfeb31afaa3862c2a2dd52a90076706401e67398a6af4"
+    },
+    {
+      "file": "light-long-name-top.png",
+      "result": "pass",
+      "observation": "Full literal HTML-like strategy name wraps without creating markup or horizontal overflow.",
+      "sha256": "aadeba79a270d252da21824deb1e45de7846969bcf90fc891187ea6ff9964637"
+    },
+    {
+      "file": "light-permission-denied.png",
+      "result": "pass",
+      "observation": "Blocked-state explanation visible with disabled desktop control; in-app control remains available.",
+      "sha256": "3ba5f4f132941daa278227e4cf5367dd21ec931b6a05671928d4971b55d7112a"
+    },
+    {
+      "file": "light-permission-enabled.png",
+      "result": "pass",
+      "observation": "Granted-state explanation visible; redundant enable control is removed.",
+      "sha256": "70bb12d217ecc37c750190f1e96d7592d77e5eeb67f04a69858160ef4b24f1d3"
+    },
+    {
+      "file": "light-permission-error.png",
+      "result": "pass",
+      "observation": "Rejected permission message visible at card bottom; retry and in-app controls remain available.",
+      "sha256": "cfcbe945d0d09c66243f3b37616375656ab3220d0be94a476aa1a1fd6fc09d7d"
+    },
+    {
+      "file": "light-short-pinned.png",
+      "result": "pass",
+      "observation": "Short portrait uses intentional internal scrolling; pinned control is clearly labelled.",
+      "sha256": "61e4498b532ce784cdb81084da776393af245d15aa66f55aee67dd25e6c5bfbd"
+    }
+  ]
+}

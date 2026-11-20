@@ -1,0 +1,34 @@
+XAUUSD Super Agent — v2.5.30 maintenance validation
+
+Baseline:
+- v2.5.29 ZIP SHA-256 6b48c03c9841c5a354964f96b524126ba8bffc5d1ad9ea3226e5104997c5188a verified.
+- ZIP CRC and all 272 payload hashes verified; baseline suite 857/857 (18.727s).
+- Reproduced off-grid capped lots, bool tick-value approval, trusted forged R:R,
+  approved zero-rounded lots/risk/percent and EURUSD-to-XAUUSD fallback.
+- Real downstream integration exposed PortfolioDecision rounding of positive small exposure to zero;
+  prior gate calculations were unrounded, so this was reporting, not a proven limit bypass.
+
+Patched:
+- Final source: 899/899 tests passed (19.040s); 42 new regression methods.
+- Clean staged-tree run: 899/899 passed (20.140s). Packaged suite is rerun before handoff.
+- No skipped tests in source/stage runs; available Node/Flask/POSIX fixtures executed.
+- Every approved cap/step fixture stays below cap, on its Decimal grid and within budget.
+- Tiny lot/sub-cent risk remain positive through actual paper ledger and portfolio decisions;
+  a small loss remains negative in weekly P&L evidence.
+- Actual Pattern rounded R:R and forged ratio cannot override exact structural geometry.
+- Full native/direct broker validation rejects bad raw types before coercion; native SDK is mocked.
+- No wrong-asset fallback for non-gold/custom names; recognized gold aliases still work.
+- Syntax verified: 127 Python files, 2 JS files, 5 inline bundles.
+- Production execution-marker scan: zero order_send/TRADE_ACTION_DEAL/place_order/submit_order matches.
+- Schemas unchanged: web DB 4, paper ledger 3, tracker 3; no runtime DB files shipped.
+- Manifest covers 277 payloads excluding manifest itself; exact members, SHA-256 and ZIP CRC checked.
+- Archive digest in sidecar; packaged test log retained at /data/v2530_packaged_tests.log.
+
+Environment / limits:
+Linux Python 3.13, Flask 3.1.3 isolated QA dependencies, Node available. No new application dependency.
+Not native Windows/Tk/MT5, broker lot acceptance/margin, spread/slippage/commission/gap or demo-fill
+validation. Sizing assumes zero-origin step grid; min_rr is structural, not all-cost executable R:R.
+Remaining directional broker volume is not reserved. Existing stored rounded history is not repaired.
+SDK remains process-global and live-server MT5 backtest remains disabled. Preserve coordinated state/
+identity/audit/risk/history bindings. No strategy expansion, automatic execution, profitability,
+bug-free/production-ready or security certification. Broker shadow/soak/recovery gates remain.

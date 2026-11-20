@@ -1,0 +1,99 @@
+--- v2.5.125/dashboard.html
++++ v2.5.126/dashboard.html
+@@ -380,6 +380,8 @@
+ <script src="/static/overview_radar.js" defer></script>
+ <link rel="stylesheet" href="/static/radar_cards.css">
+ <script src="/static/radar_cards.js" defer></script>
++<link rel="stylesheet" href="/static/connection_help.css">
++<script src="/static/connection_help.js" defer></script>
+ </head>
+ <body data-workspace-page="dashboard"><a class="ws-skip" href="#main">Skip to research workspace</a><nav class="ws-nav" aria-label="Research workspace"><a class="ws-brand" href="/">AU <strong>Research workspace</strong></a><div class="ws-links"><a href="/" aria-current="page">Overview</a><a href="/terminal" aria-label="Chart studio"><span class="ws-link-full">Chart studio</span><span class="ws-link-compact" hidden aria-hidden="true">Chart</span></a><a href="/backtest">Analytics</a><a href="/radar" aria-label="Radar lab"><span class="ws-link-full">Radar lab</span><span class="ws-link-compact" hidden aria-hidden="true">Radar</span></a></div><label class="ws-theme"><span class="ws-theme-label">Appearance</span> <select id="workspaceTheme" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span class="ws-safety">Research only · Execution disabled</span></nav>
+ <div id="app">
+@@ -428,7 +430,7 @@
+   <div id="ssct"></div>
+ </div>
+ </section>
+-<section id="feed-banner" data-state="waiting" role="status" aria-live="polite"><div><strong id="feed-status">Feed unavailable</strong><span id="feed-detail">Waiting for a verified completed scanner cycle.</span></div><span class="research-only">Research only · Execution disabled</span></section>
++<section id="feed-banner" data-state="waiting" role="status" aria-live="polite"><div><strong id="feed-status">Feed unavailable</strong><span id="feed-detail">Waiting for a verified completed scanner cycle.</span></div><div class="feed-actions"><button type="button" id="connectionHelpOpen" onclick="document.getElementById('diag-panel').showModal()" aria-haspopup="dialog" aria-controls="diag-panel">Connection help</button><span class="research-only">Research only · Execution disabled</span></div></section>
+ <div id="main" role="main" tabindex="-1">
+   <!-- LEFT: signal list -->
+   <div id="mid" role="region" aria-label="Verified candle chart"><div class="panel-heading"><div><h2>Market overview</h2><p>Closed candles · Hollow up, solid down</p><div class="chart-key" aria-label="Moving average legend"><span class="ema21">EMA 21 · solid</span><span class="ema50">EMA 50 · dashed</span><span class="ema100">EMA 100 · dotted</span></div></div></div>
+@@ -770,21 +772,31 @@
+   <span class="toast-close" onclick="document.getElementById('grade-a-toast').classList.remove('show')">Dismiss</span>
+ </div>
+ 
+-<div id="diag-panel">
++<dialog id="diag-panel" aria-labelledby="diag-title" aria-describedby="diag-intro">
+   <div class="diag-box">
+-    <div style="font-size:36px;margin-bottom:10px" id="diag-icon">🔌</div>
+-    <div style="font-family:var(--font-hud);font-size:13px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:8px" id="diag-title">MT5 NOT CONNECTED</div>
+-    <div style="font-size:10px;color:var(--muted2);line-height:1.7;margin-bottom:14px" id="diag-msg">Scanner is running but cannot reach MetaTrader 5.</div>
+-    <div style="background:var(--bg3);border-radius:6px;padding:14px;margin-bottom:14px;border:1px solid var(--bdr)" id="diag-steps">
+-      <div class="diag-step"><div class="diag-num">1</div><div>Open <strong>MetaTrader 5</strong> and log into your broker account</div></div>
+-      <div class="diag-step"><div class="diag-num">2</div><div>In <strong>Market Watch</strong> (Ctrl+M) → right-click → <strong>Show All</strong> → find and double-click <strong>XAUUSD</strong></div></div>
+-      <div class="diag-step"><div class="diag-num">3</div><div><strong>Tools → Options → Expert Advisors → Allow algorithmic trading ✓</strong></div></div>
+-      <div class="diag-step"><div class="diag-num">4</div><div>Scanner retries <strong>automatically every 3 seconds</strong> — no restart needed</div></div>
+-    </div>
+-    <div style="font-size:9px;color:var(--muted);font-family:var(--font-mono);margin-bottom:14px" id="diag-retry"></div>
+-    <button onclick="document.getElementById('diag-panel').classList.remove('show')" style="padding:7px 20px;border:1px solid var(--bdr);border-radius:4px;background:transparent;color:var(--muted);font-size:10px;cursor:pointer">Dismiss</button>
++    <header class="diag-header">
++      <div class="diag-topline"><p class="diag-eyebrow">Connection help</p><form method="dialog"><button type="submit" class="diag-close" autofocus aria-label="Close connection help">Close</button></form></div>
++      <h2 id="diag-title">Get your feed connected</h2>
++      <p id="diag-intro">Check the app and MetaTrader 5 connection. These steps do not place orders or change your settings.</p>
++    </header>
++    <section class="diag-status" aria-labelledby="diag-status-title">
++      <h3 id="diag-status-title">Current feed status</h3>
++      <p id="diag-msg" role="status" aria-live="polite">The dashboard feed banner shows the current connection status.</p>
++      <p id="diag-retry">This guide does not verify the connection or start a scanner.</p>
++    </section>
++    <section class="diag-checks" aria-labelledby="diag-checks-title">
++      <h3 id="diag-checks-title">What to check</h3>
++      <ol id="diag-steps">
++        <li><strong>Keep one app launcher running</strong><p>Use START.bat or START_SCANNER.bat, not both for the same installation. Keep its console open to see errors.</p></li>
++        <li><strong>Open MetaTrader 5</strong><p>Log in to your own broker account in the terminal. Never paste broker passwords into chat or help files.</p></li>
++        <li><strong>Check your gold symbol</strong><p>Open Market Watch (Ctrl+M), choose Show All, and check that your broker’s gold symbol is available. Broker symbol names can differ.</p></li>
++        <li><strong>Review the launcher message</strong><p>If data stays unavailable, check the console and START_HERE guide in your app folder. Do not bypass ownership or freshness checks.</p></li>
++      </ol>
++    </section>
++    <aside class="diag-safety"><strong>Research only · Execution disabled</strong><p>Do not enable algorithmic trading just to follow this guide. An unavailable feed is not a confirmed no-signal result.</p></aside>
++    <footer class="diag-footer"><span>Escape also closes this help.</span><form method="dialog"><button type="submit" id="connectionHelpClose">Return to dashboard</button></form></footer>
+   </div>
+-</div>
++</dialog>
+ <div id="eb"></div>
+ 
+ <script src="/static/live_safety.js"></script>
+@@ -1583,31 +1595,11 @@
+     if(data.connected){
+       dot.className="live";lbl.textContent="LIVE";lbl.style.color="var(--green)";
+       document.getElementById("smsg").textContent="● LIVE — MT5 connected";document.getElementById("smsg").style.color="var(--green)";
+-      document.getElementById("diag-panel").classList.remove("show");
++      window.XauConnectionHelp?.refresh();
+     } else {
+       dot.className="";lbl.textContent=data.error?"ERROR":"Connecting...";
+       lbl.style.color=data.error?"var(--red)":"var(--gold)";
+-      const diag=data.diag||{};
+-      const retry=diag.retry_count||0;
+-      const symbolMissing = data.error && data.error.includes("not available");
+-      // Update diag panel title and icon based on issue type
+-      const diagTitle = document.getElementById("diag-title");
+-      const diagIcon  = document.getElementById("diag-icon");
+-      if(diagTitle && symbolMissing){
+-        diagTitle.textContent = "XAUUSD NOT IN MARKET WATCH";
+-        diagTitle.style.color = "var(--red)";
+-        if(diagIcon) diagIcon.textContent = "📊";
+-      } else if(diagTitle){
+-        diagTitle.textContent = "MT5 NOT CONNECTED";
+-        diagTitle.style.color = "var(--gold)";
+-        if(diagIcon) diagIcon.textContent = "🔌";
+-      }
+-      document.getElementById("diag-retry").textContent=
+-        retry>0?"Attempt #"+retry+" · Last: "+(diag.last_attempt||"")+" · Retrying every 15s...":
+-        diag.last_attempt?"Last check: "+diag.last_attempt+" · Retrying every 3s...":"Connecting...";
+-      document.getElementById("diag-msg").textContent=data.error||"Connecting to MetaTrader 5...";
+-      // Show diag panel immediately — don't wait for 3 scans
+-      document.getElementById("diag-panel").classList.add("show");
++      window.XauConnectionHelp?.refresh();
+     }
+     document.getElementById('emsg').textContent='';
+     document.getElementById('emsg').style.display='none';

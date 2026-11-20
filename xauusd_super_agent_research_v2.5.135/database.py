@@ -1,0 +1,905 @@
+"""
+database.py — SQLite + JSON storage for XAUUSD Scanner.
+Stores: all signals, best setups, price ticks.
+Resolves setup outcomes via MT5 bars or live tick tracking.
+Auto-exports JSON to data/ folder every hour.
+"""
+
+import math
+import stat
+from sqlite_backup import publish_sqlite_backup
+from sqlite_resources import cleanup_sqlite_connection, managed_sqlite_connection
+import numpy as np
+from contextlib import contextmanager
+from numbers import Integral
+from runtime_identity import require_fresh_tick
+from research_geometry import midpoint
+from ledger_identity import utc_stamp, stamp_text, stored_stamp
+import os
+import uuid
+import sqlite3, json, time, threading
+from datetime import datetime, timezone
+from pathlib import Path
+from app_paths import DATA_DIR, atomic_write_json
+from operational_log import warn_rate_limited
+
+from build_info import VERSION
+from research_snapshot import (FORMAT, FORMAT_VERSION, ResearchExportError,
+                               valid_uuid, seal_snapshot, validate_snapshot, read_snapshot_file)
+
+def _warn_optional_publication(key, message, *, error=None):
+    """Optional publication diagnostics must not invalidate completed output.
+
+    Only ordinary logging errors are best-effort. Interrupts/exits still
+    propagate, and mandatory publication/backup errors are not routed here.
+    """
+    if error is not None:
+        try:
+            detail = str(error)
+        except Exception:
+            detail = '<error text unavailable>'
+        message += detail
+    try:
+        warn_rate_limited(key, message)
+    except Exception:
+        pass
+    return message
+
+
+DATA_DIR.mkdir(exist_ok=True)
+DB_PATH  = DATA_DIR / "scanner.db"
+_lock    = threading.Lock()
+SCHEMA_VERSION = 4
+DEFAULT_BACKUP_RETENTION = 10
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS setups (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    fired_at        TEXT NOT NULL, fired_ts REAL NOT NULL,
+    name            TEXT NOT NULL, pattern_type TEXT NOT NULL DEFAULT '',
+    direction       TEXT NOT NULL, timeframe TEXT NOT NULL,
+    entry           REAL NOT NULL, stop_loss REAL NOT NULL,
+    take_profit     REAL NOT NULL, rr REAL NOT NULL DEFAULT 0,
+    confidence      REAL NOT NULL, grade TEXT NOT NULL DEFAULT 'C',
+    confluence_score INTEGER NOT NULL DEFAULT 0,
+    confluence_cats TEXT NOT NULL DEFAULT '[]',
+    session_name    TEXT NOT NULL DEFAULT '',
+    notes           TEXT NOT NULL DEFAULT '',
+    outcome         TEXT NOT NULL DEFAULT 'pending',
+    exit_price      REAL NOT NULL DEFAULT 0,
+    exit_ts         TEXT NOT NULL DEFAULT '',
+    pnl_r           REAL NOT NULL DEFAULT 0,
+    bars_to_exit    INTEGER NOT NULL DEFAULT 0,
+    max_favorable   REAL NOT NULL DEFAULT 0,
+    max_adverse     REAL NOT NULL DEFAULT 0,
+    resolution_method TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS all_signals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fired_at TEXT NOT NULL, fired_ts REAL NOT NULL,
+    name TEXT NOT NULL, pattern_type TEXT NOT NULL DEFAULT '',
+    direction TEXT NOT NULL, timeframe TEXT NOT NULL,
+    entry REAL NOT NULL, stop_loss REAL NOT NULL,
+    take_profit REAL NOT NULL, rr REAL NOT NULL DEFAULT 0,
+    confidence REAL NOT NULL, signal TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS price_ticks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL, price REAL NOT NULL,
+    bid REAL NOT NULL DEFAULT 0, ask REAL NOT NULL DEFAULT 0,
+    received_ts REAL NOT NULL DEFAULT 0,
+    observed_utc TEXT NOT NULL DEFAULT '',
+    time_basis TEXT NOT NULL DEFAULT 'legacy_receipt'
+);
+CREATE INDEX IF NOT EXISTS idx_setups_fired   ON setups(fired_ts);
+CREATE INDEX IF NOT EXISTS idx_setups_outcome ON setups(outcome);
+CREATE INDEX IF NOT EXISTS idx_signals_fired  ON all_signals(fired_ts);
+CREATE INDEX IF NOT EXISTS idx_ticks_ts       ON price_ticks(ts);
+"""
+
+def _raw_conn():
+    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=10000")
+        conn.execute("PRAGMA foreign_keys=ON")
+        return conn
+    except BaseException as primary:
+        cleanup_sqlite_connection(conn, primary=primary)
+        raise
+
+
+class ResearchProfileError(RuntimeError):
+    """Live research scope is absent, invalid, or different from this database."""
+
+
+# Per-process verification is deliberately not inherited after fork. Persistent
+# metadata identifies a dataset, not broker authentication or row provenance.
+_verified_profiles = {}
+_live_required = set()
+
+
+def _profile_key():
+    return (os.getpid(), os.path.normcase(str(Path(DB_PATH).resolve())))
+
+
+def require_research_binding():
+    with _lock:
+        key = _profile_key()
+        _live_required.add(key)
+        _verified_profiles.pop(key, None)
+
+
+def suspend_research_binding():
+    require_research_binding()
+
+
+def _stored_profile(conn):
+    rows = conn.execute("SELECT * FROM research_profile").fetchall()
+    if not rows:
+        return None
+    if len(rows) != 1 or rows[0]['id'] != 1:
+        raise ResearchProfileError("Malformed research ownership metadata")
+    row = dict(rows[0])
+    from runtime_identity import validate_identity_digest
+    try:
+        validate_identity_digest(row['account_identity_sha256'])
+        if not isinstance(row['symbol'], str) or not row['symbol'].strip() or row['symbol'] != row['symbol'].strip():
+            raise ValueError("Invalid symbol")
+        if len(row['dataset_id']) != 32 or uuid.UUID(hex=row['dataset_id']).hex != row['dataset_id']:
+            raise ValueError("Invalid dataset identifier")
+        stored_stamp(row['bound_utc'], 'research binding timestamp')
+        if row['legacy_adoption'] not in (0, 1):
+            raise ValueError("Invalid adoption flag")
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise ResearchProfileError("Invalid research ownership metadata") from exc
+    return row
+
+
+
+def _export_state(conn):
+    rows=conn.execute('SELECT * FROM research_export_state').fetchall()
+    if len(rows) != 1 or rows[0]['id'] != 1:
+        raise ResearchProfileError('Invalid research export state')
+    state=dict(rows[0])
+    if not valid_uuid(state['history_id']) or any(type(state[k]) is not int or state[k] < 0 for k in ('revision','clear_epoch')) or state['clear_epoch'] > state['revision']:
+        raise ResearchProfileError('Invalid research export identity or counters')
+    return state
+
+def _guard_profile(conn):
+    _binding_state(conn)
+    key = _profile_key()
+    owner = _stored_profile(conn)
+    expected = _verified_profiles.get(key)
+    if owner is None and expected is None and key not in _live_required:
+        return {'status': 'OFFLINE_UNBOUND', 'legacy_adoption': False}
+    if owner is None or expected is None or owner != expected:
+        raise ResearchProfileError("Research database is not verified for this account/symbol. "
+            "Use an isolated data directory; unknown legacy history requires explicit backed-up adoption.")
+    return {**owner, 'status': 'VERIFIED_CURRENT_PROCESS',
+            'legacy_adoption': bool(owner['legacy_adoption'])}
+
+
+def get_conn():
+    """Guarded library connection; direct SQLite access remains privileged."""
+    conn = _raw_conn()
+    try:
+        _guard_profile(conn)
+        return conn
+    except BaseException as primary:
+        cleanup_sqlite_connection(conn, primary=primary)
+        raise
+
+
+def _binding_state(conn):
+    """Refuse unsupported/known-incompatible metadata for binding and access.
+
+    Repeated after BEGIN IMMEDIATE: preflight is not a writer reservation.
+    This is a known-schema/state guard, not file provenance authentication.
+    """
+    try:
+        current = int(conn.execute('PRAGMA user_version').fetchone()[0])
+        if current != SCHEMA_VERSION:
+            raise ResearchProfileError('Research binding requires the initialized supported schema version')
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        required = {'setups', 'all_signals', 'price_ticks', 'research_profile', 'research_export_state'}
+        if not required <= tables or tables & {'trades', 'candles', 'runtime_profile'}:
+            raise ResearchProfileError('Research binding requires a compatible web research database')
+        return _export_state(conn)
+    except (sqlite3.DatabaseError, KeyError, IndexError, TypeError, ValueError) as error:
+        raise ResearchProfileError('Invalid research binding schema or export metadata') from error
+
+
+def bind_research_profile(account_identity_sha256, symbol, *, allow_legacy=False):
+    from runtime_identity import validate_identity_digest
+    # Fail closed even for malformed requests; no fallback to unbound mode.
+    require_research_binding()
+    validate_identity_digest(account_identity_sha256)
+    if not isinstance(symbol, str) or not symbol.strip() or symbol != symbol.strip():
+        raise ValueError("Research symbol must be exact non-empty text")
+    if type(allow_legacy) is not bool:
+        raise ValueError("Legacy adoption must be boolean")
+    with _lock:
+        key = _profile_key()
+        backup = None
+        try:
+            with managed_sqlite_connection(_raw_conn(), rollback_on_error=True) as conn:
+                _binding_state(conn)
+                conn.execute('BEGIN IMMEDIATE')
+                _binding_state(conn)
+                owner = _stored_profile(conn)
+                if owner is not None:
+                    if owner['account_identity_sha256'] != account_identity_sha256 or owner['symbol'] != symbol:
+                        raise ResearchProfileError("Research database belongs to a different account/symbol; use an isolated data directory")
+                else:
+                    legacy = any(conn.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
+                                 for table in ('setups', 'all_signals', 'price_ticks'))
+                    if legacy and not allow_legacy:
+                        raise ResearchProfileError("Unknown legacy research history. Review it before using --adopt-legacy-research-profile; no ownership was assigned")
+                    if legacy:
+                        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+                        backup = Path(DB_PATH).with_name(f'scanner_pre_profile_bind_{stamp}_{uuid.uuid4().hex}.db')
+                        # The writer reservation freezes the pre-adoption snapshot.
+                        # This backup is never part of automatic retention pruning.
+                        with managed_sqlite_connection(_raw_conn()) as source:
+                            backup = publish_sqlite_backup(source, backup)
+                    owner = {'id': 1, 'account_identity_sha256': account_identity_sha256,
+                             'symbol': symbol, 'dataset_id': uuid.uuid4().hex,
+                             'bound_utc': datetime.now(timezone.utc).isoformat(),
+                             'legacy_adoption': int(legacy)}
+                    conn.execute('INSERT INTO research_profile VALUES (?,?,?,?,?,?)', tuple(owner.values()))
+                conn.commit()
+            # Verification is usable only after the entire owned scope succeeds,
+            # including close. A late error may have persisted the owner: a fresh
+            # explicit bind can validate/reuse it, never assume rollback/reassign.
+            _verified_profiles[key] = dict(owner)
+            return {**owner, 'legacy_adoption': bool(owner['legacy_adoption']),
+                    'backup_path': str(backup) if backup else None}
+        except BaseException:
+            _verified_profiles.pop(key, None)
+            raise
+
+
+@contextmanager
+def _read_connection():
+    with _lock:
+        with managed_sqlite_connection(_raw_conn(), rollback_on_exit=True) as conn:
+            conn.execute('BEGIN')
+            _guard_profile(conn)
+            yield conn
+
+
+def init_db():
+    with _lock:
+        _verified_profiles.pop(_profile_key(), None)
+        existed_before_open = Path(DB_PATH).exists() and Path(DB_PATH).stat().st_size > 0
+        with managed_sqlite_connection(_raw_conn(), rollback_on_error=True) as conn:
+            current = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if tables & {'trades', 'candles', 'runtime_profile'} or (current >= 3 and not {'setups', 'all_signals', 'price_ticks', 'research_profile'} <= tables) or (current == SCHEMA_VERSION and 'research_export_state' not in tables):
+                raise RuntimeError("Not a compatible web research database")
+            if current == SCHEMA_VERSION:
+                _export_state(conn)
+                _stored_profile(conn)
+            if current > SCHEMA_VERSION:
+                raise RuntimeError(f"Database schema {current} is newer than supported {SCHEMA_VERSION}")
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("BEGIN IMMEDIATE")
+            current = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            if current > SCHEMA_VERSION:
+                raise RuntimeError("Database version changed during initialization")
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+            if tables & {'trades', 'candles', 'runtime_profile'}:
+                raise RuntimeError("Not a compatible web research database")
+            if current < SCHEMA_VERSION and (existed_before_open or current > 0 or tables):
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+                target = Path(DB_PATH).with_name(f"{Path(DB_PATH).stem}_pre_migration_v{current}_{stamp}_{uuid.uuid4().hex}.db")
+                with managed_sqlite_connection(_raw_conn()) as source:
+                    publish_sqlite_backup(source, target)
+            for statement in SCHEMA.split(';'):
+                if statement.strip():
+                    conn.execute(statement)
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(price_ticks)")}
+            additions = {"received_ts": "REAL NOT NULL DEFAULT 0",
+                         "observed_utc": "TEXT NOT NULL DEFAULT ''",
+                         "time_basis": "TEXT NOT NULL DEFAULT 'legacy_receipt'"}
+            for name, kind in additions.items():
+                if name not in columns:
+                    conn.execute(f'ALTER TABLE price_ticks ADD COLUMN "{name}" {kind}')
+            conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_ticks_broker_observed
+                ON price_ticks(observed_utc) WHERE time_basis='broker_observed'""")
+            conn.execute("""CREATE TABLE IF NOT EXISTS research_profile (
+                id INTEGER PRIMARY KEY CHECK(id=1), account_identity_sha256 TEXT NOT NULL,
+                symbol TEXT NOT NULL, dataset_id TEXT NOT NULL, bound_utc TEXT NOT NULL,
+                legacy_adoption INTEGER NOT NULL CHECK(legacy_adoption IN (0,1)))""")
+            for action in ('UPDATE', 'DELETE'):
+                conn.execute(f"""CREATE TRIGGER IF NOT EXISTS immutable_research_profile_{action.lower()}
+                    BEFORE {action} ON research_profile BEGIN
+                    SELECT RAISE(ABORT, 'research profile is immutable'); END""")
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS immutable_research_profile_insert
+                BEFORE INSERT ON research_profile WHEN EXISTS (SELECT 1 FROM research_profile)
+                BEGIN SELECT RAISE(ABORT, 'research profile is immutable'); END""")
+            conn.execute("""CREATE TABLE IF NOT EXISTS research_export_state (
+                id INTEGER PRIMARY KEY CHECK(id=1), history_id TEXT NOT NULL,
+                revision INTEGER NOT NULL CHECK(typeof(revision)='integer' AND revision>=0),
+                clear_epoch INTEGER NOT NULL CHECK(typeof(clear_epoch)='integer' AND clear_epoch>=0 AND clear_epoch<=revision))""")
+            if conn.execute('SELECT 1 FROM research_export_state').fetchone() is None:
+                conn.execute('INSERT INTO research_export_state VALUES(1,?,0,0)', (uuid.uuid4().hex,))
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS immutable_export_history
+                BEFORE UPDATE ON research_export_state
+                WHEN NEW.history_id!=OLD.history_id OR NEW.id!=OLD.id OR NEW.revision<OLD.revision OR NEW.clear_epoch<OLD.clear_epoch
+                BEGIN SELECT RAISE(ABORT, 'export history identity/counters cannot regress'); END""")
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS immutable_export_state_delete
+                BEFORE DELETE ON research_export_state
+                BEGIN SELECT RAISE(ABORT, 'export state cannot be deleted'); END""")
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS immutable_export_state_insert
+                BEFORE INSERT ON research_export_state WHEN EXISTS (SELECT 1 FROM research_export_state)
+                BEGIN SELECT RAISE(ABORT, 'export history state already exists'); END""")
+            for table in ('setups','all_signals','price_ticks'):
+                for action in ('INSERT','UPDATE','DELETE'):
+                    conn.execute(f"""CREATE TRIGGER IF NOT EXISTS revision_{table}_{action.lower()}
+                        AFTER {action} ON {table} BEGIN
+                        UPDATE research_export_state SET revision=revision+1 WHERE id=1; END""")
+            _stored_profile(conn)
+            _export_state(conn)
+            conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+            conn.commit()
+    print(f"[DB] Ready → {DB_PATH}")
+
+
+@contextmanager
+def _write_connection():
+    with _lock:
+        with managed_sqlite_connection(get_conn(), rollback_on_error=True) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            _guard_profile(conn)
+            yield conn
+            conn.commit()
+
+
+def _finite_number(value, field):
+    # Configuration/text adapters remain supported, but complex/container/
+    # temporal values must not become durable real-valued financial evidence.
+    from research_statistics import finite_number
+    return finite_number(value, field)
+
+
+def _validated_setup(s):
+    if not isinstance(s, dict):
+        raise ValueError("Setup must be a dictionary")
+    required = ("name", "direction", "timeframe", "entry", "sl", "tp",
+                "rr", "confidence")
+    missing = [field for field in required if field not in s]
+    if missing:
+        raise ValueError(f"Missing setup fields: {', '.join(missing)}")
+    if not isinstance(s["name"], str) or not s["name"].strip():
+        raise ValueError("Setup name must be non-empty text")
+    from signal_lifecycle import TIMEFRAME_SECONDS
+    if s["timeframe"] not in TIMEFRAME_SECONDS:
+        raise ValueError("Unsupported setup timeframe")
+    direction = str(s["direction"]).upper()
+    if direction not in {"BUY", "SELL"}:
+        raise ValueError("direction must be BUY or SELL")
+    entry = _finite_number(s["entry"], "entry")
+    sl = _finite_number(s["sl"], "sl")
+    tp = _finite_number(s["tp"], "tp")
+    rr = _finite_number(s["rr"], "rr")
+    confidence = _finite_number(s["confidence"], "confidence")
+    if min(entry, sl, tp) <= 0:
+        raise ValueError("entry, sl, and tp must be positive")
+    if direction == "BUY" and not sl < entry < tp:
+        raise ValueError("BUY setup must satisfy sl < entry < tp")
+    if direction == "SELL" and not tp < entry < sl:
+        raise ValueError("SELL setup must satisfy tp < entry < sl")
+    if rr <= 0 or not 0 <= confidence <= 100:
+        raise ValueError("rr must be positive and confidence must be 0..100")
+    derived_rr = _finite_number(abs(tp-entry)/abs(entry-sl), "derived rr")
+    formats = (derived_rr, round(derived_rr, 1), round(derived_rr, 2))
+    if not any(math.isclose(rr, value, rel_tol=1e-9, abs_tol=1e-9) for value in formats):
+        raise ValueError("Reported rr contradicts setup geometry")
+    return direction, entry, sl, tp, derived_rr, confidence
+
+
+def save_setup(s: dict, *, dedup_window=None) -> int | None:
+    direction, entry, sl, tp, rr, confidence = _validated_setup(s)
+    window = None if dedup_window is None else _finite_number(dedup_window, "dedup window")
+    if window is not None and window <= 0:
+        raise ValueError("dedup window must be positive")
+    with _write_connection() as conn:
+        now = datetime.now(timezone.utc)
+        if window is not None and conn.execute("""SELECT 1 FROM setups
+            WHERE name=? AND direction=? AND timeframe=? AND ABS(entry-?)<5
+              AND fired_ts>? LIMIT 1""",
+            (s["name"], direction, s["timeframe"], entry, now.timestamp()-window)).fetchone():
+            return None
+        cur = conn.execute("""INSERT INTO setups
+            (fired_at,fired_ts,name,pattern_type,direction,timeframe,entry,stop_loss,
+             take_profit,rr,confidence,grade,confluence_score,confluence_cats,session_name,notes)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (now.isoformat(), now.timestamp(), s["name"], s.get("pattern_type", ""),
+             direction, s["timeframe"], entry, sl, tp, rr, confidence, s.get("grade", "C"),
+             s.get("confluence_score", 0), json.dumps(s.get("confluence_cats", []), allow_nan=False),
+             s.get("session_name", ""), str(s.get("notes", ""))[:200]))
+        return cur.lastrowid
+
+
+def save_all_signal(sig: dict):
+    if not isinstance(sig, dict):
+        raise ValueError("Signal must be a dictionary")
+    side = {"BULLISH": "BUY", "BEARISH": "SELL"}.get(sig.get("direction"))
+    if side is None or sig.get("signal") != side:
+        raise ValueError("Signal direction and executable side must agree")
+    direction, entry, sl, tp, rr, confidence = _validated_setup({**sig, "direction": side})
+    with _write_connection() as conn:
+        now = datetime.now(timezone.utc)
+        ex = conn.execute("""SELECT id FROM all_signals
+            WHERE name=? AND direction=? AND timeframe=? AND fired_ts>? LIMIT 1""",
+            (sig["name"], sig["direction"], sig["timeframe"], now.timestamp()-900)).fetchone()
+        if ex:
+            return None
+        cur = conn.execute("""INSERT INTO all_signals
+            (fired_at,fired_ts,name,pattern_type,direction,timeframe,entry,stop_loss,
+             take_profit,rr,confidence,signal,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (now.isoformat(), now.timestamp(), sig["name"], sig.get("type", ""),
+             sig["direction"], sig["timeframe"], entry, sl, tp, rr, confidence,
+             side, str(sig.get("notes", ""))[:200]))
+        return cur.lastrowid
+
+
+def setup_already_fired(name, direction, tf, entry, window=900):
+    entry = _finite_number(entry, "entry")
+    window = _finite_number(window, "window")
+    if entry <= 0 or window <= 0:
+        raise ValueError("entry/window must be positive")
+    with _read_connection() as conn:
+        row = conn.execute("""SELECT id FROM setups WHERE name=? AND direction=?
+            AND timeframe=? AND ABS(entry-?)<5 AND fired_ts>? LIMIT 1""",
+            (name, direction, tf, entry, time.time()-window)).fetchone()
+    return row is not None
+
+
+def save_tick(price, bid=0, ask=0, *, observed_at=None):
+    price = _finite_number(price, "price")
+    bid, ask = _finite_number(bid, "bid"), _finite_number(ask, "ask")
+    if price <= 0 or bid < 0 or ask < 0 or (bid > 0 and ask > 0 and ask < bid):
+        raise ValueError("Tick prices must be positive/uncrossed (zero sides only for receipt history)")
+    stamp = None if observed_at is None else utc_stamp(observed_at, "broker tick timestamp")
+    if stamp is not None:
+        require_fresh_tick({"time": stamp})
+        if min(bid, ask) <= 0 or not bid <= price <= ask or not math.isclose(price, midpoint(bid, ask), rel_tol=1e-12, abs_tol=0.0):
+            raise ValueError("Broker tick requires valid bid/ask and matching midpoint")
+    with _write_connection() as conn:
+        received = time.time()
+        if stamp is not None:
+            require_fresh_tick({"time": stamp})
+            observed = stamp_text(stamp)
+            old = conn.execute("SELECT price,bid,ask FROM price_ticks WHERE observed_utc=? AND time_basis='broker_observed'", (observed,)).fetchone()
+            if old:
+                if (old["price"], old["bid"], old["ask"]) != (price, bid, ask):
+                    raise ValueError("Conflicting broker quote at the same observation time")
+                return None
+            tick_ts, basis = stamp.timestamp(), 'broker_observed'
+        else:
+            observed, tick_ts, basis = '', received, 'receipt_time_only'
+        cur = conn.execute("""INSERT INTO price_ticks(ts,price,bid,ask,received_ts,observed_utc,time_basis)
+            VALUES (?,?,?,?,?,?,?)""", (tick_ts, price, bid, ask, received, observed, basis))
+        conn.execute("DELETE FROM price_ticks WHERE ts < ?", (received-86400,))
+        return cur.lastrowid
+
+
+def get_pending_setups():
+    with _read_connection() as conn:
+        rows = conn.execute("SELECT * FROM setups WHERE outcome='pending' ORDER BY fired_ts,id").fetchall()
+    return [dict(r) for r in rows]
+
+
+def resolve_setup(sid, outcome, exit_price, pnl_r, bars=0, max_fav=0, max_adv=0,
+                  method="manual", *, observed_at=None):
+    if isinstance(sid, (bool, np.bool_)) or not isinstance(sid, Integral) or sid <= 0:
+        raise ValueError("Setup ID must be a positive integer")
+    if outcome not in {"win", "loss", "expired", "error"}:
+        raise ValueError("Unsupported terminal outcome")
+    exit_price = _finite_number(exit_price, "exit price")
+    pnl_r = _finite_number(pnl_r, "pnl_r")
+    max_fav, max_adv = _finite_number(max_fav, "maximum favorable"), _finite_number(max_adv, "maximum adverse")
+    if min(exit_price, max_fav, max_adv) < 0 or (outcome in {'win','loss'} and exit_price <= 0):
+        raise ValueError("Exit/excursion values invalid")
+    if isinstance(bars, (bool, np.bool_)) or not isinstance(bars, Integral) or bars < 0:
+        raise ValueError("Observation count must be a nonnegative integer")
+    if not isinstance(method, str) or not method.strip():
+        raise ValueError("Resolution method must be non-empty text")
+    if (outcome=='win' and pnl_r<=0) or (outcome=='loss' and pnl_r>=0) or (outcome in {'expired','error'} and (pnl_r!=0 or exit_price!=0)):
+        raise ValueError("Outcome contradicts exit/P&L")
+    stamp = datetime.now(timezone.utc) if observed_at is None else utc_stamp(observed_at, "resolution timestamp")
+    with _write_connection() as conn:
+        row = conn.execute("SELECT * FROM setups WHERE id=?", (int(sid),)).fetchone()
+        if row is None or row["outcome"] != 'pending':
+            return False
+        if stamp.timestamp() > time.time()+1:
+            raise ValueError("Resolution timestamp is in the future")
+        if outcome != 'error':
+            fired = _finite_number(row['fired_ts'], 'stored firing time')
+            if fired <= 0 or stamp.timestamp() < fired or stamp.timestamp() > time.time()+1:
+                raise ValueError("Resolution observation is outside valid chronology")
+        if outcome in {'win','loss'}:
+            direction = row['direction'];entry,sl,tp = (_finite_number(row[k], k) for k in ('entry','stop_loss','take_profit'))
+            if direction not in {'BUY','SELL'} or not (0 < sl < entry < tp if direction=='BUY' else 0 < tp < entry < sl):
+                raise ValueError("Stored setup geometry is invalid")
+            expected = (exit_price-entry)/abs(entry-sl) * (1 if direction=='BUY' else -1)
+            boundary = (exit_price>=tp if direction=='BUY' else exit_price<=tp) if outcome=='win' else (exit_price<=sl if direction=='BUY' else exit_price>=sl)
+            if not boundary or not math.isfinite(expected) or not math.isclose(pnl_r, expected, rel_tol=1e-9, abs_tol=1e-9):
+                raise ValueError("Resolution contradicts stored geometry/return")
+            distance = (exit_price-entry) * (1 if direction=='BUY' else -1)
+            max_fav = max(max_fav, distance, 0.0)
+            max_adv = max(max_adv, -distance, 0.0)
+        cur = conn.execute("""UPDATE setups SET outcome=?,exit_price=?,exit_ts=?,pnl_r=?,
+            bars_to_exit=?,max_favorable=?,max_adverse=?,resolution_method=? WHERE id=? AND outcome='pending'""",
+            (outcome, exit_price, stamp.isoformat(), pnl_r, int(bars), max_fav, max_adv, method, int(sid)))
+        return cur.rowcount == 1
+
+
+def get_ticks_since(ts, *, end_ts=None, broker_only=False):
+    ts = _finite_number(ts, "tick lower bound")
+    end = time.time() if end_ts is None else _finite_number(end_ts, "tick upper bound")
+    with _read_connection() as conn:
+        rows = conn.execute("""SELECT id,ts,price,bid,ask,received_ts,observed_utc,time_basis
+            FROM price_ticks WHERE ts>? AND ts<=?""" +
+            (" AND time_basis='broker_observed'" if broker_only else "") + " ORDER BY ts,id", (ts,end)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def resolve_pending_via_ticks(feed=None):
+    """Sampled bid/ask boundary observations, not fills or complete tick replay.
+
+    MT5 bid OHLC cannot prove SELL ask exits or boundary ordering. Do not use
+    bars or receipt-time/mid-only legacy rows to invent executable outcomes.
+    """
+    now_ts = time.time()
+    for s in get_pending_setups():
+        sid=s['id']
+        try:
+            entry,sl,tp,fired = (_finite_number(s[k],k) for k in ('entry','stop_loss','take_profit','fired_ts'))
+            direction=s['direction']
+            from signal_lifecycle import TIMEFRAME_SECONDS
+            if s['timeframe'] not in TIMEFRAME_SECONDS:
+                raise ValueError('Unsupported stored setup timeframe')
+            if fired<=0 or fired>now_ts or direction not in {'BUY','SELL'} or not (0<sl<entry<tp if direction=='BUY' else 0<tp<entry<sl):
+                raise ValueError('Invalid stored setup geometry or firing time')
+        except ValueError as exc:
+            warn_rate_limited(f'invalid_pending_setup_{sid}',str(exc))
+            resolve_setup(sid,'error',0,0,method='invalid_setup')
+            continue
+        deadline=fired+86400; risk=abs(entry-sl);mxf=mxa=0.;count=0;resolved=False
+        for tick in get_ticks_since(fired,end_ts=min(now_ts,deadline),broker_only=True):
+            try:
+                stamp=stored_stamp(tick['observed_utc'],'stored broker timestamp')
+                ts=_finite_number(tick['ts'],'stored tick timestamp')
+                bid,ask=(_finite_number(tick[k],k) for k in ('bid','ask'))
+                if min(bid,ask)<=0 or ask<bid or abs(stamp.timestamp()-ts)>1e-6:
+                    raise ValueError('Invalid stored executable quote')
+            except (ValueError,TypeError,KeyError):
+                continue
+            p=bid if direction=='BUY' else ask;count+=1
+            favorable=(p-entry) if direction=='BUY' else (entry-p)
+            mxf=max(mxf,favorable);mxa=max(mxa,-favorable)
+            stopped=p<=sl if direction=='BUY' else p>=sl
+            targeted=p>=tp if direction=='BUY' else p<=tp
+            if stopped or targeted:
+                # Stop gaps use the observed side; targets use the conservative
+                # limit boundary. Neither is a broker/demo execution receipt.
+                exit_price=p if stopped else tp
+                pnl=(exit_price-entry)/risk*(1 if direction=='BUY' else -1)
+                resolve_setup(sid,'loss' if stopped else 'win',exit_price,pnl,count,mxf,mxa,
+                              'sampled_bid_ask',observed_at=stamp)
+                resolved=True;break
+        if not resolved and now_ts>=deadline:
+            resolve_setup(sid,'expired',0,0,count,mxf,mxa,'observation_timeout',
+                          observed_at=datetime.fromtimestamp(deadline,timezone.utc))
+
+def get_backtest_analytics():
+    with _read_connection() as conn:
+        profile = _guard_profile(conn)
+        trades = [dict(r) for r in conn.execute("SELECT * FROM setups ORDER BY fired_ts ASC,id ASC").fetchall()]
+    return _analytics_from_trades(trades, profile)
+
+
+def _analytics_from_trades(trades, profile, *, generated_at=None):
+    trades = sorted(trades, key=lambda t: (t['fired_ts'], t['id']))
+    total = len(trades)
+    if not total: return {"research_profile":profile,"ready":False,"total":0,"message":"No setups stored yet. Setups are saved automatically as the scanner runs."}
+    # Expiry means the observation window ended without either boundary being
+    # hit.  It is censored, not a loss, and must not dilute win rate or
+    # expectancy.
+    resolved = [t for t in trades if t["outcome"] in {"win", "loss"}]
+    pending  = [t for t in trades if t["outcome"]=="pending"]
+    wins     = [t for t in resolved if t["outcome"]=="win"]
+    losses   = [t for t in resolved if t["outcome"]=="loss"]
+    expired  = [t for t in trades if t["outcome"]=="expired"]
+    errors = [t for t in trades if t["outcome"]=="error"]
+    if not resolved:
+        return {
+            "research_profile":profile,"ready":False, "total":total, "pending":len(pending),
+            "expired":len(expired), "errors":len(errors),
+            "message":f"{total} setups stored; no completed win/loss outcomes yet."
+        }
+    wr  = len(wins)/len(resolved)*100
+    tr  = sum(t["pnl_r"] for t in resolved)
+    awr = sum(t["pnl_r"] for t in wins)/max(len(wins),1)
+    alr = sum(t["pnl_r"] for t in losses)/max(len(losses),1)
+    gw  = sum(t["pnl_r"] for t in wins)
+    gl  = abs(sum(t["pnl_r"] for t in losses))
+    pf  = gw/gl if gl else None
+    exp = (wr/100*awr)+((1-wr/100)*alr)
+    # Wilson score interval remains well behaved for small samples and makes
+    # the uncertainty around a headline win rate explicit.
+    z = 1.959963984540054
+    n = len(resolved)
+    p = len(wins) / n
+    denominator = 1 + z*z/n
+    centre = (p + z*z/(2*n)) / denominator
+    margin = z * math.sqrt((p*(1-p) + z*z/(4*n))/n) / denominator
+    win_rate_ci95 = [
+        round(max(0.0, centre-margin)*100, 1),
+        round(min(1.0, centre+margin)*100, 1),
+    ]
+    eq=pk=mdd=0.0; curve=[]
+    for t in resolved:
+        eq+=t["pnl_r"]; pk=max(pk,eq); mdd=max(mdd,pk-eq)
+        curve.append({"ts":t["fired_at"][:16],"cum_r":round(eq,3),"outcome":t["outcome"]})
+    strats={}
+    for t in resolved:
+        n=_sn(t["name"])
+        if n not in strats: strats[n]={"total":0,"wins":0,"losses":0,"total_r":0.0}
+        strats[n]["total"]+=1; strats[n]["total_r"]+=t["pnl_r"]
+        if t["outcome"]=="win": strats[n]["wins"]+=1
+        if t["outcome"]=="loss": strats[n]["losses"]+=1
+    so={}
+    for n,s in sorted(strats.items(),key=lambda x:x[1]["total"],reverse=True):
+        wr2=s["wins"]/s["total"]*100 if s["total"] else 0
+        so[n]={"total":s["total"],"wins":s["wins"],"losses":s["losses"],"win_rate":round(wr2,1),"total_r":round(s["total_r"],2),"avg_r":round(s["total_r"]/s["total"],2) if s["total"] else 0}
+    grades={}
+    for t in resolved:
+        g=t.get("grade","C")
+        if g not in grades: grades[g]={"total":0,"wins":0,"total_r":0.0}
+        grades[g]["total"]+=1; grades[g]["total_r"]+=t["pnl_r"]
+        if t["outcome"]=="win": grades[g]["wins"]+=1
+    go={g:{"total":d["total"],"wins":d["wins"],"win_rate":round(d["wins"]/d["total"]*100,1),"total_r":round(d["total_r"],2)} for g,d in grades.items()}
+    tf_stats={}
+    for t in resolved:
+        tf=t["timeframe"]
+        if tf not in tf_stats: tf_stats[tf]={"total":0,"wins":0,"total_r":0.0}
+        tf_stats[tf]["total"]+=1; tf_stats[tf]["total_r"]+=t["pnl_r"]
+        if t["outcome"]=="win": tf_stats[tf]["wins"]+=1
+    for tf in tf_stats:
+        d=tf_stats[tf]; d["win_rate"]=round(d["wins"]/d["total"]*100,1); d["total_r"]=round(d["total_r"],2)
+    recent=[{"id":t["id"],"name":t["name"],"direction":t["direction"],"timeframe":t["timeframe"],
+             "grade":t.get("grade","C"),"confidence":t["confidence"],"entry":t["entry"],
+             "sl":t["stop_loss"],"tp":t["take_profit"],"rr":t["rr"],"outcome":t["outcome"],
+             "pnl_r":round(t["pnl_r"],2),"fired_at":t["fired_at"][:16],
+             "exit_ts":t["exit_ts"][:16] if t["exit_ts"] else "","method":t["resolution_method"]}
+            for t in sorted(resolved,key=lambda x:x["fired_ts"],reverse=True)[:50]]
+    return {"research_profile":profile,"ready":True,"generated":generated_at or datetime.now(timezone.utc).isoformat(),
+            "total_trades":len(resolved),"pending":len(pending),"wins":len(wins),
+            "losses":len(losses),"expired":len(expired),"errors":len(errors),
+            "resolution_model":"SAMPLED_BID_ASK_BOUNDARIES_NOT_BROKER_FILLS",
+            "legacy_outcomes_unrevalidated":sum(t["resolution_method"]!='sampled_bid_ask' for t in resolved),
+            "excursion_unit":"PRICE_DISTANCE","win_rate":round(wr,1),
+            "total_r":round(tr,2),"avg_win_r":round(awr,2),"avg_loss_r":round(alr,2),
+            "profit_factor":round(pf,2) if pf is not None else None,"expectancy":round(exp,3),
+            "win_rate_ci95":win_rate_ci95,
+            "sample_gate":{
+                "minimum_completed":30,
+                "completed":len(resolved),
+                "ready":len(resolved)>=30,
+                "label":"PRELIMINARY" if len(resolved)<30 else "OBSERVATIONAL",
+            },
+            "max_drawdown_r":round(mdd,2),"by_strategy":so,"by_grade":go,
+            "by_timeframe":tf_stats,"equity_curve":curve[-200:],"recent_trades":recent}
+
+def _sn(name):
+    for k in ["Resistance-Flip","Support-Flip"]:
+        if k in name: return "S/R Flip Retest"
+    if "Consolidation Breakout" in name: return "Consolidation Breakout"
+    if "EMA Trend Pullback" in name: return "EMA Trend Continuation"
+    if "Stop-Hunt Reversal" in name: return "Stop-Hunt Reversal"
+    if "CHoCH" in name: return "CHoCH"
+    if "Order Block" in name: return "Order Block"
+    if "FVG" in name: return "FVG"
+    if "OTE Zone" in name: return "ICT OTE"
+    if "Alligator" in name: return "Alligator"
+    if "EMA " in name: return "EMA Signal"
+    if "RSI" in name: return "RSI Signal"
+    if "MACD" in name: return "MACD Signal"
+    if "Volume Spike" in name: return "Volume Spike"
+    if "Engulfing" in name: return "Engulfing"
+    return name[:32]
+
+def export_to_json():
+    """Publish one authoritative snapshot; legacy files are labeled mirrors.
+
+    An IMMEDIATE reservation serializes capture/publication against clear and
+    independent DB writers. No database changes are made by export itself.
+    """
+    warnings=[]
+    with _write_connection() as conn:
+        profile=_guard_profile(conn)
+        state=_export_state(conn)
+        now=datetime.now(timezone.utc).isoformat()
+        setups=[dict(r) for r in conn.execute('SELECT * FROM setups ORDER BY fired_ts DESC,id DESC')]
+        signals=[dict(r) for r in conn.execute('SELECT * FROM all_signals ORDER BY fired_ts DESC,id DESC LIMIT 10000')]
+        counts={'setups':len(setups), 'signals':conn.execute('SELECT COUNT(*) FROM all_signals').fetchone()[0],
+                'price_ticks':conn.execute('SELECT COUNT(*) FROM price_ticks').fetchone()[0]}
+        analytics=_analytics_from_trades(setups, profile, generated_at=now)
+        packet=seal_snapshot({'format':FORMAT,'format_version':FORMAT_VERSION,
+            'export_id':uuid.uuid4().hex,'exported_at':now,'build_version':VERSION,
+            'research_profile':profile,'history_id':state['history_id'],
+            'clear_epoch':state['clear_epoch'],'state_revision':state['revision'],
+            'source_counts':counts,'signals_truncated':counts['signals']>len(signals),
+            'setups':setups,'signals':signals,'analytics':analytics})
+        validate_snapshot(packet)
+        bundle=DATA_DIR/'research_export.json'
+        # Cap before replace too: never publish a file our reader cannot load.
+        import json as _json
+        from research_snapshot import MAX_SNAPSHOT_BYTES
+        size=len(_json.dumps(packet,indent=2,ensure_ascii=True,allow_nan=False).encode('utf-8'))
+        if size > MAX_SNAPSHOT_BYTES:
+            raise ResearchExportError('Snapshot exceeds the 64 MiB reader limit')
+        atomic_write_json(bundle,packet)
+        common={'authoritative':False,'authoritative_bundle':str(bundle),
+                'export_id':packet['export_id'],'exported_at':now,'research_profile':profile,
+                'history_id':state['history_id'],'clear_epoch':state['clear_epoch'],
+                'state_revision':state['revision']}
+        mirrors=[(DATA_DIR/'setups_export.json',{**common,'total':len(setups),'setups':setups}),
+                 (DATA_DIR/'signals_export.json',{**common,'total':len(signals),
+                    'source_total':counts['signals'],'truncated':packet['signals_truncated'],'signals':signals}),
+                 (DATA_DIR/'analytics_export.json',{**analytics,**common})]
+        for path,payload in mirrors:
+            try:
+                atomic_write_json(path,payload)
+            except Exception as exc:
+                warning=_warn_optional_publication('research-export-mirror-'+path.name,
+                    f'{path.name} compatibility mirror failed: ', error=exc)
+                warnings.append(warning)
+    print(f'[DB] Authoritative JSON snapshot → {bundle}')
+    return {'bundle':{'path':str(bundle),'export_id':packet['export_id'],
+                      'checksum_sha256':packet['checksum_sha256'],'authoritative':True},
+            'setups':{'path':str(DATA_DIR/'setups_export.json'),'count':len(setups),'authoritative':False},
+            'signals':{'path':str(DATA_DIR/'signals_export.json'),'count':len(signals),'authoritative':False},
+            'warnings':warnings}
+
+
+def read_research_export():
+    """Validate a saved snapshot at this DB read transaction, not as a live feed."""
+    with _read_connection() as conn:
+        profile=_guard_profile(conn)
+        state=_export_state(conn)
+        packet=read_snapshot_file(DATA_DIR/'research_export.json')
+        if packet['research_profile'] != profile or packet['history_id'] != state['history_id']:
+            raise ResearchExportError('Snapshot belongs to a different database/account/symbol history')
+        if packet['clear_epoch'] != state['clear_epoch']:
+            raise ResearchExportError('Snapshot predates a research clear; regenerate it')
+        if packet['state_revision'] > state['revision']:
+            raise ResearchExportError('Snapshot is ahead of this database; possible rollback or replacement')
+        try:
+            expected=_analytics_from_trades(packet['setups'],profile,generated_at=packet['exported_at'])
+        except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+            raise ResearchExportError('Snapshot setup rows are not valid analytics input') from exc
+        if packet['analytics'] != expected:
+            raise ResearchExportError('Snapshot analytics contradict the exported setup rows')
+        return {'snapshot':packet,'validation':{
+            'status':'MATCHES_STORED_REVISION' if packet['state_revision']==state['revision'] else 'HISTORICAL_SNAPSHOT',
+            'database_revision':state['revision'],'snapshot_revision':packet['state_revision'],
+            'validated_at':datetime.now(timezone.utc).isoformat(),'live_market_evidence':False}}
+
+def auto_export_json():
+    try: export_to_json()
+    except Exception as e: print(f"[DB] Export error: {e}")
+
+def get_db_stats():
+    with _read_connection() as conn:
+        profile = _guard_profile(conn)
+        research_state = _export_state(conn)
+        total   = conn.execute("SELECT COUNT(*) FROM setups").fetchone()[0]
+        pending = conn.execute("SELECT COUNT(*) FROM setups WHERE outcome='pending'").fetchone()[0]
+        wins    = conn.execute("SELECT COUNT(*) FROM setups WHERE outcome='win'").fetchone()[0]
+        losses  = conn.execute("SELECT COUNT(*) FROM setups WHERE outcome='loss'").fetchone()[0]
+        sigs    = conn.execute("SELECT COUNT(*) FROM all_signals").fetchone()[0]
+        errors = conn.execute("SELECT COUNT(*) FROM setups WHERE outcome='error'").fetchone()[0]
+        expired = conn.execute("SELECT COUNT(*) FROM setups WHERE outcome='expired'").fetchone()[0]
+        tick_basis = {r['time_basis']:r['n'] for r in conn.execute("SELECT time_basis,COUNT(*) n FROM price_ticks GROUP BY time_basis")}
+    return {"research_profile":profile,"research_state":research_state,"total":total,"pending":pending,"wins":wins,"losses":losses,"all_signals":sigs,"errors":errors,"expired":expired,"tick_time_basis":tick_basis,"db_path":str(DB_PATH)}
+
+
+def _backup_snapshot() -> Path:
+    """Caller holds _lock; clear also holds a SQLite writer reservation.
+
+    A separate read connection avoids backing up a connection with an open
+    write transaction. During clear, other writers cannot cross this snapshot.
+    """
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    target = DATA_DIR / f"scanner_backup_{stamp}_{uuid.uuid4().hex}.db"
+    with managed_sqlite_connection(get_conn()) as source:
+        target = publish_sqlite_backup(source, target)
+    _prune_database_backups(protected=target)
+    return target
+
+
+def backup_database() -> Path:
+    # Serialize cooperating backup/clear operations and freeze DB writers across
+    # capture and retention. The actual copy uses a separate committed reader.
+    with _write_connection():
+        target = _backup_snapshot()
+    return target
+
+
+def _backup_retention() -> int:
+    raw = os.environ.get("XAUUSD_BACKUP_RETENTION", str(DEFAULT_BACKUP_RETENTION))
+    try:
+        return max(1, min(100, int(raw)))
+    except (TypeError, ValueError):
+        return DEFAULT_BACKUP_RETENTION
+
+
+def _prune_database_backups(*, protected=None) -> list[str]:
+    """Retain the just-published recovery copy regardless of older file mtimes.
+
+    Skip symlinks/directories and race-disappeared files. Failure to delete an
+    old copy is a retention warning, not a failure of the valid new backup.
+    """
+    root = DATA_DIR.resolve()
+    protected = None if protected is None else Path(protected).absolute()
+    candidates = []
+    for path in root.glob("scanner_backup_*.db"):
+        try:
+            info = path.lstat()
+            if stat.S_ISREG(info.st_mode):
+                candidates.append((path, info.st_mtime_ns))
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            _warn_optional_publication('backup-retention-stat', 'Could not inspect old backup for retention: ', error=exc)
+    if protected is not None and not any(path == protected for path, _ in candidates):
+        raise RuntimeError("Published recovery backup is unavailable; retention aborted")
+    candidates.sort(key=lambda item: (item[0] == protected, item[1], item[0].name), reverse=True)
+    removed = []
+    for path, _ in candidates[_backup_retention():]:
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            _warn_optional_publication('backup-retention-unlink', 'Old backup retention failed; valid new copy retained: ', error=exc)
+        else:
+            removed.append(str(path))
+    return removed
+
+
+def clear_research_data() -> dict:
+    """Reserve writers before backup, then delete exactly the backed-up state."""
+    with _write_connection() as conn:
+        backup = _backup_snapshot()
+        for table in ("setups", "all_signals", "price_ticks"):
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute('UPDATE research_export_state SET clear_epoch=clear_epoch+1, revision=revision+1 WHERE id=1')
+        conn.execute("DELETE FROM sqlite_sequence WHERE name IN (?,?,?)",
+                     ("setups", "all_signals", "price_ticks"))
+        state = _export_state(conn)
+    return {"backup_path": str(backup),"exports_invalidated":True,
+            "clear_epoch":state["clear_epoch"],"history_id":state["history_id"]}
+
+
+def get_signals(limit=200, timeframe=''):
+    if isinstance(limit, bool) or not isinstance(limit, Integral) or not 1 <= limit <= 1000:
+        raise ValueError("Signal limit must be an integer in 1..1000")
+    from signal_lifecycle import TIMEFRAME_SECONDS
+    if timeframe and timeframe not in TIMEFRAME_SECONDS:
+        raise ValueError("Unsupported timeframe")
+    with _read_connection() as conn:
+        profile = _guard_profile(conn)
+        if timeframe:
+            rows = conn.execute('SELECT * FROM all_signals WHERE timeframe=? ORDER BY fired_ts DESC LIMIT ?', (timeframe, int(limit)))
+        else:
+            rows = conn.execute('SELECT * FROM all_signals ORDER BY fired_ts DESC LIMIT ?', (int(limit),))
+        return {'research_profile': profile, 'signals': [dict(r) for r in rows]}

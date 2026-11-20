@@ -1,0 +1,12 @@
+v2.5.88 delivery gates — completed status in accompanying delivery_gate.json
+Baseline suite: 3175 tests passed.
+Patched source / clean stage / exact ZIP extraction: require 3223 tests passed each.
+New tests: 48 methods; baseline 31 nonpassing, 17 controls passing; patch 48 passing.
+Retained frozen scenarios: require 4692 unchanged baseline/source/stage comparisons.
+New independent reader/probability matrix: require 192/192 matches per final root.
+Baseline matrix matches 126; 66 intended corrections, not 66 independent bugs.
+Release: 524 payloads plus self-excluding manifest; require CRC/exact membership/hash gates.
+Retained tests: only 3 build-version expectation files changed; no assertion weakening.
+No enhancements, strategy/risk-limit/dependency requirement/schema migration changes.
+Authentic broker replay and native Windows/MT5 shadow acceptance remain open gates.
+These bounded tests are not a bug-free, security, profitability or live-trading guarantee.

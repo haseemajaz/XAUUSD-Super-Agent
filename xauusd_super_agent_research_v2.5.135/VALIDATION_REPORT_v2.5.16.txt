@@ -1,0 +1,24 @@
+VALIDATION REPORT — v2.5.16
+Environment: local Linux, Python regression suite, mocked MT5 boundaries.
+Baseline: v2.5.15 (337 tests). New regressions: 41. Total: 378.
+
+PASS: source suite, 378/378 (3.209 seconds in final source run).
+PASS: 106 Python files parsed with AST and compiled.
+PASS: Node syntax checks, 1 standalone JS file and 5 inline bundles.
+PASS: no order_send/TRADE_ACTION_DEAL/place_order/submit_order markers in production Python.
+PASS: packaged copy suite, 378/378 (see external release-run log).
+PASS: ZIP CRC and exact payload membership checks.
+PASS: all 213 payload files verified against the included SHA-256 manifest.
+
+Release manifest excludes itself; ZIP SHA-256 is in the adjacent .zip.sha256 file.
+Archives exclude caches, bytecode and old release manifests. No runtime database
+or account state is shipped. Documentation/history from earlier versions is retained.
+
+Schema: paper ledger 3. Upgrade creates pre-migration backup for existing ledgers.
+Legacy history/risk anchors require explicit verified adoption; mismatch or missing
+owned risk state blocks operation. Preserve coordinated ledger/audit/risk backups.
+
+Limitations: not broker-connected Windows/MT5 validation; no actual fills measured;
+not certification of security, physical power-loss durability, profitability,
+or absence of bugs. Web account pin is session-only; bracket observations are not
+atomic account/data snapshots. Partial audit tails need forensic recovery.

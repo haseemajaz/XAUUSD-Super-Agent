@@ -1,0 +1,322 @@
+/* Workspace-wide navigation, accessible tokens and responsive research surfaces. */
+:root[data-theme="light"]{color-scheme:light;--bg:#f3f5f7;--panel:#fff;--panel2:#f7f9fb;--raised:#e9eef5;--line:#cbd4df;--line2:#b7c3d2;--text:#202a38;--muted:#52627a;--blue:#155fc4;--green:#196b43;--red:#b5223d;--orange:#975600;--gold:#8b5900;--amber:#8b5900;--purple:#7345ad;--violet:#7345ad;--cyan:#006c83;--shadow:0 2px 6px #16253b08}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#171b21;--panel:#20252d;--panel2:#262d37;--raised:#333e4d;--line:#4a5667;--line2:#647389;--text:#f1f4f8;--muted:#b7c2d1;--blue:#8bbdff;--green:#8bd5aa;--red:#ffa0ad;--orange:#f5bc83;--gold:#f2cc7f;--amber:#f2cc7f;--purple:#c5a6f3;--violet:#c5a6f3;--cyan:#8bd6e5;--shadow:0 2px 6px #0002}
+:root[data-theme]{--bg0:var(--bg);--bg1:var(--panel);--bg2:var(--panel2);--bg3:var(--raised);--bdr:var(--line);--bdr2:var(--line2);--white:var(--text);--muted2:var(--muted);--fh:system-ui,-apple-system,"Segoe UI",sans-serif;--fu:var(--fh);--fm:Consolas,monospace;--g3:color-mix(in srgb,var(--green) 10%,var(--panel));--r3:color-mix(in srgb,var(--red) 10%,var(--panel));--b2:color-mix(in srgb,var(--blue) 10%,var(--panel));--gd3:color-mix(in srgb,var(--gold) 10%,var(--panel))}
+html,body{max-width:100%;}body[data-workspace-page]{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}button,input,select{font-family:inherit}body[data-workspace-page] button,body[data-workspace-page] select,body[data-workspace-page] input:not([type=checkbox]):not([type=range]){min-height:44px;font-size:14px;border-radius:8px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:disabled{cursor:not-allowed}h1,h2,h3{color:var(--text)}
+.ws-nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:15;font-size:14px}.ws-nav a{color:var(--muted);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:8px 12px;border-radius:8px;white-space:nowrap}.ws-nav .ws-brand{color:var(--blue);gap:10px;padding-left:0}.ws-brand strong{color:var(--text)}.ws-links{display:flex;gap:4px}.ws-links a[aria-current]{color:var(--blue);background:var(--b2);box-shadow:inset 0 0 0 1px var(--blue);font-weight:650}.ws-theme{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted)}.ws-theme select{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 8px}.ws-safety{color:var(--muted);font-size:14px;border-left:1px solid var(--line);padding-left:16px}.ws-skip{position:fixed;top:-100px;left:12px;z-index:100;background:var(--panel);color:var(--text);padding:12px}.ws-skip:focus{top:8px}.ws-table{overflow-x:auto;max-width:100%;border-radius:8px}.ws-table table{min-width:680px}th{position:sticky;top:0;background:var(--panel2)}
+/* Chart studio */
+body[data-workspace-page=terminal]{height:auto;min-height:100vh;overflow:auto}body[data-workspace-page=terminal] .app{height:calc(100dvh - 73px);min-height:700px;grid-template-rows:auto auto minmax(480px,1fr) auto}body[data-workspace-page=terminal] .top{padding:16px;flex-wrap:wrap;gap:12px}body[data-workspace-page=terminal] .brand .sub{font-size:14px}body[data-workspace-page=terminal] .top .quote{flex-wrap:wrap}body[data-workspace-page=terminal] .toolbar{background:var(--panel);padding:10px 16px;gap:8px}body[data-workspace-page=terminal] .tool{min-width:44px}body[data-workspace-page=terminal] .layout{grid-template-columns:60px minmax(0,1fr) 320px}body[data-workspace-page=terminal] .leftbar{padding:8px;gap:8px}body[data-workspace-page=terminal] .draw-btn{width:44px;height:44px}body[data-workspace-page=terminal] .workspace,body[data-workspace-page=terminal] .chart{background:var(--panel)}body[data-workspace-page=terminal] .chart-head{top:12px;left:16px;right:16px;flex-wrap:wrap;gap:4px 12px}body[data-workspace-page=terminal] .chart-meta,body[data-workspace-page=terminal] .legend{font-size:14px}body[data-workspace-page=terminal] .legend{top:44px;left:16px;right:16px;white-space:normal}body[data-workspace-page=terminal] .right{background:var(--panel)}body[data-workspace-page=terminal] .tab{font-size:14px;min-width:0}body[data-workspace-page=terminal] .section-title{color:var(--text);font-size:14px;letter-spacing:.02em}body[data-workspace-page=terminal] .metric .k,body[data-workspace-page=terminal] .metric .v,body[data-workspace-page=terminal] .item-sub,body[data-workspace-page=terminal] .badge,body[data-workspace-page=terminal] .row,body[data-workspace-page=terminal] .footer,body[data-workspace-page=terminal] .toast span{font-size:14px}body[data-workspace-page=terminal] .field{background:var(--panel2)}body[data-workspace-page=terminal] .pane{padding:16px}body[data-workspace-page=terminal] .footer{padding:10px 16px;flex-wrap:wrap}body[data-workspace-page=terminal] .empty{padding:90px 24px 40px}body[data-workspace-page=terminal] .empty>div{max-width:460px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:28px;line-height:1.7}body[data-workspace-page=terminal] .empty strong{font-size:18px;color:var(--text)}body[data-workspace-page=terminal] .empty span{display:block;margin-top:8px;font-size:14px}body[data-workspace-page=terminal] .primary,body[data-workspace-page=terminal] .tool.active,body[data-workspace-page=terminal] .draw-btn.active{color:var(--blue);background:var(--b2)}body[data-workspace-page=terminal] .dialog{padding:24px}body[data-workspace-page=terminal] .dialog-actions button{padding:8px 24px}body[data-workspace-page=terminal] .toast{max-width:calc(100vw - 32px)}body[data-workspace-page=terminal] .replay{max-width:calc(100% - 24px);flex-wrap:wrap;background:var(--panel)}body[data-workspace-page=terminal] .replay input{max-width:130px}body[data-workspace-page=terminal] .cross-tip{background:var(--panel)}
+/* Radar */
+body[data-workspace-page=radar] .shell{max-width:1440px;padding:24px}body[data-workspace-page=radar] .mast{gap:16px;flex-wrap:wrap}body[data-workspace-page=radar] .mark{background:var(--b2);color:var(--blue);border-color:var(--line)}body[data-workspace-page=radar] .eyebrow{color:var(--muted);font-size:14px;letter-spacing:.04em}body[data-workspace-page=radar] .live,body[data-workspace-page=radar] .hint,body[data-workspace-page=radar] .statusMeta{font-size:14px}body[data-workspace-page=radar] .dot{box-shadow:none;width:9px;height:9px}body[data-workspace-page=radar] .hero{grid-template-columns:minmax(0,1fr) minmax(360px,1fr);gap:24px;margin:24px 0}body[data-workspace-page=radar] .heroCopy,body[data-workspace-page=radar] .statusPanel,body[data-workspace-page=radar] .panel{background:var(--panel);border-radius:12px;box-shadow:none;border-color:var(--line)}body[data-workspace-page=radar] .heroCopy:after{display:none}body[data-workspace-page=radar] .heroCopy{padding:24px}body[data-workspace-page=radar] .hero h1{font-size:36px;line-height:1.15;margin:12px 0}body[data-workspace-page=radar] .subtitle{color:var(--muted);font-size:16px;line-height:1.6}body[data-workspace-page=radar] .button{background:var(--panel2);border-color:var(--line);color:var(--text)}body[data-workspace-page=radar] .button.primary{background:var(--blue);border-color:var(--blue);color:var(--panel)}body[data-workspace-page=radar] .button:hover{filter:none;background:var(--raised);color:var(--text)}body[data-workspace-page=radar] .ring:before{background:var(--panel)}body[data-workspace-page=radar] .ring{background:conic-gradient(var(--blue) calc(var(--p)*1%),var(--raised) 0)}body[data-workspace-page=radar] .meter{background:var(--raised)}body[data-workspace-page=radar] .meter i{background:var(--blue)}body[data-workspace-page=radar] .kpis{grid-template-columns:repeat(2,1fr)}body[data-workspace-page=radar] .kpi{background:var(--panel2)}body[data-workspace-page=radar] .kpi span{font-size:14px;letter-spacing:0;text-transform:none}body[data-workspace-page=radar] .kpi b{font-size:24px}body[data-workspace-page=radar] .layout{grid-template-columns:minmax(0,1fr) 370px;gap:24px}body[data-workspace-page=radar] .panelHead{flex-wrap:wrap;align-items:flex-start}body[data-workspace-page=radar] .filters{width:100%;gap:8px}body[data-workspace-page=radar] .filter{appearance:auto;background:var(--panel2);color:var(--text);padding:8px;flex:1;min-width:120px}body[data-workspace-page=radar] .cards{grid-template-columns:1fr}body[data-workspace-page=radar] .card,body[data-workspace-page=radar] .heatCell,body[data-workspace-page=radar] .momCell,body[data-workspace-page=radar] .smcCell,body[data-workspace-page=radar] .cluster,body[data-workspace-page=radar] .zone{background:var(--panel2);border-color:var(--line);border-radius:8px}body[data-workspace-page=radar] .card{padding:20px}body[data-workspace-page=radar] .chip,body[data-workspace-page=radar] .meta,body[data-workspace-page=radar] .level span,body[data-workspace-page=radar] .next,body[data-workspace-page=radar] .blocked,body[data-workspace-page=radar] .momCell span,body[data-workspace-page=radar] .smcCell span,body[data-workspace-page=radar] .heatCell span,body[data-workspace-page=radar] .cluster p,body[data-workspace-page=radar] .zone span,body[data-workspace-page=radar] .zone em,body[data-workspace-page=radar] .score small{font-size:14px}body[data-workspace-page=radar] .setup{font-size:18px}body[data-workspace-page=radar] .levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}body[data-workspace-page=radar] .level{min-width:0;background:var(--panel)}body[data-workspace-page=radar] .level b{font-size:16px;overflow-wrap:anywhere}body[data-workspace-page=radar] .heat{grid-template-columns:repeat(4,minmax(0,1fr))}body[data-workspace-page=radar] .heatCell,body[data-workspace-page=radar] .momCell,body[data-workspace-page=radar] .smcCell{min-width:0}body[data-workspace-page=radar] .heatCell.buy,body[data-workspace-page=radar] .momCell.bull,body[data-workspace-page=radar] .smcCell.bull{background:var(--g3);border-color:var(--green)}body[data-workspace-page=radar] .heatCell.sell,body[data-workspace-page=radar] .momCell.bear,body[data-workspace-page=radar] .smcCell.bear{background:var(--r3);border-color:var(--red)}body[data-workspace-page=radar] .cluster p,body[data-workspace-page=radar] .zone span,body[data-workspace-page=radar] .meta,body[data-workspace-page=radar] .next{color:var(--muted)}body[data-workspace-page=radar] .score{color:var(--blue)}body[data-workspace-page=radar] .distance,body[data-workspace-page=radar] .rsiTrack{background:var(--raised)}body[data-workspace-page=radar] .timeline{display:none}body[data-workspace-page=radar] .ws-count{width:100%;color:var(--muted);font-size:14px}
+/* Analytics */
+body[data-workspace-page=backtest] #topbar{height:auto;min-height:80px;flex-wrap:wrap;padding:20px 24px;background:var(--panel);gap:12px}body[data-workspace-page=backtest] #top-status{min-width:0;flex-basis:100%;font-size:14px;margin:0;overflow-wrap:anywhere}body[data-workspace-page=backtest] .page{max-width:1280px;padding:24px}body[data-workspace-page=backtest] h2{font-size:22px;text-transform:none;letter-spacing:0;font-family:var(--fu);color:var(--text)}body[data-workspace-page=backtest] .logo{font-family:var(--fu);font-size:18px;letter-spacing:0}body[data-workspace-page=backtest] .back-link{color:var(--blue);padding:10px 12px;font-size:14px}body[data-workspace-page=backtest] .warning{font-size:14px!important;line-height:1.7;padding:20px!important;border-radius:8px;background:var(--gd3)!important;color:var(--gold)!important}body[data-workspace-page=backtest] .scard,body[data-workspace-page=backtest] .cc,body[data-workspace-page=backtest] .confcard,body[data-workspace-page=backtest] .regime-card{background:var(--panel);border-color:var(--line);border-radius:12px}body[data-workspace-page=backtest] .sl,body[data-workspace-page=backtest] .sb,body[data-workspace-page=backtest] .mc-note,body[data-workspace-page=backtest] .stable th,body[data-workspace-page=backtest] .stable td,body[data-workspace-page=backtest] .ttable th,body[data-workspace-page=backtest] .ttable td,body[data-workspace-page=backtest] .confreason,body[data-workspace-page=backtest] .confaction,body[data-workspace-page=backtest] .rlabel,body[data-workspace-page=backtest] .rbest{font-size:14px!important}body[data-workspace-page=backtest] .sv{font-family:var(--fm);font-size:28px}body[data-workspace-page=backtest] .cc h3{font-size:18px;font-family:var(--fu)}body[data-workspace-page=backtest] #idle-msg{padding:40px 24px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:24px 0}body[data-workspace-page=backtest] #idle-msg h3{color:var(--text);font-size:24px}body[data-workspace-page=backtest] #idle-msg p{font-size:16px;line-height:1.8;max-width:760px;margin:16px auto}body[data-workspace-page=backtest] code{overflow-wrap:anywhere;white-space:normal}body[data-workspace-page=backtest] .ws-chart-error{font-size:14px;color:var(--muted);padding:16px;border:1px solid var(--line);border-radius:8px}body[data-workspace-page=backtest] .g4{grid-template-columns:repeat(4,minmax(0,1fr))}body[data-workspace-page=backtest] .g2{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-workspace-page=backtest] .cg>*{min-width:0}
+@media(max-width:1100px){.ws-safety{width:100%;border:0;padding:0}.ws-nav{gap:12px}body[data-workspace-page=terminal] .app{height:auto}body[data-workspace-page=terminal] .layout{grid-template-columns:60px minmax(0,1fr)}body[data-workspace-page=terminal] .right{display:none;position:static;width:auto;grid-column:1/-1;border-top:1px solid var(--line);max-height:none}body[data-workspace-page=terminal] .right.open{display:grid}body[data-workspace-page=terminal] .workspace{min-height:560px}body[data-workspace-page=radar] .hero{grid-template-columns:1fr}body[data-workspace-page=terminal] .layout:not(body[data-workspace-page=terminal] .layout){grid-template-columns:1fr}body[data-workspace-page=radar] .sidecol{display:grid;grid-template-columns:1fr 1fr}body[data-workspace-page=backtest] .g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.ws-nav{padding:12px 16px;gap:12px}.ws-nav .ws-brand{min-height:32px}.ws-links{order:3;width:100%;overflow-x:auto;padding:3px}.ws-links a{padding:8px 10px}.ws-theme{font-size:14px}.ws-theme select{max-width:95px}.ws-safety{order:4}body[data-workspace-page=terminal] .app{min-height:0;grid-template-rows:auto auto auto auto}body[data-workspace-page=terminal] .top .brand{width:100%;justify-content:flex-start}body[data-workspace-page=terminal] .brand .sub{display:none}body[data-workspace-page=terminal] .top .quote{display:flex;flex:1;padding:0;flex-direction:column;align-items:flex-start}body[data-workspace-page=terminal] .top #statusText,body[data-workspace-page=terminal] .top .status-dot{display:block}body[data-workspace-page=terminal] .top #delta{font-size:14px}body[data-workspace-page=terminal] .toolbar{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding:10px 16px}body[data-workspace-page=terminal] .toolbar>*{flex-shrink:0}body[data-workspace-page=terminal] .layout{grid-template-columns:1fr}body[data-workspace-page=terminal] .leftbar{flex-direction:row;border-bottom:1px solid var(--line);overflow-x:auto;padding:8px 16px}body[data-workspace-page=terminal] .leftbar>*{flex-shrink:0}body[data-workspace-page=terminal] .left-spacer{display:none}body[data-workspace-page=terminal] .workspace{height:580px;min-height:580px}body[data-workspace-page=terminal] .chart-meta{display:none}body[data-workspace-page=terminal] .legend{display:block;font-size:14px;line-height:1.7}body[data-workspace-page=terminal] .grid.two,body[data-workspace-page=terminal] .grid.four{grid-template-columns:1fr;grid-auto-rows:minmax(420px,1fr);height:auto}body[data-workspace-page=terminal] .workspace:has(.grid.two){height:840px}body[data-workspace-page=terminal] .workspace:has(.grid.four){height:1680px}body[data-workspace-page=terminal] .empty{padding:90px 16px 20px}body[data-workspace-page=terminal] .empty>div{padding:20px}body[data-workspace-page=terminal] .right.open{grid-column:auto}body[data-workspace-page=terminal] .footer{white-space:normal;overflow:visible}body[data-workspace-page=terminal] .footer .right-foot{display:block}body[data-workspace-page=terminal] .chart-head{right:8px;left:12px}body[data-workspace-page=terminal] .toast-stack{right:16px}body[data-workspace-page=radar] .hero h1{font-size:32px}body[data-workspace-page=radar] .shell{padding:16px!important}body[data-workspace-page=radar] .statusPanel,body[data-workspace-page=radar] .panel{padding:20px}body[data-workspace-page=radar] .heroCopy{padding:20px}body[data-workspace-page=radar] .sidecol{display:flex}body[data-workspace-page=radar] .heat{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-workspace-page=radar] .momGrid,body[data-workspace-page=radar] .smcGrid{grid-template-columns:1fr}body[data-workspace-page=radar] .hero .actions button{width:100%}body[data-workspace-page=radar] .kpis{grid-template-columns:1fr 1fr}body[data-workspace-page=backtest] .g2{grid-template-columns:1fr}body[data-workspace-page=backtest] .g4{gap:12px}body[data-workspace-page=backtest] .sv{font-size:24px}body[data-workspace-page=backtest] .scard{padding:16px}body[data-workspace-page=backtest] .page{padding:16px!important}body[data-workspace-page=backtest] .cw{height:260px!important}.ws-table{margin-bottom:8px}body[data-workspace-page=backtest] #topbar>span[style]{font-size:14px!important}.ws-nav .ws-brand strong{font-size:14px}.ws-brand{gap:6px!important}.ws-theme{margin-left:0}body[data-workspace-page=dashboard] .ws-nav{position:relative}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+body[data-workspace-page=radar] .empty b{color:var(--text);font-size:16px}body[data-workspace-page=radar] .heatCell.none{opacity:1}body[data-workspace-page=radar] .heatCell strong,body[data-workspace-page=radar] .momCell b,body[data-workspace-page=radar] .smcCell b{font-size:14px}body[data-workspace-page=terminal] .sub{font-size:14px}body[data-workspace-page=backtest] #run-btn{font-size:14px;opacity:1;color:var(--muted);background:var(--panel2)}
+@media(max-width:1100px){body[data-workspace-page=terminal] .right.open{display:grid}}
+/* Explicit page scoping prevents Radar's two-column grid from altering Studio. */
+body[data-workspace-page=terminal] .layout{grid-template-columns:60px minmax(0,1fr) 320px;gap:0}
+body[data-workspace-page=terminal] .chart-head{display:block}body[data-workspace-page=terminal] .chart-meta{display:block}body[data-workspace-page=terminal] .legend{top:64px}
+body[data-workspace-page=backtest] .confact{font-size:14px}
+body[data-workspace-page=backtest] .cw[data-empty]{display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:24px}body[data-workspace-page=backtest] .cw[data-empty]:after{content:attr(data-empty);color:var(--muted);font-size:14px;text-align:center}
+@media(max-width:1100px){body[data-workspace-page=terminal] .layout{grid-template-columns:60px minmax(0,1fr)}body[data-workspace-page=terminal] .right{grid-column:1/-1}}
+@media(max-width:650px){body[data-workspace-page=terminal] .layout{grid-template-columns:minmax(0,1fr)}body[data-workspace-page=terminal] .chart-meta{display:none}body[data-workspace-page=terminal] .legend{top:44px}}
+
+.ws-skip{top:8px;transform:translateY(-300%)}.ws-skip:focus{transform:none}
+body[data-workspace-page=terminal] .row.check{min-height:44px}
+@media(max-width:1100px){body[data-workspace-page=terminal] .app{height:auto}body[data-workspace-page=radar] .hero{grid-template-columns:minmax(0,1fr)}body[data-workspace-page=radar] .layout{grid-template-columns:minmax(0,1fr)}body[data-workspace-page=backtest] .g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){body[data-workspace-page=terminal] .app{height:auto;min-height:0;grid-template-rows:auto auto auto auto}body[data-workspace-page=terminal] .workspace{height:580px;min-height:580px}body[data-workspace-page=terminal] .workspace:has(.grid.two){height:840px}body[data-workspace-page=terminal] .workspace:has(.grid.four){height:1680px}body[data-workspace-page=terminal] .grid.two{height:840px;grid-template-columns:1fr;grid-template-rows:repeat(2,420px)}body[data-workspace-page=terminal] .grid.four{height:1680px;grid-template-columns:1fr;grid-template-rows:repeat(4,420px)}body[data-workspace-page=radar] .sidecol{display:flex}body[data-workspace-page=backtest] .g2{grid-template-columns:minmax(0,1fr)}}
+body[data-workspace-page=terminal] .danger{color:var(--red)}
+/* Balanced research grid; no long empty column beside stacked context panels. */
+body[data-workspace-page=radar] .layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+body[data-workspace-page=radar] .maincol,body[data-workspace-page=radar] .sidecol{display:contents}
+body[data-workspace-page=radar] .sidecol>.panel:last-child{grid-column:1/-1}
+body[data-workspace-page=radar] .footer{font-size:14px}
+@media(max-width:850px){body[data-workspace-page=radar] .layout{grid-template-columns:minmax(0,1fr)}}
+
+/* v2.5.94: discoverable chart controls and compact, truthful empty states. */
+body[data-workspace-page=terminal] .toolbar{display:flex;flex-wrap:wrap;overflow:visible;gap:10px;padding:10px 16px;position:relative;z-index:14}
+body[data-workspace-page=terminal] .toolbar-frames{display:flex;gap:6px;min-width:0;max-width:100%;overflow-x:auto;padding:2px}
+body[data-workspace-page=terminal] .toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+body[data-workspace-page=terminal] .chart-more summary{cursor:pointer;list-style:none;min-height:44px;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);white-space:nowrap}
+body[data-workspace-page=terminal] .chart-more summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+body[data-workspace-page=terminal] .chart-more summary::after{content:' ▾';color:var(--muted)}
+body[data-workspace-page=terminal] .chart-more-menu{position:absolute;right:16px;top:calc(100% - 2px);width:min(330px,calc(100vw - 32px));display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);max-height:60dvh;overflow-y:auto}
+body[data-workspace-page=terminal] .chart-more-menu>strong,body[data-workspace-page=terminal] .layout-choices{grid-column:1/-1}
+body[data-workspace-page=terminal] .layout-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+body[data-workspace-page=terminal] .layout-choices button:before{content:'Layout ';font-weight:400}
+body[data-workspace-page=terminal] .draw-label{min-width:72px}
+body[data-workspace-page=terminal] .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body[data-workspace-page=terminal] .tab{padding:6px 2px;font-size:14px}
+body[data-workspace-page=terminal] .candle-table-scroll{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:14px 0}
+body[data-workspace-page=terminal] .candle-table{width:100%;min-width:650px;border-collapse:collapse;font:14px/1.6 var(--fm);text-align:right}
+body[data-workspace-page=terminal] .candle-table caption{text-align:left;padding:12px;color:var(--muted);font:14px/1.5 var(--fu)}
+body[data-workspace-page=terminal] .candle-table th,body[data-workspace-page=terminal] .candle-table td{border-top:1px solid var(--line);padding:10px;white-space:nowrap}
+body[data-workspace-page=terminal] .candle-table th:first-child{text-align:left}
+body[data-workspace-page=terminal] .candle-table thead{background:var(--panel2)}
+body[data-workspace-page=terminal].chart-focus>.ws-nav{display:none}
+body[data-workspace-page=terminal].chart-focus .app{height:100dvh;min-height:700px}
+body[data-workspace-page=radar] .context-empty{grid-column:1/-1;border:1px dashed var(--line);border-radius:8px;padding:20px;color:var(--muted);line-height:1.7}
+body[data-workspace-page=backtest] .cw[data-empty]{height:auto!important;min-height:96px}
+body[data-workspace-page=backtest] .cw[data-empty]+.mc-note{display:none}
+@media(max-width:650px){
+ body[data-workspace-page=terminal] .toolbar{padding:8px 16px;gap:8px}
+ body[data-workspace-page=terminal] .toolbar-frames{width:100%;flex-shrink:1}
+ body[data-workspace-page=terminal] .toolbar-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px;flex-shrink:1}
+ body[data-workspace-page=terminal] .toolbar-actions>.tool{padding:0 6px;font-size:14px;white-space:normal}
+ body[data-workspace-page=terminal] .chart-more summary{text-align:center;padding:11px 4px;font-size:14px}
+ body[data-workspace-page=terminal].chart-focus .app{height:auto;min-height:100dvh}
+ body[data-workspace-page=terminal].chart-focus .top .brand{display:none}
+ body[data-workspace-page=terminal].chart-focus .workspace{height:max(420px,calc(100dvh - 310px));min-height:420px}
+}
+
+.ws-skip:not(:focus){clip-path:inset(50%)}
+
+/* v2.5.95: compact navigation and explicit chart presentation controls. */
+body[data-workspace-page=terminal] .legend{display:flex;flex-wrap:wrap;gap:4px 16px;line-height:1.5}
+body[data-workspace-page=terminal] .legend-item{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+body[data-workspace-page=terminal] .legend-item i{width:18px;border-top:2px solid;flex-shrink:0}
+body[data-workspace-page=terminal] .legend-item b{font-weight:500;color:var(--text)}
+body[data-workspace-page=terminal] .lower-study-control{grid-column:1/-1;display:grid;gap:8px;color:var(--muted)}
+@media(min-width:1101px){body[data-workspace-page=terminal].panels-hidden .layout{grid-template-columns:60px minmax(0,1fr)}body[data-workspace-page=terminal].panels-hidden .right{display:none}}
+@media(max-width:650px){.ws-theme{margin-left:auto}.ws-theme-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ws-nav{column-gap:6px}.ws-nav .ws-brand{padding-right:0;flex-shrink:0}.ws-theme select{max-width:86px}body[data-workspace-page=terminal] .legend{gap:4px 12px}}
+
+@media(min-width:1101px){body[data-workspace-page=terminal] .right{min-height:0;grid-template-rows:auto minmax(0,1fr)}body[data-workspace-page=terminal] .pane{min-height:0}}
+
+/* v2.5.96: unambiguous selection and keyboard-operable indicator rows. */
+body[data-workspace-page=terminal] .layout-choices .tool[aria-pressed=true]{color:var(--blue);background:var(--b2);border-color:var(--blue)}
+body[data-workspace-page=terminal] .row.check{min-height:44px;cursor:pointer}
+body[data-workspace-page=terminal] .row.check input:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+
+/* v2.5.97: docked replay, readable timing and explicitly labelled alerts. */
+body[data-workspace-page=terminal] .app{grid-template-rows:auto auto minmax(480px,1fr) auto auto}
+body[data-workspace-page=terminal] .replay{position:static;left:auto;bottom:auto;transform:none;width:100%;max-width:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px;box-shadow:none;background:var(--panel2);gap:12px 24px}
+body[data-workspace-page=terminal] .replay.show{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1fr)}
+body[data-workspace-page=terminal] .replay-heading{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+body[data-workspace-page=terminal] .replay-heading strong{display:block;color:var(--text);font-size:16px}
+body[data-workspace-page=terminal] .replay-heading span{display:block;color:var(--muted);font-size:14px}
+body[data-workspace-page=terminal] .replay button{min-width:44px;min-height:44px;padding:8px 12px}
+body[data-workspace-page=terminal] .replay-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+body[data-workspace-page=terminal] #replayTime{overflow-wrap:anywhere;color:var(--muted);font-size:14px}
+body[data-workspace-page=terminal] .replay-scrub{display:grid;gap:4px;color:var(--muted);min-width:0}
+body[data-workspace-page=terminal] .replay input{width:100%;max-width:none;min-width:0;min-height:44px;margin:0;accent-color:var(--blue)}
+body[data-workspace-page=terminal].replay-active .app{height:auto}
+body[data-workspace-page=terminal].replay-active .layout{min-height:700px}
+body[data-workspace-page=terminal] .alert-fields .alert-field,body[data-workspace-page=terminal] .alert-note-field{display:grid;gap:6px;min-width:0;color:var(--muted)}
+body[data-workspace-page=terminal] .alert-fields input,body[data-workspace-page=terminal] .alert-fields select{min-width:0;width:100%}
+body[data-workspace-page=terminal] .alert-note-field{margin-top:12px}
+body[data-workspace-page=terminal] .alert-help{margin:0 0 16px}
+@media(max-width:650px){body[data-workspace-page=terminal] .app{grid-template-rows:auto auto auto auto auto}body[data-workspace-page=terminal].replay-active .layout{min-height:0}body[data-workspace-page=terminal] .replay.show{grid-template-columns:minmax(0,1fr)}body[data-workspace-page=terminal] .replay-heading{align-items:flex-start}body[data-workspace-page=terminal] .replay-heading button{flex-shrink:0}body[data-workspace-page=terminal] .replay-controls #replayTime{flex-basis:100%;margin-top:4px}}
+
+/* v2.5.98: distinguish broker quotes from historical chart context. */
+body[data-workspace-page=terminal] .feed-status{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+body[data-workspace-page=terminal] .feed-status .status-dot{display:block;flex:0 0 8px}
+body[data-workspace-page=terminal] .feed-status #statusText{display:block;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .feed-status[data-mode=replay]{border-color:var(--orange)}
+body[data-workspace-page=terminal] .feed-status[data-mode=replay] #statusText{color:var(--orange)}
+body[data-workspace-page=terminal] .quote{display:grid;grid-template-columns:auto auto;gap:2px 8px;align-items:baseline;min-width:0}
+body[data-workspace-page=terminal] .quote-context{grid-column:1/-1;font:14px/1.4 system-ui,sans-serif;color:var(--muted);white-space:normal}
+body[data-workspace-page=terminal] #pane-market .metric-grid .metric:last-child{grid-column:1/-1}
+body[data-workspace-page=terminal] .chart-context{margin:0 0 12px;color:var(--muted)}
+@media(max-width:650px){
+ body[data-workspace-page=terminal] .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 16px}
+ body[data-workspace-page=terminal] .top .brand{grid-column:1/-1;grid-row:1;min-width:0}
+ body[data-workspace-page=terminal] .top .quote{display:grid;grid-column:1;grid-row:2;grid-template-columns:max-content minmax(0,1fr);border:0;padding:0}
+ body[data-workspace-page=terminal] .top .grow{display:none}
+ body[data-workspace-page=terminal] .top #panelBtn{grid-column:2;grid-row:2;min-height:44px}
+ body[data-workspace-page=terminal] .feed-status{grid-column:1/-1;grid-row:3;justify-self:start;min-height:32px}
+}
+
+/* v2.5.99: visible, keyboard-addressable chart ownership; no plot geometry changes. */
+body[data-workspace-page="terminal"] .chart.active::after{content:"";position:absolute;inset:0;border:2px solid var(--blue);z-index:5;pointer-events:none}
+body[data-workspace-page="terminal"] .active-chart-marker{display:none;margin-left:8px;padding:1px 6px;border:1px solid var(--blue);border-radius:4px;color:var(--blue);font-size:14px;font-weight:700;line-height:20px;vertical-align:baseline}
+body[data-workspace-page="terminal"] .chart.active .active-chart-marker{display:inline-block}
+body[data-workspace-page="terminal"] .active-chart-control{grid-column:1/-1;display:grid;gap:8px;color:var(--muted)}
+body[data-workspace-page="terminal"] .active-chart-control select{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit}
+body[data-workspace-page="terminal"] .active-chart-help{grid-column:1/-1;margin:0 0 4px;color:var(--muted);font-size:14px;line-height:1.5}
+
+/* v2.5.100: explicit chart navigation and candle-readout provenance. */
+body[data-workspace-page="terminal"] .active-chart-jump{grid-column:1/-1;width:100%;color:var(--blue);border-color:var(--blue);background:var(--b2)}
+body[data-workspace-page="terminal"] .chart{scroll-margin-top:16px}
+body[data-workspace-page="terminal"] .chart:focus-visible{outline:3px solid var(--blue);outline-offset:-4px}
+body[data-workspace-page="terminal"] #cursorStatus{display:block;flex-basis:100%;order:3;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+body[data-workspace-page="terminal"] #cursorStatus[data-mode="hover"]{border-left:3px solid var(--blue)}
+
+/* v2.5.101: grouped indicator cards and always-reachable dialog actions. */
+body[data-workspace-page=terminal] .indicator-dialog{display:flex;flex-direction:column;width:min(680px,calc(100vw - 32px));max-height:min(88dvh,900px);padding:0;overflow:hidden}
+.indicator-dialog-head{padding:20px 24px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
+.indicator-dialog .indicator-dialog-head h2{font-size:22px;margin:0 0 8px}
+.indicator-dialog .indicator-dialog-head p{font-size:14px;line-height:1.5;margin:0;color:var(--muted)}
+.indicator-dialog .indicator-dialog-head .indicator-selection{margin-top:12px;padding:8px 12px;border-radius:8px;background:var(--b2);color:var(--text)}
+.indicator-dialog-body{padding:20px 24px;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding:12px}
+.indicator-group{border:0;padding:0;margin:0 0 24px;min-width:0}
+.indicator-group:last-child{margin-bottom:0}
+.indicator-group legend{padding:0;font-size:16px;font-weight:700;color:var(--text)}
+.indicator-dialog .indicator-group-help{font-size:14px;line-height:1.5;margin:4px 0 12px;color:var(--muted)}
+.indicator-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.indicator-option{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:76px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer}
+.indicator-option:has(input:checked){border-color:var(--blue);background:var(--b2)}
+.indicator-option:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.indicator-option input{accent-color:var(--blue);width:18px;height:18px;flex:0 0 18px;margin:2px 0 0}
+.indicator-copy{display:grid;gap:4px;min-width:0;flex:1;overflow-wrap:anywhere}
+.indicator-copy strong{font-size:14px;font-weight:650;color:var(--text)}
+.indicator-copy small{font-size:14px;line-height:1.5;color:var(--muted)}
+.indicator-state{font-size:14px;line-height:1.5;color:var(--muted);flex-shrink:0}
+.indicator-option:has(input:checked) .indicator-state{color:var(--blue);font-weight:650}
+.indicator-dialog .dialog-actions{flex-shrink:0;padding:12px 24px;margin:0;border-top:1px solid var(--line);background:var(--panel)}
+@media(max-width:650px){
+ .ws-nav{row-gap:8px}
+ .ws-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible}
+ .ws-links a{min-width:0;justify-content:center;text-align:center;white-space:normal;padding:8px 4px;line-height:1.4}
+ .indicator-options{grid-template-columns:1fr}
+ .indicator-dialog-head{padding:16px}
+ .indicator-dialog-body{padding:16px}
+ .indicator-dialog .dialog-actions{padding:12px 16px}
+}
+
+/* v2.5.102: accurate inactive states and readable saved-alert cards. */
+body[data-workspace-page=terminal] .alert-list-tools{display:grid;gap:12px;margin:12px 0}
+body[data-workspace-page=terminal] .alert-list-tools label{display:grid;gap:6px;color:var(--muted);font-size:14px;min-width:0}
+body[data-workspace-page=terminal] .alert-list-tools select{min-width:0;width:100%}
+body[data-workspace-page=terminal] #alertSummary{margin:0;font-size:14px;line-height:1.5;color:var(--text);padding:8px 12px;border-radius:8px;background:var(--panel2);overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .alert-state-help{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 16px}
+body[data-workspace-page=terminal] #alertRows{display:grid;gap:12px;min-width:0}
+body[data-workspace-page=terminal] .alert-card{padding:12px;margin:0;min-width:0;border-radius:8px;border-color:var(--line);background:var(--panel2)}
+body[data-workspace-page=terminal] .alert-card[data-state=active]{border-left:3px solid var(--blue)}
+body[data-workspace-page=terminal] .alert-card .item-head{align-items:flex-start;flex-wrap:wrap;gap:8px}
+body[data-workspace-page=terminal] .alert-condition{font-size:14px;line-height:1.5;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .alert-card .alert-state{border-radius:6px;font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .alert-card[data-state=active] .alert-state{color:var(--blue);background:var(--b2)}
+body[data-workspace-page=terminal] .alert-card .alert-level{font-size:22px;line-height:1.3;margin:8px 0;color:var(--text);overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .alert-note{font-size:14px;line-height:1.6;margin:0;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .alert-card .item-actions{gap:8px;margin-top:12px;flex-wrap:wrap}
+body[data-workspace-page=terminal] .alert-card .item-actions button{min-width:70px;min-height:44px;padding:8px 12px;flex:1;font-size:14px}
+body[data-workspace-page=terminal] .alert-card .alert-delete{color:var(--red)}
+body[data-workspace-page=terminal] .alert-empty{padding:20px 16px;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;font-size:14px;color:var(--muted)}
+body[data-workspace-page=terminal] .alert-empty strong{display:block;color:var(--text);font-size:16px}
+body[data-workspace-page=terminal] .alert-empty p{margin:8px 0 0;line-height:1.6}
+
+/* Keep long alert notification text within the existing toast. */
+body[data-workspace-page=terminal] .toast{min-width:0;overflow-wrap:anywhere}
+
+/* v2.5.104: source-precision candle cards; table remains default. */
+body[data-workspace-page=terminal] .candle-view-controls{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+body[data-workspace-page=terminal] .candle-view-controls button{flex:1;min-width:80px;min-height:44px;font-size:14px;padding:8px 16px}
+body[data-workspace-page=terminal] .candle-view-controls button[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:var(--b2);font-weight:600}
+body[data-workspace-page=terminal] #candleTableView[hidden],body[data-workspace-page=terminal] #candleCardsView[hidden]{display:none}
+body[data-workspace-page=terminal] .candle-card-list{display:grid;gap:12px;min-width:0}
+body[data-workspace-page=terminal] .candle-data-card{padding:12px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+body[data-workspace-page=terminal] .candle-data-card header{display:flex;gap:12px;align-items:flex-start}
+body[data-workspace-page=terminal] .candle-data-card h3{min-width:0;flex:1;margin:0;font:600 14px/1.5 var(--fm);overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .candle-data-card .badge{flex-shrink:0;font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .candle-data-card dl{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0 0}
+body[data-workspace-page=terminal] .candle-data-card dl>div{display:grid;grid-template-columns:minmax(0,84px) minmax(0,1fr);gap:8px;align-items:baseline;min-width:0}
+body[data-workspace-page=terminal] .candle-data-card dt{font-size:14px;line-height:1.5;color:var(--muted)}
+body[data-workspace-page=terminal] .candle-data-card dd{margin:0;font:500 14px/1.5 var(--fm);overflow-wrap:anywhere;color:var(--text)}
+body[data-workspace-page=terminal] .candle-data-empty{padding:20px 16px;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .candle-data-empty strong{color:var(--text);font-size:16px}
+body[data-workspace-page=terminal] .candle-data-empty p{margin:8px 0 0}
+body[data-workspace-page=terminal] .candle-view-help{line-height:1.6;margin-top:16px}
+/* Compact mobile instrument header: preserve all quote/feed/replay labels. */
+@media(max-width:650px){
+ body[data-workspace-page=terminal] .top{grid-template-columns:minmax(0,1fr) minmax(90px,112px);align-items:center}
+ body[data-workspace-page=terminal] .top .brand{grid-column:1;grid-row:1;min-width:0}
+ body[data-workspace-page=terminal] .top #panelBtn{grid-column:2;grid-row:1;justify-self:end}
+ body[data-workspace-page=terminal] .top .quote{grid-column:1;grid-row:2;align-self:center}
+ body[data-workspace-page=terminal] .top .feed-status{grid-column:2;grid-row:2;justify-self:stretch;align-self:center;min-width:0;max-width:100%;padding:6px 8px;gap:6px}
+}
+
+/* v2.5.105: discoverable timeframe overflow; no chart/runtime changes. */
+body[data-workspace-page=terminal] .timeframe-rail{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+body[data-workspace-page=terminal] .timeframe-rail .toolbar-frames{flex:1 1 auto;min-width:0;width:auto;padding:4px;scroll-padding-inline:4px;overscroll-behavior-x:contain}
+body[data-workspace-page=terminal] .timeframe-nav{display:none;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;padding:0;font-size:24px;line-height:1;border-radius:8px;color:var(--blue);background:var(--b2);border:1px solid var(--line)}
+body[data-workspace-page=terminal] .timeframe-rail[data-overflow=true] .timeframe-nav{display:flex}
+body[data-workspace-page=terminal] .timeframe-nav:disabled{color:var(--muted);background:var(--panel2);cursor:default}
+@media(max-width:650px){body[data-workspace-page=terminal] .timeframe-rail{width:100%;flex-shrink:1}}
+
+/* v2.5.106: named, collapsible mobile drawing palette; desktop rail preserved. */
+body[data-workspace-page=terminal] .drawing-palette{display:contents}
+body[data-workspace-page=terminal] .drawing-toggle,
+body[data-workspace-page=terminal] .drawing-label,
+body[data-workspace-page=terminal] .drawing-undo-svg{display:none}
+@media(max-width:650px){
+ body[data-workspace-page=terminal] .drawing-palette{display:block;min-width:0;border-bottom:1px solid var(--line);background:var(--panel)}
+ body[data-workspace-page=terminal] .drawing-palette[data-enhanced=true] .drawing-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);min-height:44px;height:auto;margin:8px 16px;padding:8px 12px;text-align:left;color:var(--text);font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+ body[data-workspace-page=terminal] .drawing-current{color:var(--muted);font-weight:400}
+ body[data-workspace-page=terminal] .drawing-disclosure{font-size:14px;line-height:1.5;flex:none;color:var(--blue)}
+ body[data-workspace-page=terminal] .drawing-palette .draw-btn .drawing-undo-icon{font-size:0}
+ body[data-workspace-page=terminal] .drawing-palette .drawing-undo-svg{display:block;margin:auto}
+ body[data-workspace-page=terminal] .drawing-palette .leftbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 16px 16px;overflow:visible;border:0}
+ body[data-workspace-page=terminal] .drawing-palette:not([data-enhanced=true]) .leftbar{padding-top:12px}
+ body[data-workspace-page=terminal] .drawing-palette[data-enhanced=true][data-expanded=false] .leftbar{display:none}
+ body[data-workspace-page=terminal] .drawing-palette .left-spacer{display:none}
+ body[data-workspace-page=terminal] .drawing-palette .draw-btn{width:100%;height:auto;min-height:48px;display:flex;align-items:center;gap:8px;padding:8px;text-align:left;white-space:normal;font-size:14px;line-height:1.4;min-width:0}
+ body[data-workspace-page=terminal] .drawing-palette .drawing-icon{min-width:28px;text-align:center;flex:none;font-size:14px}
+ body[data-workspace-page=terminal] .drawing-palette .drawing-label{display:block;overflow-wrap:anywhere}
+ body[data-workspace-page=terminal] .drawing-palette .draw-btn.active{box-shadow:inset 3px 0 0 var(--blue)}
+ body[data-workspace-page=terminal] .drawing-palette .draw-btn[data-tool=measure]{grid-column:1/-1}
+ body[data-workspace-page=terminal] .drawing-palette .draw-btn.danger{margin-top:4px;color:var(--red)}
+ body[data-workspace-page=terminal] .drawing-palette .draw-btn:focus-visible,
+ body[data-workspace-page=terminal] .drawing-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+}
+
+/* Active chart export: clear scope, accessible control, compact on narrow screens. */
+body[data-workspace-page=terminal] .candle-export{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);min-width:0}
+body[data-workspace-page=terminal] .candle-export strong{font-size:16px;color:var(--text)}
+body[data-workspace-page=terminal] .candle-export p{margin:8px 0;color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .candle-export button{width:100%;min-height:44px;margin:4px 0;padding:10px 12px;border-color:var(--blue);color:var(--blue);font-weight:600}
+body[data-workspace-page=terminal] .candle-export button:disabled{opacity:.6;cursor:not-allowed;border-color:var(--line);color:var(--muted)}
+body[data-workspace-page=terminal] .candle-export details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+body[data-workspace-page=terminal] .candle-export summary{color:var(--blue);font-weight:600;cursor:pointer;line-height:1.5}
+body[data-workspace-page=terminal] .candle-export #candleExportStatus:empty{display:none}
+body[data-workspace-page=terminal] .candle-export #candleExportStatus:not(:empty){padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:var(--panel);color:var(--text)}
+body[data-workspace-page=terminal] .candle-export #candleExportStatus[data-state=error]{border-left-color:var(--orange)}
+
+/* Replay displays one historical chart; the others cannot reveal their frozen series. */
+body[data-workspace-page=terminal] .replay-other{display:none}
+body[data-workspace-page=terminal].replay-active .chart:not(.active){pointer-events:none}
+body[data-workspace-page=terminal].replay-active .chart:not(.active) canvas,
+body[data-workspace-page=terminal].replay-active .chart:not(.active) .legend,
+body[data-workspace-page=terminal].replay-active .chart:not(.active) .chart-meta,
+body[data-workspace-page=terminal].replay-active .chart:not(.active) .empty{display:none}
+body[data-workspace-page=terminal].replay-active .chart:not(.active) .replay-other{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--muted)}
+body[data-workspace-page=terminal] .replay-other>div{max-width:360px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .replay-other strong,body[data-workspace-page=terminal] .replay-other span{display:block}
+body[data-workspace-page=terminal] .replay-other strong{color:var(--text);margin-bottom:8px}
+body[data-workspace-page=terminal] .replay-note{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px;line-height:1.5;max-width:78ch}
+body[data-workspace-page=terminal] .replay-count{color:var(--text);font-weight:600}
+body[data-workspace-page=terminal] #replayTimeHelp{font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .replay button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Timestamp-anchored drawing integrity */
+body[data-workspace-page=terminal] .drawing-help{line-height:1.5;margin:8px 0 16px}
+body[data-workspace-page=terminal] .drawing-object{padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .drawing-object-status{margin:8px 0 4px;font-size:14px;line-height:1.4;color:var(--muted)}
+body[data-workspace-page=terminal] .drawing-object[data-state=unavailable]{border-left:3px solid var(--orange)}
+body[data-workspace-page=terminal] .drawing-object[data-state=unavailable] .drawing-object-status{color:var(--text);font-weight:600}
+body[data-workspace-page=terminal] .drawing-timestamp{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .drawing-object .item-actions button{min-height:44px;padding:8px 14px;font-size:14px}
+
+/* Verified-feed alert monitoring state */
+body[data-workspace-page=terminal] .alert-monitor-help{margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--muted)}
+body[data-workspace-page=terminal] .alert-monitor-state{margin:12px 0 0;padding:8px 10px;font-size:14px;line-height:1.45;color:var(--text);background:var(--panel);border-left:3px solid var(--blue);border-radius:4px;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .alert-precision{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .alert-explainer{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+body[data-workspace-page=terminal] .alert-explainer summary{cursor:pointer;padding:11px 12px;min-height:44px;color:var(--blue);font-size:14px;font-weight:600}
+body[data-workspace-page=terminal] .alert-explainer p{margin:0;padding:0 12px 12px;color:var(--muted);font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .toast-stack{max-height:35vh;overflow-y:auto;max-width:calc(100vw - 28px)}
+body[data-workspace-page=terminal] .toast{max-width:100%}
+
+/* Compact, readable explanation of the local chart trend, independent of color. */
+body[data-workspace-page=terminal] .trend-help{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:var(--panel2);color:var(--text);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .trend-help[data-state=waiting]{border-left-color:var(--orange)}
+body[data-workspace-page=terminal] .study-methods{margin:8px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);font-size:14px;line-height:1.5}
+body[data-workspace-page=terminal] .study-methods summary{cursor:pointer;font-weight:650}
+body[data-workspace-page=terminal] .study-methods p{margin:8px 0 0;color:var(--text)}
+body[data-workspace-page=terminal] .study-methods summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+/* Quote precision disclosure is readable and does not rely on color alone. */
+body[data-workspace-page=terminal] .quote-display-note{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+body[data-workspace-page=terminal] .quote-display-note[data-state=warning]{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:6px;color:var(--text)}
+body[data-workspace-page=terminal] #pane-market .metric .v{overflow-wrap:anywhere}

@@ -1,0 +1,315 @@
+--- v2.5.126/dashboard.html
++++ v2.5.127/dashboard.html
+@@ -382,6 +382,7 @@
+ <script src="/static/radar_cards.js" defer></script>
+ <link rel="stylesheet" href="/static/connection_help.css">
+ <script src="/static/connection_help.js" defer></script>
++<link rel="stylesheet" href="/static/stored_outcomes.css">
+ </head>
+ <body data-workspace-page="dashboard"><a class="ws-skip" href="#main">Skip to research workspace</a><nav class="ws-nav" aria-label="Research workspace"><a class="ws-brand" href="/">AU <strong>Research workspace</strong></a><div class="ws-links"><a href="/" aria-current="page">Overview</a><a href="/terminal" aria-label="Chart studio"><span class="ws-link-full">Chart studio</span><span class="ws-link-compact" hidden aria-hidden="true">Chart</span></a><a href="/backtest">Analytics</a><a href="/radar" aria-label="Radar lab"><span class="ws-link-full">Radar lab</span><span class="ws-link-compact" hidden aria-hidden="true">Radar</span></a></div><label class="ws-theme"><span class="ws-theme-label">Appearance</span> <select id="workspaceTheme" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span class="ws-safety">Research only · Execution disabled</span></nav>
+ <div id="app">
+@@ -650,15 +651,13 @@
+ 
+     <!-- TAB BACKTEST: Mini Backtest for Best Setups -->
+     <div class="rpanel-content" id="tab-backtest" role="tabpanel" aria-labelledby="overview-tab-backtest" tabindex="0" hidden style="flex-direction:column;overflow:hidden">
+-      <div style="padding:6px 10px;font-size:9px;color:var(--gold)">Database outcomes are sampled bid/ask boundary observations—not broker fills. Gaps between scans and execution costs remain unmeasured; legacy outcomes are not revalidated.</div>
+-      <div id="bt-db-stats" style="display:flex;gap:4px;flex-wrap:wrap;padding:4px 12px;border-bottom:1px solid var(--bdr)"></div>
+-      <div id="bt-header" style="padding:8px 12px;border-bottom:1px solid var(--bdr);flex-shrink:0">
+-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+-          <span style="font-size:7px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;font-weight:700">Setup Backtest</span>
+-          <button id="bt-run-btn" onclick="btLoadResults()" style="margin-left:auto;padding:3px 12px;border:1px solid var(--green);border-radius:3px;background:var(--g3);color:var(--green);font-size:9px;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--font-ui)">↺ Refresh</button>
+-        </div>
+-        <div style="font-size:8px;color:var(--muted2);line-height:1.5">Displays stored <span style="color:var(--cyan)">Best Setup</span> research outcomes. Observed statistics are not calibrated probabilities or executable approvals.</div>
+-      </div>
++      <header id="bt-header">
++        <div class="bt-heading-row"><h3 id="stored-outcomes-heading">Stored research outcomes</h3><button type="button" id="bt-run-btn" onclick="btLoadResults()" aria-controls="bt-results">Refresh</button></div>
++        <p>Reads saved Best Setup observations. Refresh does not start a live MT5 backtest.</p>
++      </header>
++      <aside class="bt-scope-note">Sampled bid/ask boundaries, not broker fills. Gaps and execution costs remain unmeasured; legacy outcomes are not revalidated.</aside>
++      <p id="bt-view-status" role="status" aria-live="polite" aria-atomic="true">Checking stored outcomes…</p>
++      <div id="bt-db-stats" hidden></div>
+       <!-- Progress -->
+       <div id="bt-prog-wrap" style="display:none;padding:8px 12px;border-bottom:1px solid var(--bdr);flex-shrink:0">
+         <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+@@ -668,40 +667,40 @@
+         <div id="bt-prog-msg" style="font-size:8px;color:var(--muted2)">Starting...</div>
+       </div>
+       <!-- Results area -->
+-      <div id="bt-results" style="flex:1;overflow-y:auto;padding:8px 10px">
+-        <div id="bt-idle" style="padding:20px 8px;text-align:center;color:var(--muted)">
+-          <div style="font-size:11px;color:var(--muted2);margin-bottom:8px;font-weight:600">No saved results yet</div>
+-          <div style="font-size:9px;line-height:1.6">Use <strong>Refresh</strong> to check for stored Best Setup research outcomes. This panel does not start a live MT5 backtest.</div>
++      <div id="bt-results" aria-labelledby="stored-outcomes-heading" aria-busy="false">
++        <div id="bt-idle">
++          <h4 id="bt-state-title">Checking stored outcomes</h4>
++          <p id="bt-state-detail">Statistics appear only after a successful read of completed observations.</p>
+         </div>
+-        <div id="bt-data" style="display:none">
++        <div id="bt-data" hidden style="display:none">
+           <!-- Summary cards -->
+-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
++          <div class="bt-summary-grid">
+             <div class="bt-card" id="btc-wr">
+-              <div class="bt-card-label">Win Rate</div>
++              <div class="bt-card-label">Observed win rate</div>
+               <div class="bt-card-val" id="btv-wr">—</div>
+               <div class="bt-card-sub" id="bts-wr">—</div>
+             </div>
+             <div class="bt-card" id="btc-r">
+-              <div class="bt-card-label">Net R Earned</div>
++              <div class="bt-card-label">Total observed R</div>
+               <div class="bt-card-val" id="btv-r">—</div>
+               <div class="bt-card-sub" id="bts-r">—</div>
+             </div>
+             <div class="bt-card">
+               <div class="bt-card-label">Profit Factor</div>
+               <div class="bt-card-val" id="btv-pf">—</div>
+-              <div class="bt-card-sub">wins ÷ losses</div>
++              <div class="bt-card-sub" id="bts-pf">Positive R ÷ absolute negative R</div>
+             </div>
+             <div class="bt-card">
+               <div class="bt-card-label">Expectancy</div>
+               <div class="bt-card-val" id="btv-exp">—</div>
+-              <div class="bt-card-sub">avg R per trade</div>
++              <div class="bt-card-sub">Average R per completed observation</div>
+             </div>
+           </div>
+           <!-- Extra stats row -->
+-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px">
+-            <div class="bt-stat"><div class="bt-stat-l">Trades</div><div class="bt-stat-v" id="btv-tot">—</div></div>
+-            <div class="bt-stat"><div class="bt-stat-l">Avg Win</div><div class="bt-stat-v" style="color:var(--green)" id="btv-aw">—</div></div>
+-            <div class="bt-stat"><div class="bt-stat-l">Max DD</div><div class="bt-stat-v" style="color:var(--red)" id="btv-dd">—</div></div>
++          <div class="bt-extra-grid">
++            <div class="bt-stat"><div class="bt-stat-l">Completed</div><div class="bt-stat-v" id="btv-tot">—</div></div>
++            <div class="bt-stat"><div class="bt-stat-l">Average win · R</div><div class="bt-stat-v" style="color:var(--green)" id="btv-aw">—</div></div>
++            <div class="bt-stat"><div class="bt-stat-l">Max drawdown · R</div><div class="bt-stat-v" style="color:var(--red)" id="btv-dd">—</div></div>
+           </div>
+           <!-- Equity curve mini chart -->
+           <div style="background:var(--bg2);border-radius:5px;padding:10px;border:1px solid var(--bdr);margin-bottom:10px">
+@@ -709,23 +708,23 @@
+             <div style="position:relative;height:90px"><canvas id="bt-eq-canvas"></canvas></div>
+           </div>
+           <!-- Monte Carlo mini -->
+-          <div style="background:var(--bg2);border-radius:5px;padding:10px;border:1px solid var(--bdr);margin-bottom:10px">
++          <div id="bt-mc-block" hidden style="background:var(--bg2);border-radius:5px;padding:10px;border:1px solid var(--bdr);margin-bottom:10px">
+             <div style="font-size:7px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Monte Carlo — 200 simulations</div>
+             <div style="position:relative;height:80px"><canvas id="bt-mc-canvas"></canvas></div>
+             <div id="bt-mc-note" style="font-size:8px;color:var(--muted2);margin-top:6px;line-height:1.5"></div>
+           </div>
+           <!-- Strategy breakdown -->
+-          <div style="font-size:7px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Strategy Breakdown</div>
++          <h4 class="bt-section-heading">By strategy</h4>
+           <div id="bt-strat-list"></div>
+-          <div style="font-size:7px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin:8px 0 5px">By Grade</div>
++          <h4 class="bt-section-heading">By grade</h4>
+           <div id="bt-grade-section" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px"></div>
+-          <div style="font-size:7px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:5px">By Timeframe</div>
++          <h4 class="bt-section-heading">By timeframe</h4>
+           <div id="bt-tf-section" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px"></div>
+-          <div style="font-size:7px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:5px">Recent Trades</div>
++          <h4 class="bt-section-heading">Recent completed observations</h4>
+           <div style="background:var(--bg2);border-radius:5px;padding:8px 10px;border:1px solid var(--bdr);margin-bottom:8px"><div id="bt-trades-list"></div></div>
+           <div id="bt-export-msg" style="display:none;font-size:8px;padding:3px 7px;border-radius:3px;background:var(--g3);margin-bottom:4px"></div>
+           <!-- Regime -->
+-          <div style="font-size:7px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin:8px 0 6px">Current Market Regime</div>
++          <h4 class="bt-section-heading">Stored regime context</h4>
+           <div id="bt-regime-list"></div>
+           <div style="margin-top:10px;padding:8px;background:var(--gd3);border:1px solid rgba(240,180,41,.2);border-radius:4px;font-size:8px;color:var(--muted2);line-height:1.5">
+             <span style="color:var(--gold)">⚠ Reminder:</span> Backtest results show historical performance only. Past patterns do not guarantee future results.
+@@ -799,6 +798,7 @@
+ </dialog>
+ <div id="eb"></div>
+ 
++<script src="/static/stored_outcomes.js"></script>
+ <script src="/static/live_safety.js"></script>
+ <script src="/static/dashboard_view.js"></script>
+ <script>
+@@ -1797,53 +1797,36 @@
+   document.getElementById('bt-prog-msg').textContent = msg;
+ }
+ 
+-function btError(msg){
+-  const btn = document.getElementById('bt-run-btn');
+-  btn.disabled = false;
+-  btn.textContent = 'Refresh';
+-  btn.style.borderColor = 'var(--red)';
+-  btn.style.color = 'var(--red)';
+-  document.getElementById('bt-prog-wrap').style.display = 'none';
+-  document.getElementById('bt-idle').style.display = 'block';
+-  document.getElementById('bt-idle').innerHTML =
+-    '<div style="font-size:20px;margin-bottom:8px">⚠️</div>' +
+-    '<div style="font-size:10px;color:var(--red);margin-bottom:6px;font-weight:600">Saved results unavailable</div>' +
+-    '<div style="font-size:8px;color:var(--muted2);line-height:1.5">' + esc(msg) + '</div>' +
+-    '<button onclick="btLoadResults()" style="margin-top:10px;padding:4px 14px;border:1px solid var(--green);border-radius:3px;background:var(--g3);color:var(--green);font-size:9px;cursor:pointer">Retry</button>';
+-}
+-
+-async function btLoadResults(){
+-  try {
+-    const r = await fetch('/api/db/backtest');
+-    const d = await r.json();
+-    if(d.error && d.ready === false){
+-      btError('No saved results are available. Refresh checks stored research outcomes; it does not start a live run.');
+-      return;
+-    }
+-
+-    // Reset button
+-    const btn = document.getElementById('bt-run-btn');
+-    btn.disabled = false;
+-    btn.textContent = 'Refresh';
+-    btn.style.borderColor = 'var(--green)';
+-    btn.style.color = 'var(--green)';
+-    document.getElementById('bt-prog-wrap').style.display = 'none';
+-    document.getElementById('bt-idle').style.display = 'none';
+-    document.getElementById('bt-data').style.display = 'block';
+-
+-    btRenderStats(d);
+-    ensureChartJS(() => {
+-      btRenderEquity(d);
+-      if(d.monte_carlo) btRenderMC(d.monte_carlo);
+-    });
+-    btRenderStrategies(d.by_strategy || {});
+-    btRenderRegime(d.regime_recommendations || d.regime || {});
+-    if(d.generated)
+-      document.getElementById('bt-generated').textContent = 'Generated: ' + d.generated;
+-
+-  } catch(e){
+-    btError('Could not load results: ' + e.message);
+-  }
++function btSetResultsView(kind, message){
++  const panel=document.getElementById('tab-backtest'),busy=kind==='loading',ready=kind==='ready';
++  panel.dataset.resultsState=kind;
++  const btn=document.getElementById('bt-run-btn');btn.disabled=busy;btn.textContent=busy?'Checking…':'Refresh';
++  const data=document.getElementById('bt-data');data.hidden=!ready;data.style.display=ready?'block':'none';
++  const idle=document.getElementById('bt-idle');idle.hidden=ready;idle.style.display=ready?'none':'block';
++  document.getElementById('bt-results').setAttribute('aria-busy',String(busy));
++  document.getElementById('bt-prog-wrap').style.display='none';
++  const titles={loading:'Checking stored outcomes',empty:'No completed outcomes to display',unavailable:'Stored outcomes unavailable'};
++  document.getElementById('bt-state-title').textContent=titles[kind]||'';
++  document.getElementById('bt-state-detail').textContent=message||'';
++  document.getElementById('bt-view-status').textContent=ready?'Saved snapshot loaded · Observations, not trade approval.':titles[kind]||'';
++}
++function btError(msg){btSetResultsView('unavailable',msg);}
++function btPresentResults(d, isCurrent){
++  btRenderStats(d);
++  document.getElementById('bt-mc-block').hidden=!d.monte_carlo;
++  ensureChartJS(()=>{if(!isCurrent())return;btRenderEquity(d);if(d.monte_carlo)btRenderMC(d.monte_carlo);});
++  btRenderStrategies(d.by_strategy||{});
++  btRenderGrades(d.by_grade||{});
++  btRenderTF(d.by_timeframe||{});
++  btRenderRecentTrades(d.recent_trades||[]);
++  btRenderRegime(d.regime_recommendations||d.regime||{});
++  document.getElementById('bt-generated').textContent=d.generated?'Snapshot generated: '+d.generated:'Snapshot generation time not supplied.';
++}
++let btSavedResultsLoader=null;
++function btLoadResults(){
++  if(!window.XauStoredOutcomes){btError('The saved-results helper is unavailable. Reload the dashboard to try again.');return Promise.resolve();}
++  if(!btSavedResultsLoader)btSavedResultsLoader=window.XauStoredOutcomes.createLoader({request:fetch,view:btSetResultsView,render:btPresentResults});
++  return btSavedResultsLoader.load();
+ }
+ 
+ function _dbPill(txt,col){
+@@ -1896,18 +1879,19 @@
+ 
+ function btRenderRecentTrades(trades){
+   const el=document.getElementById('bt-trades-list');
+-  if(!el||!trades.length) return;
++  if(!el)return;
++  if(!trades.length){el.textContent='No completed observations in this snapshot.';return;}
+   el.innerHTML=trades.slice(0,15).map(t=>{
+     const oc=t.outcome==='win'?'var(--green)':t.outcome==='loss'?'var(--red)':'var(--muted)';
+     const gc=t.grade==='A'?'var(--green)':t.grade==='B'?'var(--gold)':'var(--muted2)';
+     const dc=t.direction==='BUY'?'buy':'sell';
+     return '<div class="bt-strat-row">'+
+-      '<div style="min-width:18px;font-size:7px;color:'+gc+';font-weight:700">'+t.grade+'</div>'+
+-      '<div class="sbdg '+dc+'" style="font-size:7px;padding:1px 4px">'+t.direction+'</div>'+
+-      '<div style="flex:1;font-size:9px;color:var(--white)">'+esc(t.name.length>18?t.name.slice(0,18)+'…':t.name)+'</div>'+
+-      '<div style="font-size:7px;color:var(--cyan);font-family:var(--font-mono)">'+t.timeframe+'</div>'+
++      '<div style="min-width:18px;font-size:7px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</div>'+
++      '<div class="sbdg '+dc+'" style="font-size:7px;padding:1px 4px">'+esc(t.direction)+'</div>'+
++      '<div style="flex:1;font-size:9px;color:var(--white)">'+esc(t.name)+'</div>'+
++      '<div style="font-size:7px;color:var(--cyan);font-family:var(--font-mono)">TF '+esc(t.timeframe)+'</div>'+
+       '<div style="font-size:8px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
+-        (t.outcome==='pending'?'⏳':(t.pnl_r>=0?'+':'')+t.pnl_r+'R')+'</div></div>';
++        (t.outcome==='pending'?'Pending':(t.outcome==='win'?'Win':t.outcome==='loss'?'Loss':esc(t.outcome))+' · '+(t.pnl_r>=0?'+':'')+esc(t.pnl_r)+'R')+'</div></div>';
+   }).join('');
+ }
+ 
+@@ -1925,11 +1909,12 @@
+   const rEl = document.getElementById('btv-r');
+   rEl.textContent = btFR(d.total_r || 0);
+   rEl.style.color = (d.total_r || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+-  document.getElementById('bts-r').textContent = (d.total_trades||0) + ' trades simulated';
++  document.getElementById('bts-r').textContent = (d.total_trades||0) + ' completed observations';
+ 
+   const pfEl = document.getElementById('btv-pf');
+-  pfEl.textContent = (d.profit_factor || 0).toFixed(2);
+-  pfEl.style.color = btCol(d.profit_factor || 0, 1.5, 1.0);
++  pfEl.textContent = d.profit_factor===null?'Not defined':d.profit_factor.toFixed(2);
++  pfEl.style.color = d.profit_factor===null?'var(--muted)':btCol(d.profit_factor,1.5,1.0);
++  document.getElementById('bts-pf').textContent=d.profit_factor===null?'No loss magnitude recorded; ratio is undefined.':'Positive R ÷ absolute negative R';
+ 
+   const expEl = document.getElementById('btv-exp');
+   expEl.textContent = btFR(d.expectancy || 0);
+@@ -2049,7 +2034,7 @@
+       const vc = wr >= 55 ? 'var(--green)' : wr >= 45 ? 'var(--gold)' : 'var(--red)';
+       const rc = (s.total_r || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+       return `<div class="bt-strat-row">
+-        <div class="bt-strat-name" title="${esc(name)}">${esc(name.length>24?name.slice(0,24)+'…':name)}</div>
++        <div class="bt-strat-name">${esc(name)}</div>
+         <div class="bt-strat-bar-wrap"><div class="bt-strat-bar" style="width:${wr}%;background:${wc}"></div></div>
+         <div class="bt-strat-wr" style="color:${wc}">${wr}%</div>
+         <div style="font-size:7px;color:${rc};min-width:32px;text-align:right;font-family:var(--font-mono)">${(s.total_r||0)>=0?'+':''}${(s.total_r||0)}R</div>
+@@ -2075,8 +2060,8 @@
+     const best = (r.best || []).map(s => `<span class="bt-pill" style="color:var(--green);border-color:var(--green);background:var(--g3)">${esc(s)}</span>`).join('');
+     const avoid = (r.avoid || []).map(s => `<span class="bt-pill" style="color:var(--red);border-color:var(--red);background:var(--r3)">${esc(s)}</span>`).join('');
+     return `<div class="bt-regime-card">
+-      <div class="bt-regime-tf">${tf}</div>
+-      <div class="bt-regime-name" style="color:${col}">${rname}</div>
++      <div class="bt-regime-tf">${esc(tf)}</div>
++      <div class="bt-regime-name" style="color:${col}">${esc(rname)}</div>
+       <div class="bt-regime-desc">${esc(rdesc)}</div>
+       <div class="bt-regime-pills">${best}${avoid}</div>
+     </div>`;
+@@ -2084,41 +2069,7 @@
+ }
+ 
+ // Auto-load results if already available (from a previous run)
+-async function btCheckExisting(){
+-  try {
+-    const r = await fetch('/api/db/backtest');
+-    const d = await r.json();
+-    if(!d.error && d.total_trades){
+-      document.getElementById('bt-idle').style.display = 'none';
+-      document.getElementById('bt-data').style.display = 'block';
+-      btRenderStats(d);
+-      ensureChartJS(() => {
+-        btRenderEquity(d);
+-        if(d.monte_carlo) btRenderMC(d.monte_carlo);
+-      });
+-      btRenderStrategies(d.by_strategy || {});
+-      btRenderRegime(d.regime_recommendations || d.regime || {});
+-      if(d.generated)
+-        document.getElementById('bt-generated').textContent = 'Generated: ' + d.generated;
+-      const btn = document.getElementById('bt-run-btn');
+-      btn.textContent = 'Refresh';
+-    }
+-  } catch(e){}
+-  // Also check if already running
+-  try {
+-    const r2 = await fetch('/api/backtest/status');
+-    const d2 = await r2.json();
+-    if(d2.running){
+-      document.getElementById('bt-prog-wrap').style.display = 'block';
+-      document.getElementById('bt-idle').style.display = 'none';
+-      btSetProg(d2.progress || 0, d2.message || 'Running...');
+-      const btn = document.getElementById('bt-run-btn');
+-      btn.disabled = true;
+-      btn.textContent = '⏳ Running...';
+-      btStartPoll();
+-    }
+-  } catch(e){}
+-}
++function btCheckExisting(){return btLoadResults();}
+ btCheckExisting();
+ setInterval(()=>{ if(typeof G!=='undefined'&&G.activeTab==='backtest') btLoadResults(); },30000);
+ 

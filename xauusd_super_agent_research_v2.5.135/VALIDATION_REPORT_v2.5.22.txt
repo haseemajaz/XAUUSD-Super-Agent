@@ -1,0 +1,41 @@
+VALIDATION REPORT — v2.5.22 transactional live admission / decision lineage
+Baseline v2.5.21: 537 tests. Added: 39. Total: 576.
+PASS source suite: 576/576 in 10.455 seconds.
+PASS packaged-copy suite: 576/576 (separate release-run log retained).
+PASS Python AST parsing and compilation: 114 files.
+PASS Node syntax checks: 1 standalone JavaScript file + 5 inline bundles.
+PASS production execution-marker scan: no order_send/TRADE_ACTION_DEAL/
+place_order/submit_order markers; no automatic order-execution feature added.
+PASS ZIP CRC, exact member set and all 239 payload SHA-256 digests verified.
+Manifest excludes itself; ZIP hash is in the adjacent .zip.sha256 file.
+Runtime logs/databases/account state, caches and old manifests excluded.
+
+Baseline reproductions:
+- Bound-profile approval without quote, created_utc set to 2020, still admitted.
+- Duplicate admission rewrote admitted=True to admitted=False and queued a new decision.
+- Blocked re-recording overwrote the approval for an already-open trade.
+
+New regression coverage:
+- Explicit broker observation required for approved bound-profile records.
+- Quote age rechecked after real SQLite write-lock waits in record and admission;
+  aging is simulated with controlled clocks, not literal 30-second broker stalls.
+- Quote/signal expiry during slow portfolio evaluation; session rollover requires
+  re-decision; denial and audit intent atomic; audit-queue failure rolls back.
+- Missing/malformed/crossed/nonfinite/boolean/naive/wrong-symbol quote metadata,
+  changed expiry policy and extra-TTL fields fail closed.
+- Fresh quotes cannot authorize future/expired/naive signal timestamps or unknown TFs.
+- Pending explicit re-decision works; repeated open/closed admission is read-only.
+- Changed/blocked re-recording cannot rewrite a traded signal's decision lineage.
+- Eight concurrent attempts yield one trade and one admission audit decision.
+- Original audit admission plus close remains intact after repeats/re-recording.
+- NumPy booleans in ledger numeric fields and submicrosecond quote stamps rejected.
+- Desktop scanner passes live_tick; unbound quote-free library mode retains offline
+  compatibility only, not validated live approval.
+
+Ledger/tracker remain schema 3. Absolute audit-path binding/recovery unchanged.
+No reconstruction of approval history already overwritten by an older build.
+No new strategies, live R:R heuristics or automatic order execution.
+Not validated: Windows/Tk/MT5, broker fills, NTFS/antivirus contention, physical
+power loss, long-duration soak or production throughput. No atomic broker/account
+transaction or cryptographic authentication of quote source. Existing nominal
+calendar, receipt retention/scaling and partial-tail forensic gates remain.

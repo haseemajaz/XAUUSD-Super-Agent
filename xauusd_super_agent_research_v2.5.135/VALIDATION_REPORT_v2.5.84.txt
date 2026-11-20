@@ -1,0 +1,21 @@
+v2.5.84 corrective validation
+Baseline SHA256: efc0993242cbdb834e35f30de7f77e2836139f4847ac416075146c80f186f812
+Verified baseline:504 payloads;CRC;exact505-member set.
+Tests:3081 passed on source,clean stage,exact final ZIP extraction.
+Retained executed tests:3046;new methods:35,all execute/pass on corrected code.
+Baseline new file:35 methods;13 failing,13 passing controls,9 new-private-helper skips;13 failure entries,0 errors.
+Retained tests:three build-version expectations only;all other retained bytes/assertions/fixtures/tolerances/skips unchanged.
+Static:196 Python files parsed;7 JavaScript checks;no direct order_send calls.
+Prior frozen comparisons:3717 identical across baseline/work/stage,including expected validation refusals.
+Original core2041:2040 successful outputs+1 expected simulation-range refusal per root.
+New sizing:288 exact Decimal-oracle matches after correction;152 before.
+Sizing changes:128 recovered admissions+8 still-blocked reason corrections;152 identical,including all128 ordinary cases.
+All32 true-range cases remain blocked;all pre-established temporary anchor bytes unchanged.
+New helper oracle:332 comparisons against4000-digit Decimal.
+Release:508 hashed payloads+self-excluded manifest=509 members.
+Post-test source/stage/extraction/baseline/archive verification in evidence final_archive_integrity.json.
+Environment:Linux Python3.13.14,pandas3.0.6,NumPy2.5.3,SciPy1.18.1,Flask3.1.3,Flask-CORS6.0.5,Werkzeug3.1.9 via audit PYTHONPATH.
+Only risk_manager.py changes production logic,plus build identity. Ordinary finite arithmetic and decimal lot-grid policy unchanged.
+No enhancement,new dependency,strategy/risk-setting/schema/history change or live order.
+Deployment gates OPEN:real broker replay and native Windows/MT5 shadow acceptance;enhancements paused.
+Bounded synthetic evidence,not universal bug-free/security/profitability/deployment certification.

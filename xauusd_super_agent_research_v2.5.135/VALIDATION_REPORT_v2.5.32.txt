@@ -1,0 +1,27 @@
+VALIDATION REPORT — v2.5.32
+
+Restored v2.5.31 baseline: exact delivered ZIP SHA-256
+05d61c35587ed8915e8aeab6d2588e625fec33356e424da448592dacf60bdcbb
+CRC, member set and 281 payload hashes verified. Baseline: 945/945 tests, 14.772s.
+
+Source: Ran 986 tests in 13.268s, OK.
+Clean staged tree: Ran 986 tests in 13.212s, OK.
+New regressions: 41 methods in tests/test_v2532_evidence_readers.py.
+Python AST and compileall: 129 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+DB schemas unchanged: web 4, paper 3, tracker 3.
+No new strategy, dependency or automatic-order execution capability.
+Live MT5 backtesting remains disabled for shared SDK ownership safety.
+
+Package build verifies exact archive member set, ZIP CRC and every payload SHA-256.
+Release payload: 285 files plus RELEASE_MANIFEST_v2.5.32.sha256.
+Archive SHA-256 is in the external ZIP .sha256 sidecar.
+ZIP-reconstructed packaged tree: Ran 986 tests in 13.569s, OK.
+Final repackage changes only this validation record; final ZIP is rechecked below.
+
+Testing platform: Linux Python 3.13 with preinstalled dependency/Flask QA support.
+Native Windows/Python 3.12/Tk/MT5 broker interaction was not available.
+Synthetic data and injected failures are not profitability, broker-fill or operational certification.
+Audit-order R drawdown is not realized cash-equity/close-time drawdown.
+Calibration chronology/authentication remains caller-owned; consistency is not leakage prevention.
+Upgrade requires all launchers stopped, full coordinated backup and preservation of bindings/history.

@@ -1,0 +1,24 @@
+XAUUSD Super Agent Research v2.5.68 — validation
+
+Baseline supplied v2.5.67 SHA-256: a235c60fa1b507a5b8a7b60d1a8de4543dedef08d2e565d0da3ef567c9f3076d
+Baseline hash/ZIP CRC/436 manifest payload hashes: verified in preceding audit.
+2,284 prior tests retained; 85 new regression/control methods.
+All original 25 audit assertions pass.
+Retained class test method ASTs: 2,270 unchanged after build-identity normalization.
+One invalid OHLC forced-gap fixture repaired; no prior assertions removed or weakened.
+Clean-stage complete suite: 2,369 passed, no skips reported.
+Re-extracted final-archive complete suite: 2,369 passed, no skips reported.
+Python AST parse: 180 passed.
+JavaScript syntax: 2 standalone + 5 inline passed.
+Direct non-test order_send AST call sites: 0 found; scoped scan, not a dynamic-path proof.
+Frozen synthetic replay: 6 fixtures x 6 module cases; all corrected cases finite/successful.
+Final ZIP CRC/exact membership/all 444 manifest payload hashes: verified.
+Release manifest excludes itself. ZIP SHA-256 is in the companion checksum file.
+
+Linux Python 3.13.14; pandas 3.0.6; NumPy 2.5.3; SciPy 1.18.1;
+Flask 3.1.3; Flask-CORS 6.0.5; Werkzeug 3.1.9.
+No runtime logs, databases, caches or installed audit dependencies in release.
+No new execution capability, schema migration or automatic history rewrite.
+No native Windows/MT5, actual broker replay, demo-fill, profitability or bug-free certification.
+Real broker-data replay and intended-broker Windows/MT5 shadow validation remain required.
+Read CHANGELOG_v2.5.68.md and DEEP_AUDIT_REPORT_v2.5.68.md before use.

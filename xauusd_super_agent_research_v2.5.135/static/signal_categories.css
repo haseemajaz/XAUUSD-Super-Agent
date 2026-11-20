@@ -1,0 +1,17 @@
+/* Read-only category counts. Native disclosure and existing verified-feed state. */
+#pattern-activity{min-width:0;flex-shrink:0;background:var(--panel);border-top:1px solid var(--line)}
+#pattern-activity summary{display:list-item;list-style-position:inside;min-height:52px;padding:14px 16px;cursor:pointer;color:var(--text);font:600 14px/1.5 var(--font-ui);overflow-wrap:anywhere}
+#pattern-activity summary>span:first-child{margin-left:4px}
+#pattern-activity #ptot,#pattern-unavailable-total{margin-left:12px;font:400 14px/1.5 var(--font-ui);color:var(--muted)}
+#pattern-activity summary:focus-visible{outline:3px solid var(--blue)!important;outline-offset:-3px}
+.pattern-activity-body{padding:0 16px 16px;min-width:0}
+#pattern-scope,#pattern-waiting{margin:0 0 16px;font:14px/1.6 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#pattern-activity #ptot,#pattern-scope,#pattern-activity #pbar{display:none}
+#app:has(#feed-banner[data-state="verified"]) #pattern-activity #ptot{display:inline}
+#app:has(#feed-banner[data-state="verified"]) #pattern-scope{display:block}
+#app:has(#feed-banner[data-state="verified"]) #pattern-activity #pbar{display:grid}
+#app:has(#feed-banner[data-state="verified"]) #pattern-unavailable-total,#app:has(#feed-banner[data-state="verified"]) #pattern-waiting{display:none}
+#pattern-activity #pbar{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:8px;min-width:0;min-height:0;padding:0!important;gap:8px!important;align-items:stretch;border-top:0;background:transparent;overflow:visible;flex-wrap:wrap}
+#app #pattern-activity .pp{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;min-height:76px;margin:0;padding:12px!important;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px!important;white-space:normal;text-transform:none}
+#pattern-activity .pattern-label{color:var(--muted);overflow-wrap:anywhere}
+#app #pattern-activity .pattern-value{font:650 16px/1.5 var(--font-mono)!important;color:var(--text);max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}

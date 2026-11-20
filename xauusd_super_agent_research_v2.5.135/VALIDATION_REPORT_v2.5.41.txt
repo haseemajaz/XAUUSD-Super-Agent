@@ -1,0 +1,40 @@
+XAUUSD Research v2.5.41 — actual validation record
+
+Source suite:
+Ran 1245 tests in 15.537s
+
+OK
+
+Clean staging suite:
+Ran 1245 tests in 15.228s
+
+OK
+
+Python AST/compile: 141 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+20 added regression methods exercise real temporary SQLite rollback, catalog
+visibility, writer exclusion, backups, schema guards and injected cleanup
+failures. Baseline v2.5.40 comparison produced 18 assertion failures across
+subcases; this is not an independent defect count.
+
+Packaging checks ZIP CRC, exact member set and all 324 payload hashes.
+The manifest is an additional member. Delivery requires a successful full
+suite on a fresh extraction of the final ZIP; the handoff reports that
+result with the external archive SHA-256 sidecar.
+
+Linux/Python 3.13 QA with Flask/flask-cors for existing server tests.
+No real account data, broker connection or real trade was used.
+Transactional rollback covers DDL/data/version, not byte-identical files or
+journal/connection PRAGMA settings. Backup copy publication is not atomic
+or certified durable under forced kill/power loss; partial recovery artifacts
+can remain if normal exception cleanup cannot run. quick_check is not full
+broker lineage, FK semantics or coordinated cross-file restore certification.
+Native Windows/Tk/MT5, production soak, real fills and forced-kill/WAL/
+backup/ownership recovery still require deployment-specific validation.
+
+No strategy, dependency or automatic execution added.
+Schemas unchanged: web/paper/tracker 4/3/3, OHLC manifest 1.
+Stop all launchers and preserve/back up the complete coordinated histories,
+audit/outbox/tracker/risk/ownership set before replacing code. Do not force
+known web or mixed schemas through paper initialization by deleting tables.
+Shared live-MT5 SDK backtesting remains disabled.

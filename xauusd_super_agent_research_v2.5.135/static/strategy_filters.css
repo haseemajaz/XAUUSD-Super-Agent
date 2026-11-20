@@ -1,0 +1,20 @@
+/* Strategy navigation only; filter callbacks and research data are unchanged. */
+#strategy-filters{width:100%;min-width:0;flex-shrink:0;background:var(--panel);border-bottom:1px solid var(--line);margin:0 0 16px}
+.strategy-filter-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 28px 0;min-width:0}
+.strategy-filter-head>div:first-child{min-width:0}
+#app #strategy-filter-heading{margin:0;font:700 16px/1.5 var(--font-ui)!important;color:var(--text);text-transform:none;letter-spacing:normal}
+#strategy-scroll-hint{margin:4px 0 0;color:var(--muted);font:14px/1.5 var(--font-ui);overflow-wrap:anywhere}
+#strategy-scroll-actions[hidden]{display:none!important}
+#strategy-scroll-actions{display:flex;gap:8px;flex-shrink:0}
+#strategy-scroll-actions button{min-width:44px;min-height:44px;padding:8px;background:var(--panel2);color:var(--blue);border:1px solid var(--blue);border-radius:8px;font:600 20px/1 var(--font-ui);cursor:pointer}
+#strategy-scroll-actions button[aria-disabled=true]{color:var(--muted);border-color:var(--muted);background:var(--panel);cursor:default}
+#strategy-scroll-actions button:focus-visible{outline:3px solid var(--blue)!important;outline-offset:3px}
+#strategy-filters #sbar{width:100%;max-width:100%;min-width:0;padding:12px 28px 16px;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--muted) var(--panel2);scroll-padding-inline:28px;background:var(--panel);min-height:76px;scroll-behavior:auto}
+#strategy-filters #sbar::-webkit-scrollbar{display:block;height:8px}
+#strategy-filters #sbar::-webkit-scrollbar-track{background:var(--panel2)}
+#strategy-filters #sbar::-webkit-scrollbar-thumb{background:var(--muted);border-radius:4px}
+#strategy-filters #sbar .stab{flex-shrink:0;min-height:44px;min-width:44px;border-color:var(--muted);background:var(--panel2);color:var(--muted);transition:none}
+#strategy-filters #sbar .stab:focus-visible{outline:3px solid var(--blue)!important;outline-offset:3px}
+#strategy-filters #sbar .sdiv{flex-shrink:0}
+#strategy-filters #ssct{flex-shrink:0;margin-left:8px}
+@media(max-width:760px){.strategy-filter-head{padding:16px 16px 0}#strategy-filters #sbar{padding:12px 16px 16px;scroll-padding-inline:16px}}

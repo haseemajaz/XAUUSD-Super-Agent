@@ -1,0 +1,36 @@
+XAUUSD SUPER AGENT RESEARCH EDITION v2.3.0
+FINAL VALIDATION REPORT
+Generated: 2026-10-05 UTC
+
+RESULTS
+- Unit and regression tests: PASS — 115/115
+- Python bytecode compilation: PASS
+- Python AST parse: PASS
+- Embedded JavaScript syntax: PASS — 5/5 scripts
+- Core live JSON writers use shared unique-temp atomic persistence: PASS
+- Cooperative backtest cancellation regression coverage: PASS
+- SQLite schema-version compatibility checks: PASS
+- Bounded database backup retention tests: PASS
+- Build/configuration fingerprint tests: PASS
+- Forward-demo integrity, uncertainty, and acceptance-gate tests: PASS
+- Runtime CDN/font dependencies: ABSENT
+- Automatic order execution: ABSENT
+- DOCX package integrity: PASS
+- PDF render, dynamic page numbering, and v2.3 appendix: PASS — 56 pages, tagged
+
+LIMITATION
+Flask route smoke tests were not rerun in this Linux validation container because
+Flask is not installed in the container. Route source, browser JavaScript, API
+regressions, and all framework-independent safety predicates passed. The prior
+v2.2 package passed Flask route smoke tests. Windows + MetaTrader 5 integration
+must still be validated on the intended broker terminal.
+
+TEST SUMMARY
+Ran 115 tests
+
+OK
+
+RESEARCH BOUNDARY
+Passing engineering tests does not establish profitability. Version 2.3.0 adds
+preregistered forward-demo gates and uncertainty intervals, but the system
+remains research/shadow software with no automatic execution.

@@ -1,0 +1,20 @@
+XAUUSD Super Agent Research v2.5.13 — validation
+
+Platform: Linux; no actual Windows/MT5 broker connection.
+Unit/regression suite: 275 tests, OK.
+New tests: 25.
+Python compilation: PASS.
+Python AST parsing: 102 files, PASS.
+JavaScript syntax: 1 bundled .js and 5 inline scripts, PASS.
+Four-process audit-chain regression: PASS (40 records).
+Forced-kill committed SQLite WAL write: preserved, integrity_check=ok.
+Forced-kill uncommitted SQLite WAL write: rolled back, integrity_check=ok.
+Static automatic order-submission scan: no matches.
+
+Initial boundary regressions on v2.5.12: 17/17 reproduced failures/errors.
+Two portfolio regressions: reproduced fail-open behavior before fixes.
+Two daily-risk regressions: reproduced fail-open behavior before fixes.
+Broker tests use an isolated MetaTrader5 mock, not a broker terminal.
+
+Packaging: SHA-256 manifest checked directly against ZIP members; ZIP CRC checked.
+Limitations and operational gates: DEEP_AUDIT_REPORT_v2.5.13.md.

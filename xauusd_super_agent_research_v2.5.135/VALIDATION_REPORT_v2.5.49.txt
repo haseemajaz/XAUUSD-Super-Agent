@@ -1,0 +1,43 @@
+XAUUSD Super Agent Research v2.5.49 — validation
+
+Source: 1,449/1,449 tests passed (18.409s).
+Clean staging copy: 1,449/1,449 tests passed (18.398s).
+Python: 151 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 32 methods. Against prior v2.5.48: 20 failures and 12 passes,
+no errors/skips. These outcomes are not independent bug counts.
+Final-source/staging full suites had no skips. No inherited behavioral
+assertions were relaxed; only current-version expectations advanced.
+
+Checks cover gross R/status contradictions, native stored geometry,
+nonfinite/overflow, malformed and offset opening timestamps, legacy naive UTC,
+pre-opening observations, manual partial exits, precision/roundoff,
+signed/zero censored EXPIRED marks, ERROR evidence retention,
+closed/stale quote no-ops, outbox rollback/replay and late-commit quarantine.
+No non-test Python order_send calls found by AST inspection.
+
+Package checks: ZIP CRC, exact archive membership, every manifest payload SHA,
+no bundled databases/caches/logs. 358 payload files; manifest excludes itself.
+Final extracted archive must pass the same full suite after packaging;
+observed result and digest are supplied in release handoff/sidecar.
+
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy, signal threshold, dependency or order-execution addition.
+No broker/production account history used.
+
+Contract: pnl_r is gross directional executable price mark / initial stop
+risk distance, not net P&L after commissions, fees or swaps. Comparison uses
+relative tolerance 1e-10 with zero absolute tolerance. This does not require
+stop/target hits or prove fill/trigger/horizon provenance. Manual partial exits
+remain supported. closed_utc is processing time; observation time is stored
+separately when supplied. Timestamp-free marks use processing time.
+
+Historical closures are not automatically repaired. ERROR rows may preserve
+invalid raw source values and must not be treated as performance evidence.
+Privileged edits/source authenticity remain outside these arithmetic checks.
+Atomicity is per transition, not an entire tick batch or cross-file audit.
+Late commit uncertainty still requires quarantine/reopen and coordinated review.
+Existing custom-adapter and local same-filesystem hard-link backup requirements
+remain. Native Windows/Python 3.12/Tk/MT5, sustained scanner/checker contention,
+forced-kill/WAL/coordinated restore and intended-broker demo-shadow runs remain
+pre-enhancement gates. Shared live-MT5 SDK backtesting remains disabled.

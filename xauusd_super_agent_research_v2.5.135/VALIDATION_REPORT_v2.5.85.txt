@@ -1,0 +1,13 @@
+v2.5.85 validation contract
+Baseline: v2.5.84 SHA256 196724ad532f831512c83803b0ff0a70b5501bf12cdb8c4f8f8bf36b8ca901e8
+Baseline payload hashes: 508; final payload hashes: 512; final ZIP members: 513.
+Full-suite delivery gates: source, clean stage, exact final ZIP fresh extraction; each 3115 tests, OK, no failures.
+New methods: 34; baseline nonpassing methods: 21; passing controls: 13; skipped: 0.
+Baseline subtest entries: 20 failures, 7 errors. Not a count of distinct production bugs.
+Retained methods and assertion counts preserved; three identity testfiles update build expectations only.
+Frozen comparisons: 4005, identical across baseline/work/stage, including deliberate refusals.
+Sizing reference: 288/288 on each root; anchor bytes unchanged.
+New diagnostic reference: 167/167 work/stage; baseline 134/167; 33 intentional changes.
+Python static parse: 197 files. JavaScript syntax checks: 7. No direct order_send calls found.
+See raw source_full_release.log, clean_stage_full.log, extracted_final_full.log, replay_review.json, static_final.json, source_change_inventory.json and final_archive_integrity.json in AUDIT_EVIDENCE_v2.5.85.zip for actual run results and timings.
+Limitations: mock logging call boundary only; no durable-delivery assurance. No explicit JSON depth/resource limit. No authentic broker replay or native Windows/MT5 shadow acceptance. No profitability, execution, security or universal bug-free assurance. Enhancements remain paused.

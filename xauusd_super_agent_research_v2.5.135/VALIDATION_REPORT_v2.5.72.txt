@@ -1,0 +1,45 @@
+XAUUSD Super Agent Research v2.5.72 — validation
+
+Baseline ZIP SHA-256: b2bb59e7541cdffc9b24a7d9c5e38fe8aef06cbd08099f492ea26fda48c3a42d
+Baseline CRC and all 456 payload hashes verified before isolated extraction.
+Final source complete suite: 2,563 passed.
+Clean-stage complete suite: 2,563 passed.
+Exact final ZIP fresh-extraction complete suite: 2,563 passed (delivery gate).
+Retained executed tests: 2,514. New regression/control methods: 49.
+Static retained test functions: 2,501; inherited/dynamic cases affect executed count.
+Retained assertion call/statement count: 4,400 -> 4,400.
+Only 3 retained test files update build identity; all other prior files byte-identical.
+No test method/assertion/fixture removed, no skip or relaxed tolerance introduced.
+Initial 46-method baseline reproduction: 36 unique nonpassing methods, 10 controls;
+44 failure entries and 2 error entries include multiple subtest failures.
+Final suite adds 2 full-pipeline numeric-text/Decimal controls and a flat-spike WATCH control.
+Initial full run had one retained numeric-text error; production normalization order
+was corrected, not the test. An intermediate local-copy import binding issue was
+also fixed before final acceptance. Intermediate logs are retained in evidence.
+Python AST: 184 passed. JavaScript: 2 standalone + 5 inline passed.
+Direct non-test order_send calls: 0 found; scoped static check, not dynamic proof.
+Remaining direct span-EWM sites: 0; alpha/Wilder RSI EWM remains unchanged.
+Frozen synthetic replay: 6 fixtures x 24 paths = 144 baseline and patched cases,
+all successful with finite normalized numeric output. Original 21 paths identical.
+Flat/huge-flat volume evidence intentionally becomes neutral; each corresponding
+registry changes 23 -> 15 rows, with 8 invalid geometries before and 0 after.
+All corrected registry replay rows pass the independent geometry/R:R check.
+NaN text inside notes is separately tested, not certified by finite JSON alone.
+Anchored-VWAP peer already protected; 60 bars with volume 1e308 returns finite 100.
+Final-stage replay is identical to the reviewed patched replay.
+Final ZIP: 460 payload hashes; 461 members including self-excluded manifest.
+CRC/exact membership/hash checks, and post-extracted-test payload verification,
+are recorded in final_archive_integrity.json with the exact extracted-suite log.
+Runtime logs/databases/caches and audit dependency binaries excluded from release.
+Companion checksum identifies the exact release ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+No new dependency, execution capability, tracker migration/history repair or feature.
+Public scoring numeric-text/Decimal normalization retained on owned copies.
+Raw detector geometry now requires real scalars and finite directional R:R.
+Tracker schema 3 and microsecond identity constraints remain unchanged.
+Back up runtime evidence and extract into a fresh directory.
+No real broker candle/volume/fill replay or native Windows/MT5 run performed.
+Keep enhancements paused pending real-data/platform shadow validation.
+Not a whole-software bug-free, security or profitability certification.

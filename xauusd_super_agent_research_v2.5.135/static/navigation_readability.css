@@ -1,0 +1,9 @@
+/* v2.5.113 — compact visible route labels; full accessible names and URLs retained. */
+.ws-link-compact{display:none}
+.ws-links a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:480px){
+ .ws-links{padding:4px 0;gap:4px}
+ .ws-links a{min-height:44px;padding:8px 2px;white-space:nowrap}
+ .ws-links .ws-link-full{display:none}
+ .ws-links .ws-link-compact{display:inline}
+}

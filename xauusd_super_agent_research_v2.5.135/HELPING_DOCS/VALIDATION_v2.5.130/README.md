@@ -1,0 +1,5 @@
+# v2.5.130 validation records
+
+Source checks in Linux: 4,073 Python unittest tests passed with Python 3.13 and isolated Flask dependencies. The focused Chromium selection/refresh suite passed 107 assertions; retained Active, connection-help, stored-outcomes and research-alert suites passed 81, 265, 251 and 147 assertions. Two existing presentation contracts were updated for the intentional new third shortcut and stable identity comparison; version-dependent expectations were also updated. No code in the research or order backend was changed except the build version.
+
+Captured views use synthetic feed data; they are not live-broker or financial evidence. Windows/MT5, broker acceptance and native notifications/audio remain unverified. The browser suite is `tests/browser_selection_refresh.cjs`; running it requires Node, Playwright and Chromium, which are not bundled in the app. Set NODE_PATH and CHROMIUM_PATH where needed. This evidence reports source tests, not any later exact-archive extraction test.

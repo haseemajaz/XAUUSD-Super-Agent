@@ -1,0 +1,17 @@
+XAUUSD Super Agent Research — v2.5.55 validation
+Baseline v2.5.54 archive SHA verified before restore.
+Focused methods: 48. Baseline: 30 failures, 9 errors, 9 passes; no skips.
+Revised focused methods: 48 passed; no skips.
+Source full suite: 1,703 passed; no skips.
+Clean-stage full suite: 1,703 passed; no skips.
+Extracted-archive full suite: 1,703 passed; no skips.
+Python AST/compile: 159 files.
+JavaScript syntax: 2 standalone files + 5 inline bundles.
+Node stub-DOM/Chart behavior checks included in focused suite.
+Payload checksum manifest: 384 entries; exact ZIP membership and CRC verified.
+No packaged runtime databases, bytecode, caches or logs.
+Schemas web/paper/tracker 4/3/3; OHLC manifest 1.
+Monte Carlo simulation schema: 1; schema-less legacy shapes remain readable.
+Direct order_send call sites: 0. No execution/strategy expansion or data repair.
+Native Windows/Tk/MT5 broker testing: NOT PERFORMED.
+Simulation shape/accounting is not probability calibration or fill authentication.

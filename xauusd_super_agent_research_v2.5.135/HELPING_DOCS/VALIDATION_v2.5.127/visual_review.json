@@ -1,0 +1,113 @@
+{
+  "captures_reviewed": [
+    {
+      "file": "dark-breakdowns-mobile.png",
+      "result": "pass",
+      "observation": "Full names wrap; grade/timeframe cards remain inside the panel.",
+      "png_sha256": "d4a51cbc30875e71cc8968b206639f17c11d1f24511a7c2f91b569b09d111da1"
+    },
+    {
+      "file": "dark-empty-mobile.png",
+      "result": "pass",
+      "observation": "Valid empty data shows no numeric performance cards.",
+      "png_sha256": "19a1ab47e9e8da59a4a30b66f6abf8d5656d952e8257b9bf822f6746a4192667"
+    },
+    {
+      "file": "dark-error-mobile.png",
+      "result": "pass",
+      "observation": "Unavailable message shows no retained snapshot metrics.",
+      "png_sha256": "28c6d6f69575f259dcf93248031dd3695678e806eaf4b592acb0c4dc613792cb"
+    },
+    {
+      "file": "dark-loading-mobile.png",
+      "result": "pass",
+      "observation": "Checking state hides prior metrics and disables repeated refresh.",
+      "png_sha256": "d0630d66c25c421ee3d46d2fc65a5e653a1f3c24e77a22acb037768144e7f944"
+    },
+    {
+      "file": "dark-long-error-mobile.png",
+      "result": "pass",
+      "observation": "Literal HTML-like error text wraps without interpreting markup or overflowing.",
+      "png_sha256": "ce8a6a7d4aa6a4fd47dd062031f79d621c6086ddc82cfdd96019bc807353df54"
+    },
+    {
+      "file": "dark-metrics-desktop-sidebar.png",
+      "result": "pass",
+      "observation": "Metric cards sit beneath the sticky research tabs without overlap.",
+      "png_sha256": "fd803708c6e49a3561a3476fdf2c19694c08d16472fa9b581e0c5ec9759919f4"
+    },
+    {
+      "file": "dark-ready-desktop-sidebar.png",
+      "result": "pass",
+      "observation": "Header/Refresh and scope note remain reachable in the actual fixed sidebar.",
+      "png_sha256": "76b1239008197b5f896c79cd26fed3c5e15c534adef229cf8ef113a31b3617cc"
+    },
+    {
+      "file": "dark-ready-mobile-top.png",
+      "result": "pass",
+      "observation": "Readable metric hierarchy, labelled fields and complete null-value explanation.",
+      "png_sha256": "1833fc341d75aa2949e7e880cc14f0081a3088a09bc0a6dd37cc708bd063a2d3"
+    },
+    {
+      "file": "dark-recent-mobile.png",
+      "result": "pass",
+      "observation": "Full observation names and explicit Grade/TF/Win/Loss labels are readable.",
+      "png_sha256": "d944b876998c9bb2576733c1df4317ffbb45eb6706fcdd9a6ab6e8d6073e73b6"
+    },
+    {
+      "file": "light-breakdowns-mobile.png",
+      "result": "pass",
+      "observation": "Full names wrap; grade/timeframe cards remain inside the panel.",
+      "png_sha256": "d9b1bd39acce2f554bc0da014287d1ade514a97ad265dd09b52f484af4067753"
+    },
+    {
+      "file": "light-empty-mobile.png",
+      "result": "pass",
+      "observation": "Valid empty data shows no numeric performance cards.",
+      "png_sha256": "d0b348abcfd3bde941ed5f355781709e5f0e3da66f5f1e82d248bcdf56b694b7"
+    },
+    {
+      "file": "light-error-mobile.png",
+      "result": "pass",
+      "observation": "Unavailable message shows no retained snapshot metrics.",
+      "png_sha256": "7c247864f01439465ad8f1bc391e38acea33f84790458880e990190ecc1e75ba"
+    },
+    {
+      "file": "light-loading-mobile.png",
+      "result": "pass",
+      "observation": "Checking state hides prior metrics and disables repeated refresh.",
+      "png_sha256": "54cca81a9b4ac007e0859a8b29704cf245407c30d12fc055687ee685a063ea28"
+    },
+    {
+      "file": "light-long-error-mobile.png",
+      "result": "pass",
+      "observation": "Literal HTML-like error text wraps without interpreting markup or overflowing.",
+      "png_sha256": "74ebf8f2bcde9c56b13568dacdfd59c021d84b538892d18896ac38b1b0ab85ca"
+    },
+    {
+      "file": "light-metrics-desktop-sidebar.png",
+      "result": "pass",
+      "observation": "Metric cards sit beneath the sticky research tabs without overlap.",
+      "png_sha256": "ea08ff7b8579390d6484eb178b6e61c7496e27a8f461e17a27b9c2655d818a33"
+    },
+    {
+      "file": "light-ready-desktop-sidebar.png",
+      "result": "pass",
+      "observation": "Header/Refresh and scope note remain reachable in the actual fixed sidebar.",
+      "png_sha256": "a0a2b2d78e229cfcb32ec0b36c2c1686f9664d67a94d9a81398d33439498f58a"
+    },
+    {
+      "file": "light-ready-mobile-top.png",
+      "result": "pass",
+      "observation": "Readable metric hierarchy, labelled fields and complete null-value explanation.",
+      "png_sha256": "5dc4100b888a70df5528f6857ba05b2a0814f8d321b192982163f4efa5f9744c"
+    },
+    {
+      "file": "light-recent-mobile.png",
+      "result": "pass",
+      "observation": "Full observation names and explicit Grade/TF/Win/Loss labels are readable.",
+      "png_sha256": "3acb278f3901548588de7caede214760e07b2ebd0bacaa27592c49e1547181be"
+    }
+  ],
+  "method": "Individual capture inspection; equivalent JPEG review copies used when the image viewer failed on PNG."
+}

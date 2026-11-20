@@ -1,0 +1,36 @@
+XAUUSD Super Agent Research v2.5.35 — validation record
+
+Scope: OHLC snapshot publication, strict metadata and exact-byte parsing,
+fixed-UTC cadence diagnostics, and MTF source/history coherence.
+No strategy enhancement or automatic execution capability added.
+
+Restored v2.5.34 baseline archive SHA-256:
+16160eae8896ea254480d20c81c67baf3cc6457ad361e6bc3bba66795c4dcaa4
+Baseline member set, CRC and all 294 payload hashes verified.
+
+Recovered v2.5.35 source suite: 1117 tests, 17.515 seconds, OK.
+Clean v2.5.35 staging suite: 1117 tests, 16.935 seconds, OK.
+42 added regression methods; fixtures include snapshot replacement races,
+failed commits, concurrent publication and genuine backtester MTF windows.
+Python AST and compilation: 134 files passed.
+Node JavaScript syntax checks: 2 standalone files and 5 inline bundles passed.
+
+Release procedure checks the ZIP CRC, exact member set and every payload
+against its 299-file SHA-256 manifest. The final archive must also pass the
+same suite from a fresh extraction before delivery; the delivery summary
+reports that final check and the external archive SHA-256 sidecar.
+The manifest itself is additional to the 299 payloads.
+
+Environment: Linux, Python 3.13; Flask/flask-cors supplied in the QA environment.
+Native Windows/Tk/MT5 broker integration was not exercised. MT5 fixture tests
+are not evidence of real broker execution or profitability. Full operational
+soak, forced-kill/WAL recovery, DST/session and demo-fill reconciliation remain.
+
+Schemas unchanged: web 4, paper ledger 3, tracker 3, OHLC manifest 1.
+Snapshot CSV filenames now use TF.<sha256>.csv. Consume manifest.file or
+load_snapshot rather than assuming TF.csv. Existing valid schema-1 snapshots
+remain supported. Old generations are retained; cleanup is not automatic.
+Hash/cadence/geometry checks do not prove origin, aggregation correctness,
+closed-candle finality, calendar completeness or absence of every possible bug.
+Live MT5 SDK backtesting remains disabled for shared SDK ownership safety.
+Stop launchers and preserve the complete coordinated data set before upgrade.

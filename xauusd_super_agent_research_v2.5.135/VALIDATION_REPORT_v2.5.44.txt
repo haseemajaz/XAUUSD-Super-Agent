@@ -1,0 +1,31 @@
+XAUUSD Super Agent Research v2.5.44 — validation
+
+Source: 1,317/1,317 tests passed (26.819s).
+Clean staging copy: 1,317/1,317 tests passed (22.623s).
+Python: 146 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 25 methods using synthetic temporary SQLite ownership data,
+late commit/close faults, missing/malformed/unsupported schemas/export state,
+preflight/reservation changes and guarded-access refusals.
+Prior v2.5.43 against new methods: 17 failures, 1 error, 7 passes; no skips.
+Regression outcome counts are not independent bug counts.
+One inherited cleanup fixture stubs new preflight to preserve its original
+stored-profile failure injection and primary/cleanup assertions.
+
+Packaging checks require ZIP CRC, exact membership, per-payload SHA-256 and no
+bundled databases/caches/logs. The manifest excludes its own checksum.
+The final extracted ZIP is tested again after packaging; observed results and
+archive digest are supplied in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy expansion, dependency or order-execution addition.
+No broker/production account data used.
+
+Limits: compatibility is a known-schema/table/export-state guard, not source
+or complete-catalog authentication. Failed commit/close can leave durable owner
+state; verification is revoked until explicit successful rebind. Cleanup is
+attempted, not guaranteed. No universal commit-outcome API or automatic repair.
+Hard-link-capable trusted local same-filesystem backups still required.
+Native Windows/Python 3.12/Tk/MT5, sustained contention, hardware power loss,
+forced-kill/WAL/coordinated restore and intended broker demo-shadow validation
+remain outstanding pre-enhancement gates.

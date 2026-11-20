@@ -1,0 +1,1082 @@
+{
+  "appRoot": "/data/work128/xauusd_super_agent_research_v2.5.128",
+  "assertionCount": 265,
+  "failed": [],
+  "assertions": [
+    {
+      "label": "light: help never auto-opens on unavailable data",
+      "pass": true
+    },
+    {
+      "label": "light/320: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "light/320: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "light/320: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "light/320: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "light/320: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/320: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "light/320: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/320: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "light/320: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "light/320: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "light/320: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "light/320: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "light/320: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "light/320: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "light/320: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "light/320: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "light/320: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "light/320: top Close works",
+      "pass": true
+    },
+    {
+      "label": "light/320: Return works",
+      "pass": true
+    },
+    {
+      "label": "light/320: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "light/390: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "light/390: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "light/390: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "light/390: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "light/390: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/390: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "light/390: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/390: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "light/390: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "light/390: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "light/390: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "light/390: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "light/390: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "light/390: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "light/390: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "light/390: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "light/390: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "light/390: top Close works",
+      "pass": true
+    },
+    {
+      "label": "light/390: Return works",
+      "pass": true
+    },
+    {
+      "label": "light/390: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "light/650: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "light/650: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "light/650: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "light/650: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "light/650: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/650: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "light/650: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/650: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "light/650: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "light/650: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "light/650: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "light/650: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "light/650: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "light/650: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "light/650: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "light/650: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "light/650: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "light/650: top Close works",
+      "pass": true
+    },
+    {
+      "label": "light/650: Return works",
+      "pass": true
+    },
+    {
+      "label": "light/650: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "light/1100: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "light/1100: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "light/1100: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "light/1100: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "light/1100: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1100: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "light/1100: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1100: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1100: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "light/1100: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "light/1100: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "light/1100: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "light/1100: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "light/1100: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "light/1100: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "light/1100: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "light/1100: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "light/1100: top Close works",
+      "pass": true
+    },
+    {
+      "label": "light/1100: Return works",
+      "pass": true
+    },
+    {
+      "label": "light/1100: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "light/1440: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "light/1440: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "light/1440: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "light/1440: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "light/1440: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1440: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "light/1440: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "light/1440: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "light/1440: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "light/1440: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "light/1440: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "light/1440: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "light/1440: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "light/1440: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "light/1440: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "light/1440: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "light/1440: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "light/1440: top Close works",
+      "pass": true
+    },
+    {
+      "label": "light/1440: Return works",
+      "pass": true
+    },
+    {
+      "label": "light/1440: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "light: status remains literal text",
+      "pass": true
+    },
+    {
+      "label": "light: no HTML injection",
+      "pass": true
+    },
+    {
+      "label": "light: long status wraps",
+      "pass": true
+    },
+    {
+      "label": "light: recovered-state caveat updates",
+      "pass": true
+    },
+    {
+      "label": "light: status recovery does not dismiss help or steal focus",
+      "pass": true
+    },
+    {
+      "label": "light: help stays closed after state changes",
+      "pass": true
+    },
+    {
+      "label": "light: short viewport contained",
+      "pass": true
+    },
+    {
+      "label": "light: retained setups tab",
+      "pass": true
+    },
+    {
+      "label": "light: retained backtest tab",
+      "pass": true
+    },
+    {
+      "label": "light: retained active tab",
+      "pass": true
+    },
+    {
+      "label": "light: retained alerts tab",
+      "pass": true
+    },
+    {
+      "label": "light: retained radar tab",
+      "pass": true
+    },
+    {
+      "label": "light: helper-failure fallback opens",
+      "pass": true
+    },
+    {
+      "label": "light: fallback status is not invented",
+      "pass": true
+    },
+    {
+      "label": "light: fallback Escape works",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #diag-title 14.49",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor #diag-title",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #diag-intro 6.20",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor #diag-intro",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #diag-msg 13.73",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor #diag-msg",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #diag-retry 5.88",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor #diag-retry",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast .diag-eyebrow 6.06",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor .diag-eyebrow",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast .diag-safety 5.16",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor .diag-safety",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast .diag-close 13.73",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor .diag-close",
+      "pass": true
+    },
+    {
+      "label": "light: text contrast #connectionHelpClose 5.24",
+      "pass": true
+    },
+    {
+      "label": "light: 14px floor #connectionHelpClose",
+      "pass": true
+    },
+    {
+      "label": "dark: help never auto-opens on unavailable data",
+      "pass": true
+    },
+    {
+      "label": "dark/320: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "dark/320: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "dark/320: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "dark/320: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/320: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/320: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "dark/320: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/320: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/320: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "dark/320: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "dark/320: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "dark/320: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "dark/320: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "dark/320: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "dark/320: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "dark/320: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "dark/320: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark/320: top Close works",
+      "pass": true
+    },
+    {
+      "label": "dark/320: Return works",
+      "pass": true
+    },
+    {
+      "label": "dark/320: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "dark/390: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "dark/390: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "dark/390: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "dark/390: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/390: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/390: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "dark/390: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/390: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/390: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "dark/390: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "dark/390: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "dark/390: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "dark/390: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "dark/390: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "dark/390: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "dark/390: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "dark/390: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark/390: top Close works",
+      "pass": true
+    },
+    {
+      "label": "dark/390: Return works",
+      "pass": true
+    },
+    {
+      "label": "dark/390: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "dark/650: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "dark/650: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "dark/650: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "dark/650: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/650: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/650: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "dark/650: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/650: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/650: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "dark/650: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "dark/650: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "dark/650: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "dark/650: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "dark/650: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "dark/650: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "dark/650: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "dark/650: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark/650: top Close works",
+      "pass": true
+    },
+    {
+      "label": "dark/650: Return works",
+      "pass": true
+    },
+    {
+      "label": "dark/650: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: top Close works",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: Return works",
+      "pass": true
+    },
+    {
+      "label": "dark/1100: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: native modal opens",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: focus begins at top Close",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: labelled dialog",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: dialog inside viewport",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: no dialog horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: opens at beginning",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: no page horizontal overflow",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: top close 44px",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: keyboard reaches return",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: forward containment 0",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: forward containment 1",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: forward containment 2",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: forward containment 3",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: forward containment 4",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: Escape closes",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: focus returns to opener",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: application selection/data unchanged",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: top Close works",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: Return works",
+      "pass": true
+    },
+    {
+      "label": "dark/1440: help adds no requests",
+      "pass": true
+    },
+    {
+      "label": "dark: status remains literal text",
+      "pass": true
+    },
+    {
+      "label": "dark: no HTML injection",
+      "pass": true
+    },
+    {
+      "label": "dark: long status wraps",
+      "pass": true
+    },
+    {
+      "label": "dark: recovered-state caveat updates",
+      "pass": true
+    },
+    {
+      "label": "dark: status recovery does not dismiss help or steal focus",
+      "pass": true
+    },
+    {
+      "label": "dark: help stays closed after state changes",
+      "pass": true
+    },
+    {
+      "label": "dark: short viewport contained",
+      "pass": true
+    },
+    {
+      "label": "dark: retained setups tab",
+      "pass": true
+    },
+    {
+      "label": "dark: retained backtest tab",
+      "pass": true
+    },
+    {
+      "label": "dark: retained active tab",
+      "pass": true
+    },
+    {
+      "label": "dark: retained alerts tab",
+      "pass": true
+    },
+    {
+      "label": "dark: retained radar tab",
+      "pass": true
+    },
+    {
+      "label": "dark: helper-failure fallback opens",
+      "pass": true
+    },
+    {
+      "label": "dark: fallback status is not invented",
+      "pass": true
+    },
+    {
+      "label": "dark: fallback Escape works",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #diag-title 13.96",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor #diag-title",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #diag-intro 8.54",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor #diag-intro",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #diag-msg 12.58",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor #diag-msg",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #diag-retry 7.70",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor #diag-retry",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast .diag-eyebrow 7.93",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor .diag-eyebrow",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast .diag-safety 7.93",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor .diag-safety",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast .diag-close 12.58",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor .diag-close",
+      "pass": true
+    },
+    {
+      "label": "dark: text contrast #connectionHelpClose 6.47",
+      "pass": true
+    },
+    {
+      "label": "dark: 14px floor #connectionHelpClose",
+      "pass": true
+    },
+    {
+      "label": "no page script errors",
+      "pass": true
+    }
+  ],
+  "pageErrors": [],
+  "requests": [
+    "/api/db/backtest",
+    "/api/state",
+    "/api/db/backtest",
+    "/api/db/backtest",
+    "/api/state",
+    "/api/db/backtest",
+    "/api/db/backtest",
+    "/api/state",
+    "/api/db/backtest",
+    "/api/db/backtest",
+    "/api/state",
+    "/api/db/backtest"
+  ]
+}

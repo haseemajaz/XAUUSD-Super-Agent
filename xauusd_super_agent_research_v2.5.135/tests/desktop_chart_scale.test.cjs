@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict'),v=require('../static/dashboard_view.js');
+const measure=x=>x.length*8;
+test('tight scale yields six distinct fitting ticks',()=>{const p=v.priceScale(2999.9998,3000.0032,[3000.001],82,measure);assert(p);assert.equal(new Set(p.labels).size,6);for(const x of p.labels)assert(measure(x)<=82);assert.notEqual(p.format(3000.001),p.format(0));});
+test('positive sub-cent extras never format as zero',()=>{const p=v.priceScale(.0009,.0031,[.001,.002],82,measure);assert(p);assert.notEqual(p.format(.001),p.format(0));assert.notEqual(p.format(.002),p.format(0));});
+test('large compact representations are not confused',()=>{const p=v.priceScale(1e10,1.01e10,[1.005e10],82,measure);assert(p);assert.equal(new Set(p.labels).size,6);assert(p.labels.every(x=>measure(x)<=82));});
+test('unrepresentable precision fails closed',()=>{assert.equal(v.priceScale(1e16,1e16+20,[1e16+10],82,measure),null);});
+test('invalid limits, extras and measurements fail closed',()=>{for(const [a,b,e,w] of [[NaN,1,[],82],[0,Infinity,[],82],[1,1,[],82],[-1,1,[],82],[0,1,[NaN],82],[0,1,[],0]])assert.equal(v.priceScale(a,b,e,w,measure),null);assert.equal(v.priceScale(0,1,[],82,()=>Infinity),null);});
+test('narrow label bounds fail safely',()=>assert.equal(v.priceScale(2999,3001,[3000],8,measure),null));
+test('bounded ordinary price formatting never makes sub-cent positive zero',()=>{for(const x of [1e-300,.001,.0049]){assert.notEqual(v.formatPrice(x),'$0.00');assert(v.formatPrice(x).length<24)}assert.equal(v.formatPrice(NaN),'—');});
+test('source time labels show clock text without inventing timezone',()=>{assert.equal(v.sourceTimeLabel('2026-11-01T01:30:00-04:00'),'01:30');assert.equal(v.sourceTimeLabel('2026-11-01T01:30:00-05:00'),'01:30');assert.equal(v.sourceTimeLabel('2026-11-01 23:59'),'23:59');for(const t of [null,'bad','2026-01-01T25:00:00Z','2026-01-01T12:60:00Z'])assert.equal(v.sourceTimeLabel(t),'');});

@@ -1,0 +1,31 @@
+# Chart navigation and readable candle details — v2.5.100
+
+## Outcome
+A focused UI-only refinement on verified v2.5.99. More tools now includes Go to active chart, bringing the selected pane into view and transferring keyboard focus to its labelled region. The candle readout has a dedicated responsive footer row with explicit source chart/timeframe and Hovered versus Latest loaded context. Pointer leave, chart selection and no-data transitions no longer leave an unrelated old hover candle visible.
+
+No installed system was modified. Trading logic, risk, indicator formulas, API/MT5 ownership, replay slicing/timers, alert triggering and dependencies remain unchanged. Execution remains disabled. All browser fixtures and captures are synthetic.
+
+## Reproduced issues and changes
+1. Baseline reproduction: hover M15, move out of the chart, select H1. Active state becomes H1 while footer still displays the old M15 candle. Before facts/capture record this mismatch. A presentation-only renderer now labels hover provenance and restores the active chart's latest loaded candle on pointer leave and existing summary refresh. No loaded candle clears old numbers explicitly.
+2. New explicit navigation action: More tools → Active chart → Go to active chart. It closes the menu, focuses the selected region without an initial scroll, then scrolls it into view instantly. The action does not change selection, timeframe, drawings or replay ownership. No forced animation; users choose when to jump. The region is programmatically focusable and its keyboard focus outline is inset to avoid spilling into adjacent panes.
+3. Readability: candle details occupy their own softly bordered row, using theme tokens, 14px monospace, natural wrapping and separate source/context text. Hovered details include chart number/timeframe, so inspecting a nonactive chart is not mistaken for changing the active pane. The row is visible on mobile; there is no noisy hover live region. Replay context is applied only to the active chart using existing replay semantics, not to unrelated panes. Latest loaded means the end of the loaded chart array, not a broker quote or guarantee of current feed freshness.
+4. Existing layout/selection controls and safety text remain intact. The dedicated detail row slightly reduces desktop plot height in a fixed-height viewport; plot geometry calculations are unchanged and responsive chart containment is tested. Four mobile panes still require a long page; the new jump action addresses navigation rather than hiding panes or shrinking labels.
+
+## Verification
+- Baseline release SHA-256: c4ef34228817fbf57301ebbc26fc42b8d0d5e5d8a826a49e0a7b595f6cc2fa7d. CRC and 566 baseline payload hashes verified.
+- Untouched baseline: 3,514 unit tests. Source, clean stage and exact-ZIP extraction: 3,538 each, including 24 new navigation/readout regressions.
+- 6,337 retained synthetic cases unchanged: 5,484 replay/matrix, 728 launcher and 125 cleanup.
+- Exact extraction browser assertions: 248 new, 786 retained workspace/feature, 30 Overview and 28 helper checks. Coverage includes native keyboard activation, focus/viewport arrival, menu closure, all 1/2/4 layouts across 320/390/768/1440px in both themes, readout provenance/reset, replay labels, rejected candles, recovery and offline status. Counts describe assertions/scenarios, not statistical acceptance.
+- Syntax/static assets, allowlisted production edits, archive membership/CRC, 569 payload hashes, source/stage/extraction post-test equality and exact portable source-patch reconstruction checked. delivery_gate.json and raw final logs are authoritative.
+- Scope comparisons: playback core, context/focus helpers, candle-table renderer, selection/layout/timeframe functions remain byte-identical. Summary calculations differ only by a readout-render call. Offline invalidation adds the same render call after clearing chart arrays. The chart class differs only in hover/leave presentation routing; plotting, compute, down/drag/up and indicator methods are unchanged. No requirements or backend/strategy/risk edits.
+- Sequential screenshot review and required helper render recorded in visual_review.md. Script-free mobile previews reflect live control values and native-resolution canvas images, not scaled desktop charts.
+
+## Development notes and limits
+The restored sandbox initially lacked Flask. The untouched baseline failed with import errors; declared Flask/flask-cors dependencies were installed locally and baseline rerun successfully, without requirements edits or weakened/skipped assertions. The initial log is retained as development history, not acceptance evidence. Final review also found offline invalidation cleared chart arrays without refreshing the new detail row. Its presentation call was added and offline/replay-retained checks added. The isolated safety harness now loads the actual readout helper with chart-selection defaults; all existing assertions are unchanged. Interrupted validation trees were stopped and all gates rerun on final bytes.
+
+This release is not a full visual redesign of Overview/Radar/Analytics, all-device certification or manual screen-reader acceptance. Browser poll/summary refresh returns the footer to latest-loaded context even while the pointer is stationary; moving the pointer updates hovered details again. Replay remains the existing global-flag/active-chart history model, not synchronized multi-chart replay or a quote/fill simulator. Synthetic fixture charts are repeated across timeframes; authentic broker aggregation is not validated. Browser-local alert/storage limits remain. Native Windows/MT5 and authentic broker acceptance remain OPEN. No profitability claims or automatic execution.
+
+## Safe handoff
+Release: xauusd_super_agent_research_v2.5.100.zip, 569 payloads plus manifest. Evidence includes before/after captures, raw checks, source diff and portable reconstruction. SHA256SUMS_v2.5.100.txt covers the release, evidence and report.
+
+Stop the old process, back up runtime state, verify checksums and extract to a fresh directory. Do not overwrite a running installation or copy synthetic fixtures into runtime state. Complete native shadow-mode validation before relying on the installed UI.

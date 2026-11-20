@@ -1,0 +1,11 @@
+v2.5.87 delivery gates — see accompanying evidence logs and delivery_gate.json
+Baseline: 3139 unittest tests passed.
+Patched source, clean stage, exact ZIP extraction: require 3175 tests passed each.
+New tests: 36 methods; baseline 18 nonpassing/18 passing controls; patched 36 passing.
+Frozen comparisons: require 4436 unchanged baseline/final-stage scenarios.
+New serialization matrix: require 256/256 reference matches on source, stage and extraction.
+Original manifest payloads: 516; new release: 520 payloads plus self-excluding manifest.
+Retained tests: only three build-version expectation files modified.
+No strategy, risk-limit, dependency requirement, schema, migration or historical-data edits.
+No live-order integration. Authentic broker replay and native Windows/MT5 shadow testing remain open.
+Hashes detect consistency, not authenticity. These checks are bounded, not a bug-free guarantee.

@@ -1,0 +1,22 @@
+XAUUSD Super Agent Research v2.5.66 — validation
+
+Baseline v2.5.65 SHA-256/CRC/exact membership/all 428 payload hashes verified.
+Working baseline payload hashes matched the delivered archive.
+Preceding delivered baseline complete suite: 2,214 passed.
+New regression methods: 40. Baseline new regressions: 23 failures, 7 errors, 10 passes.
+Patched focused new regressions: 40 passed, including three cache-protocol corruptions.
+Patched source complete suite: 2,254 passed, no skips (2,214 retained + 40 new).
+Clean-stage suite: 2,254 passed, no skips.
+Extracted-archive suite: 2,254 passed, no skips.
+Python AST/compile: 174 passed.
+JavaScript syntax: 2 standalone + 5 inline passed.
+Static non-test AST direct order_send call sites: 0 found.
+Manifest: all 432 payloads verified; manifest excludes itself.
+ZIP CRC/exact membership/all 432 payload SHA-256 hashes: verified.
+Existing assertions/fixtures retained; prior test edits only update build expectations.
+Nominal windows, spacing allowances, strategy thresholds and weights unchanged.
+Fast mode explicitly skips content validation; READY reflects its stated scope.
+Canonical source identity v2 and cache-binding schema 1 added; legacy caches rebuild.
+Cache digests are not authentication; context/ambient-state and ownership limits documented.
+Database schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1; Monte Carlo 1.
+No native Windows/MT5/broker/demo testing or profitability/bug-free certification.

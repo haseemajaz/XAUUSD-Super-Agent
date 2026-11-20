@@ -1,0 +1,16 @@
+XAUUSD Super Agent Research v2.5.59 — validation
+
+Baseline focused methods: 46; 33 failures, 4 errors, 9 passes.
+Patched source suite: 1,908 passed, no skips (1,862 existing + 46 new).
+Clean-stage suite: 1,908 passed, no skips.
+Extracted-archive suite: 1,908 passed, no skips.
+Python AST/compile: 165 passed.
+JavaScript syntax: 2 standalone + 5 inline passed.
+Static non-test AST direct order_send call scan: 0 direct call sites found.
+Manifest: 402 payloads verified; manifest excludes itself.
+ZIP CRC/exact membership/all 402 payload SHA-256 hashes: verified.
+Existing test assertions/fixtures preserved.
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1; Monte Carlo 1.
+No native Windows/Tk/MT5/broker/demo tests or profitability certification.
+No strategy/execution expansion, schema migration or historical repair.
+Existing suite warnings are not claimed to be resolved.

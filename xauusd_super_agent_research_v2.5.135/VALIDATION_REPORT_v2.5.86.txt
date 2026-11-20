@@ -1,0 +1,14 @@
+v2.5.86 validation contract
+Baseline: v2.5.85 SHA256 e131f37032d9248a14e9e0b0833438cfe78f93e5aabade284815303c1b63ef33
+Baseline payloads: 512; final payloads: 516; final ZIP members: 517.
+Full-suite delivery gates: source, clean stage, exact final ZIP fresh extraction; each 3139 tests, OK, no failures.
+New methods: 24; baseline nonpassing: 15; controls passing: 9; skipped: 0.
+Baseline entries: 7 failures, 8 errors; not distinct production bug counts.
+All retained test methods/assertion sites preserved; three build-identity testfiles changed only for version expectations.
+Prior frozen cases: 4172, identical across baseline/work/stage, including deliberate refusals.
+Sizing reference: 288/288 each root; anchor bytes unchanged.
+Previous diagnostic reference: 167/167 each root.
+New recovery reference: 264/264 work/stage; baseline 208/264; 56 intentional changes (32 overlap,24 deep audit).
+Python parse: 198 files. JavaScript syntax: 7 checks. No direct order_send calls found.
+See source_full_release.log, clean_stage_full.log, extracted_final_full.log, replay_review.json, static_final.json, source_change_inventory.json and final_archive_integrity.json in AUDIT_EVIDENCE_v2.5.86.zip for actual acceptance results.
+Limits: mocked logging call boundary, no durable-delivery assurance; no general parser resource limit; authentic broker and native Windows/MT5 shadow acceptance pending. No safety, profitability, security or universal bug-free certification. Enhancements paused.

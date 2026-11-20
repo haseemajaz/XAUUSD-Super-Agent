@@ -1,0 +1,30 @@
+VALIDATION REPORT — v2.5.19 research/tracker boundary audit
+Baseline v2.5.18: 440 tests. Added: 26. Complete suite: 466.
+PASS source suite: 466/466 in 4.541 seconds.
+PASS packaged-copy suite: 466/466 (release-run log retained separately).
+PASS Python AST parsing and compilation: 110 files.
+PASS Node syntax checks: 1 standalone JS file + 5 inline bundles.
+PASS static production execution-marker scan: no order_send/TRADE_ACTION_DEAL/
+place_order/submit_order markers; no automatic order-execution feature added.
+PASS ZIP CRC, exact member list and all 226 payload SHA-256 digests verified.
+Manifest excludes itself; ZIP digest is in the adjacent .zip.sha256 file.
+Runtime logs, account data/databases, bytecode and old manifests excluded.
+
+Coverage: configuration and OHLC/volume/index validation, resolved-only expectancy,
+censored null returns, tail horizon, BUY/SELL entry-bar ordering ambiguity, later
+resolution, UTC session labels, price precision and derived geometry, source
+immutability, absent/observed-empty timeframes, rollback/future clock boundaries.
+Existing actual analytical-builder/export and mocked full-loop tests remain.
+
+KNOWN UNRESOLVED FAULT-INJECTION RESULT:
+Failure injected after tracker-state commit, before event-file mirror:
+COMMITTED_TRANSITIONS=1; RETRY_EMITTED_TRANSITIONS=0.
+This is a demonstrated open recovery gap, NOT a passing crash-recovery check.
+No tracker transactional outbox/receipt reconciliation was added in v2.5.19.
+
+Ledger schema 3; tracker schema 2, unchanged in this release. Research r=null for
+NO_TOUCH/EXPIRED; expectancy is conditional on resolved outcomes, not total P&L.
+Theoretical frictionless OHLC touch model; not authenticated broker fills.
+Not tested: real Windows/Tk/MT5, broker demo execution, actual intrabar ordering,
+Windows ACL/antivirus contention, long soak or physical power-loss durability.
+Read detailed audit limitations before upgrades or strategy enhancements.

@@ -1,0 +1,36 @@
+XAUUSD Research v2.5.40 — actual validation record
+
+Source suite:
+Ran 1225 tests in 15.706s
+
+OK
+
+Clean staging suite:
+Ran 1225 tests in 15.978s
+
+OK
+
+Python AST/compile: 140 files passed.
+JavaScript node --check: 2 standalone files and 5 inline bundles passed.
+27 added regression methods cover generic sizing/API and actual dashboard
+functions in Node VM/DOM fixtures. No native broker or real trade opened.
+Baseline v2.5.39 comparison: 10 failures and 17 errors across subcases,
+not independent bug counts. Some errors reflect new helpers/metadata fields.
+
+Release packaging checks ZIP CRC, exact member set and every one of 320
+payload hashes against its manifest. The manifest is an additional member.
+Delivery requires a successful full suite on a fresh final-ZIP extraction;
+that result is reported in the handoff with the external SHA-256 sidecar.
+
+Linux/Python 3.13 QA with Flask/flask-cors for server fixture tests.
+The optional sizing widget is absent in the compact layout; its functions
+were tested in Node VM, not certified through a rendered browser/native UI.
+Finite/grid/budget correctness applies to the specified generic model only.
+No native broker margin/tick/contract/currency/cost/fill certification.
+risk_usd is a legacy alias for caller-balance units, not a currency conversion.
+No full Windows/MT5 shadow/soak or forced-kill/WAL recovery certification.
+
+No strategy, application dependency or automatic execution added.
+Schemas unchanged: web/paper/tracker 4/3/3, OHLC manifest 1.
+Stop launchers and back up/preserve coordinated histories/audit/risk/ownership
+state before replacing code. Shared live-MT5 SDK backtesting stays disabled.

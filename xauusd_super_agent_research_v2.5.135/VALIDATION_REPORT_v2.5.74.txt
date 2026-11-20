@@ -1,0 +1,46 @@
+XAUUSD Super Agent Research v2.5.74 — validation
+
+Baseline v2.5.73 ZIP SHA-256:
+4cc8ea1780776a8b61632cbc9a4c278f1925135d470f76de388ecee639c21060
+Baseline CRC, exact membership and all 464 payload hashes verified.
+Final source full suite: 2,666 passed.
+Clean-stage full suite: 2,666 passed.
+Exact final ZIP fresh-extraction full suite: 2,666 passed (delivery gate).
+Retained executed tests: 2,620. New regression/control methods: 46.
+Retained static methods: 2,607. Retained assertion calls/statements: 4,559 -> 4,559.
+Only three prior build-version expectations changed; all other prior tests identical.
+No retained test method/assertion/fixture removed or tolerance relaxed.
+Baseline reproduction: 46 methods, 28 unique nonpassing, 18 passing controls;
+51 failure entries and three error entries include multiple subtest failures.
+Initial targeted patch missed one constructor edge-conversion site; three failing
+checks caught it, and it was corrected before all subsequent acceptance gates.
+Intermediate/final logs, final source patch and regression tests retained in evidence.
+Python AST: 186 passed. JavaScript: two standalone + five inline passed.
+Scoped non-test direct order_send calls: zero found; not dynamic/security proof.
+Remaining direct span-EWM sites: zero; Wilder/alpha RSI policy unchanged.
+Frozen replay: 484 successful baseline/patched cases. 483 identical results.
+Calibration: 240 ordinary + three hierarchy + two extreme cases; only the large-prior
+Wilson interval changes, from [0.3,0.6] to [0.408452,0.991548] around point=0.9.
+Detector/event/tick replays: 144/79/16 cases, all unchanged.
+Final staged outputs exactly match reviewed patched outputs in all 484 cases.
+Regressions separately verify invalid-provider admission, interval/count coherence,
+nominal-EV NaN ranking, scalar/configuration failures and tick-ratio underflow.
+Final archive: 468 payload hashes; 469 members including self-excluded manifest.
+CRC, exact membership/hashes and post-extracted-test payload verification required.
+Exact checksum and delivery-gate results are in final_archive_integrity.json.
+Runtime logs/databases/caches and audit dependency binaries excluded from software ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+No enhancement, dependency, live-order feature, tuning, ledger migration/history repair
+or automatic persisted-model migration. Historical files are not rewritten.
+Lower-bound mode now requires an uncertainty estimate; point-only/None cannot bypass.
+Numeric-text/Decimal arithmetic adapters retained; discrete counts require integers.
+Six-place calibration outputs, fractional priors, z domain, log-loss clipping,
+nominal-EV formula/clamp/cost policy and tick exit/censoring policy remain unchanged.
+Uncalibrated training retains confidence fallback. Priors do not count as observed rows.
+Synthetic arithmetic replay is not out-of-sample forecast or broker performance proof.
+Back up runtime evidence/models, extract fresh and preserve historical source records.
+No real broker candle/tick/fill replay or native Windows/MT5 validation performed.
+Keep enhancements paused pending real-data/platform shadow acceptance.
+Not a whole-software bug-free, security or profitability certification.

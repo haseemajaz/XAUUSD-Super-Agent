@@ -1,0 +1,47 @@
+XAUUSD Super Agent — v2.5.26 maintenance validation
+
+Baseline:
+- Exact delivered v2.5.25 ZIP SHA-256 verified:
+  076ec5561ea6d250bc0195a762dc7aa1d6dcd267dc1e41aa2f87f9f9cbbb77d1
+- CRC and 252 prior payload checksums verified.
+- 695/695 baseline source tests passed (11.059s).
+- Disposable baseline reproductions confirmed mixed DB export reads, partial
+  sequential publication, stale exports after clear, disconnected disk packet/AI
+  export access, same-second text filename collision and partial text publication.
+
+Patched source and clean release-copy validation:
+- 751/751 source tests passed (12.374s).
+- 751/751 clean release-copy tests passed (13.524s).
+- 56 new regression methods.
+- Independent writer and spawned exporter publication races tested.
+- Abrupt spawned process exit before snapshot rename: prior complete file retained.
+- Abrupt exit after rename: complete new snapshot, old compatibility mirrors labeled.
+- Abrupt exit after uncommitted clear with small SQLite cache: nonempty WAL frames
+  observed, all 501 setup rows and prior counters recovered, normal later clear worked.
+- Backup failure, transaction/migration rollback, old-backup restore, clear epoch/ID
+  reuse, metadata immutability/corruption, counter overflow and missing-state rejection.
+- Strict JSON/checksum/analytics/count validation, 64 MiB file size checks, source
+  ownership/history and explicit 10,000-signal truncation.
+- Completed-cycle live endpoint freshness/scope checks; no disk fallback.
+- AI completed-memory export, historical file labeling, unique filenames and atomic UTF-8.
+- Web DB schema 4; paper ledger and FVG tracker remain 3.
+- 120 Python files parsed and compiled.
+- Node syntax: 1 standalone JavaScript file + 5 inline bundles passed.
+- Production Python execution-marker scan: no order_send, TRADE_ACTION_DEAL,
+  place_order or submit_order matches. This is not a formal security proof.
+- No runtime SQLite/database files included in source/release payloads.
+
+Packaging:
+- Manifest covers 257 payload files; manifest itself excluded from those checksums.
+- Packaging verifies exact ZIP member set, per-payload SHA-256 and CRC.
+- Archive SHA-256 is supplied in the separate .zip.sha256 sidecar.
+- Released-tree regression suite is rerun before handoff; retained separate log:
+  /data/v2526_packaged_tests.log
+
+Limits:
+Linux synthetic I/O/concurrency/process-exit tests only. Not physical power loss,
+Windows/Tk/MT5, actual broker fills, antivirus/ACL contention, DST/rollover or live/demo
+soak validation. Checksums are unsigned, not broker authenticity. Snapshot export is
+not a full DB backup/tick replay or live-price approval. Large in-memory captures can
+block scanner writes. Whole-cycle side effects across all files/ledgers are not atomic.
+No automatic execution or strategy expansion was added. Not a bug-free claim.

@@ -1,0 +1,62 @@
+XAUUSD Super Agent Research v2.5.78 — validation
+
+Baseline v2.5.77 ZIP SHA-256:
+f4e147b3d4c6eb8ad95af71b8f2fbc6c21c2dbaac7929aa805c8fb1a3fe5e010
+CRC, exact membership and all 480 baseline payload hashes verified before extraction.
+Final source full suite: 2,830 passed.
+Clean-stage full suite: 2,830 passed.
+Exact final ZIP fresh-extraction suite: 2,830 passed (required delivery gate).
+Retained executed tests 2,787; new regression/control methods 43.
+Retained static methods 2,774; assertion calls/statements 4,790 -> 4,790.
+Only three retained build-identity expectations change; other prior tests identical.
+No retained assertion/method/fixture removed, skipped or tolerance relaxed.
+Baseline final reproduction: 43 methods, 28 unique nonpassing, 15 passing controls.
+34 failure entries + eight errors include repeated subtests, not 42 independent bugs.
+Final targeted file passes all 43 methods. Earlier 40-method probes/logs retained.
+
+Prior 707 frozen comparisons successful and identical in both versions:
+245 calibration + 144 detector + 79 event + 16 tick + 43 walk-forward + 180 artifact.
+Additional 150 simulation pairs: 144 ordinary settings plus six targeted extremes.
+Baseline 144 successful; patched 149 successful; one true final-range refusal in both.
+Total 857 scenario pairs: 851 baseline successes and 856 patched successes, not 857 passes.
+All 149 patched outputs exactly match independent Fraction per-step path arithmetic,
+4000-digit Decimal empirical percentiles and rational half-initial terminal risk.
+Ordinary cases: 77 identical, 65 corrected numeric outputs, two baseline reader errors
+from unordered constant percentiles corrected. Ordinary probabilities/model/sampling
+settings unchanged; raw producer packets retained even when baseline reader rejects.
+No output tolerance applied to independent replay comparison.
+Separate exponent-range review: 1,000 transitions, 955 exact finite matches and 45
+expected final-range refusals; 300/300 Decimal percentile reference matches.
+Chart Node tests run six direct subnormal pairs plus a 106-pair extreme/seeded corpus
+against Fraction midpoint references using actual renderMC source and stubbed chart/DOM.
+Maximum-workload smoke: 5,000,000 counted RNG draws/steps at existing cap; hand-checked
+constant zero-return population and reader acceptance. Timing informational only.
+Final clean-stage outputs equal reviewed patched outputs in all 857 scenarios.
+Settings/fixture hashes, before/after/independent outputs and review scripts bundled.
+Synthetic arithmetic/compatibility controls, not forecast or broker-fill evidence.
+
+Python AST: 190 passed. JavaScript: two standalone + five inline passed.
+Scoped direct non-test order_send calls zero; not dynamic/security proof.
+Scoped legacy span-EWM calls zero; no indicator formula change.
+Software archive 484 hashed payloads; 485 members including self-excluded manifest.
+CRC, exact membership and post-extracted-test payload verification are delivery gates.
+Exact checksum/final gate status in final_archive_integrity.json (evidence ZIP).
+Runtime caches/logs/databases and audit dependency binaries excluded from software ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+Production logic changes only simulation_contract.py and MC median in backtest.html,
+plus build identity. No feature, dependency, strategy tuning, live execution or migration.
+Fixed-fraction arithmetic retains normalized float operands until final per-step balance
+conversion; capital remains binary64 per trade, not an arbitrary-precision account ledger.
+No epsilon/clipping; true final overflow refused; debt/zero absorption unchanged.
+Empirical percentile rank/interpolation and chart median avoid double rounding/underflow.
+Declared complete retained terminal populations corroborate quantiles/probabilities;
+positive prefixes or selected subsets are not falsely treated as full terminal evidence.
+Historical v1 reader precision allowance and separate untyped legacy compatibility stay.
+Schema/model/parameters, workload limits, IID probability/seed protocol and terminal risk
+semantics unchanged. Corrected numeric paths/quantiles may differ from old arithmetic.
+Back up runtime data/models/evidence, extract fresh and preserve original provenance.
+Real broker replay, deployment dependencies and native Windows/MT5 shadow validation
+remain open gates. Live-server backtesting stays disabled; enhancements remain paused.
+Not whole-software bug-free/security/profitability/broker-fill certification.

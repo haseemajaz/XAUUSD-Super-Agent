@@ -1,0 +1,20 @@
+XAUUSD Super Agent Research v2.5.65 — validation
+
+Baseline v2.5.64 SHA-256/CRC/exact membership/all 424 payload hashes verified.
+Working baseline payload hashes matched the delivered archive.
+Preceding delivered baseline complete suite: 2,169 passed.
+New regression methods: 45. Baseline new regressions: 31 failures, 4 errors, 10 passes.
+Patched source complete suite: 2,214 passed, no skips (2,169 retained + 45 new).
+Clean-stage suite: 2,214 passed, no skips.
+Extracted-archive suite: 2,214 passed, no skips.
+Python AST/compile: 173 passed.
+JavaScript syntax: 2 standalone + 5 inline passed.
+Static non-test AST direct order_send call sites: 0 found.
+Manifest: all 428 payloads verified; manifest excludes itself.
+ZIP CRC/exact membership/all 428 payload SHA-256 hashes: verified.
+Existing assertions/fixtures retained; prior test edits only update build expectations.
+Matrix/gate decision values are unrounded; thresholds/weights/rule definitions unchanged.
+Full declared metadata is cross-checked; minimal adapters still supply trusted coverage.
+OHLC/index and numeric consistency checks do not attest cadence, freshness or provenance.
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1; Monte Carlo 1.
+No native Windows/MT5/broker/demo testing or profitability/bug-free certification.

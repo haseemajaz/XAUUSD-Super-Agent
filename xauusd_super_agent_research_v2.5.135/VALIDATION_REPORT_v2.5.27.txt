@@ -1,0 +1,49 @@
+XAUUSD Super Agent — v2.5.27 maintenance validation
+
+Verified baseline:
+- Exact delivered v2.5.26 ZIP SHA-256:
+  09c15420acea81bbf7c79e5d8e687b7c7b87bb2bf09338b6fb687bb279185408
+- CRC and 257 prior payload hashes verified.
+- Baseline source: 751/751 tests passed (12.011s).
+- Baseline reproductions confirmed stale state/terminal quotes, offline alert firing,
+  paused chart/quote generation mixing and chart price rounding. Already aware date
+  plus extra Z was confirmed invalid in Node; the cleanup import flaw was traced.
+
+Patched validation:
+- 784/784 source tests passed (17.523s).
+- 784/784 clean release-copy tests passed (19.207s).
+- 33 new regression methods, no skipped browser tests in this environment.
+- Shared view rejects stale/future/invalid quote, scope, configuration and payload shapes.
+- Real concurrent paired reads overlapped 50 publication cycles without mixed markers.
+- Lock-wait freshness recheck and invalid preparation preserve both existing stores.
+- Shutdown masks old publications; disconnect exceptions report without undefined traceback.
+- Source chart precision retained; API reports resolved broker symbol and publication ID.
+- Actual terminal/dashboard functions tested in Node VM: offline/replay alerts, recovery
+  cross baseline, duplicate observation, out-of-order polls/charts, network cleanup,
+  aware time labels, selected/chart/healthy-state reset.
+- Actual Flask 3.1.3 test-client route responses: stale/fresh JSON, native precision,
+  internal cache omission, invalid chart query, CSV refusal and bundled static helper.
+- Flask QA dependencies installed only in an isolated /data/flask_qa folder; not shipped.
+  Flask already exists in application requirements. Node tests skip if Node is absent.
+- 122 Python files parsed and compiled.
+- Node syntax: 2 standalone JavaScript files and 5 inline bundles passed.
+- Production Python execution-marker scan has no order_send, TRADE_ACTION_DEAL,
+  place_order or submit_order matches. This is not a formal security proof.
+- No runtime database files included.
+- Schemas unchanged: web DB 4, paper ledger 3, FVG tracker 3.
+
+Release verification:
+- Manifest covers 263 payloads; manifest itself excluded from those hashes.
+- Packaging checks exact member set, per-file SHA-256 and ZIP CRC.
+- ZIP digest is supplied in the separate .zip.sha256 sidecar.
+- Released-tree suite is run again before handoff, with separate retained log:
+  /data/v2527_packaged_tests.log
+
+Limits / operational prerequisites:
+Not actual Windows/Tk/MT5/broker/notification/rendering, physical power-loss or demo-fill
+validation. API readiness is sampled publication freshness, not trade approval, complete
+timeframe coverage or continuous broker authentication. Browser clocks/timer scheduling,
+large packets and long broker soak remain to validate. Whole-system side effects are not
+one distributed transaction. No strategy or automatic order execution was added; not a
+bug-free or production-ready claim. Stop all writers, back up coordinated state, install
+all files including static/live_safety.js and hard-refresh browser pages before testing.

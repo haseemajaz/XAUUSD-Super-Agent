@@ -1,0 +1,40 @@
+XAUUSD Super Agent Research v2.5.14 — validation
+
+Runtime: Linux. No intended Windows/MT5 broker terminal was connected.
+Complete unit/regression suite: 308 tests, OK.
+New tests: 33.
+Python compilation: PASS.
+Python AST parsing: 103 files, PASS.
+JavaScript syntax: 1 bundled .js and 5 inline scripts, PASS.
+Static automatic order-submission scan: no matches.
+
+Concurrency and recovery:
+- Simultaneous two-process admission: only one 0.6%-risk trade under 1.0% cap.
+- Guard exception: no inserted trade, no dangling transaction, later retry works.
+- Forced-kill during admission: uncommitted context update rolled back;
+  integrity_check=ok; lock released; later admission succeeds.
+- Paused partial audit writer: verified reader waits and receives full valid chain.
+- Existing four-process 40-record audit-chain regression passed.
+- Existing committed/uncommitted WAL recovery tests passed.
+- Exact final admission snapshot matches persisted signal context.
+
+Evidence and calendar:
+- Unverified audit rows excluded; duplicate JSON keys rejected.
+- Trusted-head comparison detects deleted tail when a trusted head is supplied.
+- Text 'False', portfolio block, and final admission denial are not approvals.
+- Required missing/stale/future/inadequate coverage blocks.
+- Valid explicitly covered empty calendar passes.
+- CSV/metadata hash mismatch rejects inconsistent publication.
+- Permissive unavailable-source mode still blocks explicitly known news events.
+
+Reproduce:
+python -m unittest discover -s tests -v
+python -m compileall -q .
+node --check static/vendor/chart.umd.js
+
+Initial baseline test set: 12 failed assertions, 10 unavailable/broken API errors,
+1 pass; API gaps are not claimed as ten independent reproduced bugs.
+Additional three final-evidence tests failed before their fixes.
+
+Package: every payload SHA-256 checked from ZIP; ZIP CRC and archive SHA checked.
+See DEEP_AUDIT_REPORT_v2.5.14.md for remaining operational gates and limitations.

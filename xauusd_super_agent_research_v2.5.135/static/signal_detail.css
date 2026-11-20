@@ -1,0 +1,36 @@
+/* Read-only selected research signal; original value renderers and selection remain intact. */
+#app #btcard{margin:12px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);min-width:0;max-width:100%}
+#app #btcard.buy,#app #btcard.sell,#app #btcard.watch{border-color:var(--line);background:var(--panel)}
+#app #signal-detail-heading{font:650 18px/1.4 var(--font-ui)!important;margin:0 0 16px}
+#btcard [hidden]{display:none!important}
+#btcard .brow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;min-width:0}
+#btcard #bpill,#btcard #bstrat{max-width:100%;white-space:normal;overflow-wrap:anywhere;border-radius:4px;padding:4px 8px}
+#app #btcard #bname{flex-basis:100%;min-width:0;max-width:100%;font:650 18px/1.5 var(--font-ui)!important;color:var(--text)!important;overflow-wrap:anywhere;margin:4px 0 0}
+#btcard .lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;min-width:0}
+#btcard .lcell{padding:12px;background:var(--panel2);border:0;border-radius:8px;min-width:0}
+#btcard .llbl{color:var(--muted);overflow-wrap:anywhere}
+#app #btcard .lval{font:650 16px/1.5 var(--font-mono)!important;font-variant-numeric:tabular-nums;margin:4px 0 0;max-width:100%;overflow-wrap:anywhere}
+#btcard #lv-e,#btcard #lv-r,#btcard #lv-f{color:var(--text)}
+#btcard.signal-wide .lgrid{grid-template-columns:minmax(0,1fr)}
+#btcard.signal-wide .lcell.fw{grid-column:auto}
+#btcard .cw2{margin-top:16px}
+#btcard .crow{margin-bottom:8px;gap:8px;flex-wrap:wrap;color:var(--muted)}
+#btcard #cnfp{font-family:var(--font-mono);font-weight:650;color:var(--text)!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+#btcard .ctrack{height:4px;background:var(--raised);border-radius:2px;overflow:hidden}
+#btcard #cnfb{background:var(--blue)!important;max-width:100%;transition:none}
+#btcard .signal-score-note{color:var(--muted);margin:8px 0 0;line-height:1.6}
+#btcard #bnotes{margin-top:16px;color:var(--muted)!important;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#btcard #bnotes:empty{display:none}
+#app #btcard[data-detail-state] #bcontext{display:none!important}
+#btcard #signal-full-context{margin-top:16px;border:1px solid var(--muted);border-radius:8px;background:var(--panel2);min-width:0}
+#btcard #signal-full-context summary{min-height:44px;padding:10px 12px;cursor:pointer;color:var(--blue);overflow-wrap:anywhere;border-radius:8px}
+#btcard #signal-full-context summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#btcard #signal-full-context-text{padding:12px;margin:0;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#btcard .signal-detail-note{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);line-height:1.6}
+#btcard #signal-detail-state{padding:16px;border:1px dashed var(--line2);border-radius:8px;background:var(--panel2);overflow-wrap:anywhere}
+#btcard #signal-detail-state strong{display:block;font-weight:650;color:var(--text);margin-bottom:8px}
+#btcard #signal-detail-state p{color:var(--muted);line-height:1.6;margin:0}
+@media(max-width:350px){#btcard .lgrid{grid-template-columns:minmax(0,1fr)}#btcard .lcell.fw{grid-column:auto}}
+
+/* Explicitly distinguish unavailable levels from numeric values. */
+#app #btcard .lval[data-unavailable="true"]{font:400 14px/1.5 var(--font-ui)!important;color:var(--muted)!important}

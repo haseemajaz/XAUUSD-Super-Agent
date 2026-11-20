@@ -1,0 +1,38 @@
+VALIDATION REPORT — v2.5.21 live-readiness/cache-coherence audit
+Baseline v2.5.20: 497 tests. Added: 40. Total: 537.
+PASS source suite: 537/537 in 12.733 seconds.
+PASS packaged-copy suite: 537/537 (separate release-run log retained).
+PASS Python AST parsing and compilation: 113 files.
+PASS Node syntax checks: 1 standalone JavaScript file + 5 inline bundles.
+PASS production execution-marker scan: no order_send/TRADE_ACTION_DEAL/
+place_order/submit_order markers; no automatic order-execution feature added.
+PASS ZIP CRC, exact member set and all 235 payload SHA-256 digests verified.
+Manifest excludes itself; ZIP hash is in the adjacent .zip.sha256 file.
+Runtime logs/databases/account state, caches and old manifests excluded.
+
+Reproductions/regressions:
+- Baseline fresh quote + two-day-old M5 candle reported healthy; now unhealthy.
+- Baseline directional lifecycle accepted naive timestamps; now INVALID.
+- Live forming/future/stale/NaT/naive/duplicate/reverse frames rejected.
+- OHLC/volume faults, wrong spacing and missing required HTF block readiness.
+- Session gaps allowed; daily age allowance bounded; cutoff rechecked after latency.
+- Full-frame cache identity detects new bars, corrected old prices/volumes and
+  removed timeframes even when the last-bar cutoff has not changed.
+- Builder failure never rebinds old evidence; unchanged frames reuse bound report.
+- Actual desktop/web loop code exercised with mocked broker inputs.
+- Stale candle input blocked before scanning; late quote before export blocked;
+  late quote after export clears current UI/does not mark a successful cycle.
+- Quote aging during account observation blocks paper admission; aging during
+  post-admission audit flush blocks alert and cooldown publication, not the already
+  admitted paper trade. No atomic external-call transaction is claimed.
+
+Paper ledger and tracker schemas remain 3. Absolute audit-path binding unchanged.
+Live closure uses nominal UTC intervals, not a broker trading-session calendar.
+D1 permits three intervals + 30 seconds after nominal close; other supported
+frames two intervals + 30 seconds. Conservative holiday/reopen/DST blocks possible.
+Historical/offline analytical APIs remain independent of current wall-clock age.
+Saved exports remain timestamped snapshots, not perpetually live tickets.
+
+Not validated: real Windows/Tk/MT5, NTFS/antivirus contention, broker-specific daily/
+weekly cutoffs, long-volume performance/soak, empirical fills, physical power loss.
+Existing audit receipt scaling/retention and partial-tail forensic gates remain.

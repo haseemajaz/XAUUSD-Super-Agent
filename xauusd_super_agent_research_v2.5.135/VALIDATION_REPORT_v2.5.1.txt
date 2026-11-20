@@ -1,0 +1,39 @@
+XAUUSD SUPER AGENT RESEARCH EDITION v2.5.1
+PRE-ENHANCEMENT AUDIT VALIDATION
+
+RESULT: PASS FOR RESEARCH / SHADOW USE
+
+Verification
+- Unit and regression tests: 152/152 passed
+- Python bytecode compilation: passed
+- Python AST parse: 90 files passed
+- Targeted accounting/calibration bugfix smoke: passed
+- Embedded JavaScript syntax: 5/5 scripts passed
+- Automatic order execution calls: none found
+- ZIP and per-file checksum verification: passed
+
+Correctness areas verified
+- Censored outcomes are excluded from win-rate denominator.
+- Point probability, lower bound and release probability are distinct.
+- Sparse prior-only calibration cannot release a signal.
+- Textual false outcomes cannot become wins.
+- Take-profit limit fills are not worsened by slippage.
+- OHLC, timezone, spread and event-config inputs fail closed.
+- Broker tick freshness, crossing and numeric validity are checked.
+- Feed health uses broker tick time.
+- Final MFE/MAE is persisted on trade closure.
+- Lifecycle and portfolio timestamps normalize to UTC.
+- Broker minimum distance uses estimated executable entry.
+- Live scanner database degradation is no longer silent.
+
+Known remaining debt
+- Nine compact silent-exception handlers remain in legacy analytics/UI paths;
+  the live scanner database-write path was fixed. These should be replaced as
+  their modules are split behind characterization tests.
+- patterns.py and server.py remain large and should be modularized before major
+  feature additions.
+
+Environment limitations
+- Flask and MetaTrader5 are unavailable in this Linux container. Live route,
+  terminal, broker-history and reconnect testing still require Windows + MT5.
+- Engineering checks do not establish profitability.

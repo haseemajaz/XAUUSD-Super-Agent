@@ -1,0 +1,31 @@
+VALIDATION REPORT — v2.5.34
+
+Delivered v2.5.33 baseline ZIP SHA-256:
+0a052cf775f1c7f873b94e3dfd84c2c600ed8c9bb150842d56ec87d09bb271ce
+CRC and all 290 payload hashes verified. Unchanged baseline: 1030/1030 tests, 21.479s.
+
+Source: Ran 1075 tests in 20.507s, OK.
+Clean staged tree: Ran 1075 tests in 20.975s, OK.
+New regressions: 45 methods in tests/test_v2534_research_inputs.py.
+Python AST and compileall: 132 files passed.
+JavaScript node --check: 2 standalone files + 5 inline bundles passed.
+Schema versions unchanged: web 4, paper 3, tracker 3.
+No strategy, application dependency or automatic-order capability added.
+Live MT5 SDK backtesting remains intentionally disabled for shared ownership safety.
+
+Package build verifies exact member set, ZIP CRC and every payload SHA-256.
+294 payload files plus RELEASE_MANIFEST_v2.5.34.sha256.
+Archive digest is in the separate ZIP .sha256 sidecar.
+ZIP-reconstructed packaged tree: Ran 1075 tests in 21.640s, OK.
+Final packaging changes only this validation record; the final ZIP is also reconstructed
+and its full suite rerun, with success checked before delivery.
+
+Platform: Linux Python 3.13 with installed Flask QA support.
+Fixtures are synthetic; production CSV/scorer/news/atomic-write/identity functions and tiny
+actual CLI runs were exercised. Some detector/backtester/MTF wiring tests use mocks.
+Native Windows/Python 3.12/Tk/MT5 broker startup/fills were not available.
+No performance/profitability, data-provider completeness or production certification is implied.
+CSV hashes/aware times/geometry do not prove candle finality or intended timeframe cadence.
+Explicit calendar requests are honored; complete historical coverage is still caller-owned.
+Naive/overprecision stored data needs verified reconciliation, not guessing/truncation/deletion.
+Upgrade with every launcher stopped, coordinated backup and preserved bindings/history/risk/audit.

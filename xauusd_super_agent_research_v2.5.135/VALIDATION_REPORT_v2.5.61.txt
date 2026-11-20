@@ -1,0 +1,20 @@
+XAUUSD Super Agent Research v2.5.61 — validation
+
+Restored v2.5.60: ZIP SHA-256/CRC/exact membership/all 406 payloads verified.
+New regression methods: 63; baseline 41 failures, 6 errors, 16 passes.
+Patched focused suite: 63 passed.
+Patched source suite: 2,023 passed, no skips (1,960 existing + 63 new).
+Clean-stage suite: 2,023 passed, no skips.
+Extracted-archive suite: 2,023 passed, no skips.
+Python AST/compile: 167 passed.
+JavaScript syntax: 2 standalone + 5 inline passed.
+Static non-test AST direct order_send call sites: 0 found.
+Manifest: all 410 payloads verified; manifest excludes itself.
+ZIP CRC/exact membership/all 410 payload SHA-256 hashes: verified.
+Existing assertions/fixtures retained; old test edits are version expectations only.
+Scanner early configuration rejection is mocked/AST tested, not native MT5/Tk.
+Lightweight voter inputs remain supported; absent provenance/geometry is not attested.
+Vote score is a normalized directional margin, not a calibrated probability.
+Schemas unchanged: web/paper/tracker 4/3/3; OHLC manifest 1; Monte Carlo 1.
+No native Windows/MT5/broker/demo or profitability/bug-free certification.
+Existing shared/legacy-path suite warnings are not claimed resolved.

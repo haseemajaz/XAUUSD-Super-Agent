@@ -1,0 +1,29 @@
+/* Overview Radar header, controls and explanatory states only. */
+#app #tab-radar .radar-summary{padding:16px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0;flex-shrink:0}
+#app #overview-radar-heading{font:650 18px/1.5 var(--font-ui)!important;color:var(--text);margin:0 0 8px;letter-spacing:0}
+#app #tab-radar .radar-summary p{font:14px/1.5 var(--font-ui);color:var(--muted);margin:0;overflow-wrap:anywhere}
+#app #tab-radar .radar-tools{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:16px;min-width:0}
+#app .overview-radar-filter-group{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+#app #overview-radar-filter-heading{font:600 14px/1.5 var(--font-ui)!important;color:var(--text);margin:0 0 4px;letter-spacing:0}
+#app #tab-radar .radar-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 12px;min-width:0;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);color:var(--text);font:500 14px/1.5 var(--font-ui);text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#app #tab-radar .radar-filter.active{border-color:var(--blue);background:var(--b2);color:var(--blue);font-weight:650}
+#app .overview-radar-filter-state{flex:0 0 auto;font:500 14px/1.5 var(--font-ui)}
+#app #tab-radar .radar-counts{font:14px/1.6 var(--font-ui);color:var(--muted);white-space:normal;overflow-wrap:anywhere;margin:0}
+#app #tab-radar #overview-radar-summary{color:var(--text);font-weight:600}
+#app #overview-radar-clear,#app #tab-radar .radar-export{display:flex;justify-content:center;align-items:center;min-height:44px;min-width:0;padding:10px 12px;margin:0;border:1px solid var(--blue);border-radius:8px;background:var(--panel);color:var(--blue);font:600 14px/1.5 var(--font-ui);text-align:center;white-space:normal;overflow-wrap:anywhere;text-decoration:none;cursor:pointer;box-sizing:border-box}
+#app #tab-radar .radar-export:hover{text-decoration:underline;text-underline-offset:3px}
+#app .overview-radar-export-group{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:16px;min-width:0}
+#app #tab-radar .radar-summary [hidden]{display:none!important}
+#app #tab-radar .radar-filter:focus-visible,#app #overview-radar-clear:focus-visible,#app #tab-radar .radar-export:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#app #tab-radar .radar-empty[data-overview-radar-state]{padding:24px 16px;margin:6px;border:1px dashed var(--line2);border-radius:8px;background:var(--panel2);font:14px/1.6 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#app #tab-radar .radar-empty[data-overview-radar-state] strong{display:block;font:650 16px/1.5 var(--font-ui)!important;color:var(--text);margin:0 0 8px}
+#app #tab-radar .radar-empty[data-overview-radar-state] p{margin:0}
+
+#app #tab-radar .radar-export[aria-disabled=true]{background:var(--panel2);border-color:var(--line2);color:var(--muted);cursor:not-allowed;text-decoration:none}
+
+#app .overview-export-details{border:1px solid var(--line2);border-radius:8px;background:var(--panel2);overflow-wrap:anywhere}
+#app .overview-export-details>summary{min-height:44px;padding:10px 12px;cursor:pointer;color:var(--blue);font:600 14px/1.5 var(--font-ui);border-radius:8px}
+#app .overview-export-details>summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#app #tab-radar .overview-export-details p{padding:0 12px 12px}
+#app #tab-radar #overview-export-status{padding:10px 12px;border:1px solid var(--line2);border-left:3px solid var(--blue);border-radius:8px;background:var(--panel2);color:var(--text)}
+#app #tab-radar #overview-export-status[data-state="error"]{border-left-color:var(--gold)}

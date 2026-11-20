@@ -1,0 +1,66 @@
+[
+  {
+    "selector": "#diag-title",
+    "color": "rgb(32, 42, 56)",
+    "bg": "rgb(255, 255, 255)",
+    "border": "rgb(32, 42, 56)",
+    "font": "24px",
+    "ratio": 14.485698353089925
+  },
+  {
+    "selector": "#diag-intro",
+    "color": "rgb(82, 98, 122)",
+    "bg": "rgb(255, 255, 255)",
+    "border": "rgb(82, 98, 122)",
+    "font": "16px",
+    "ratio": 6.200417335618319
+  },
+  {
+    "selector": "#diag-msg",
+    "color": "rgb(32, 42, 56)",
+    "bg": "rgb(247, 249, 251)",
+    "border": "rgb(32, 42, 56)",
+    "font": "16px",
+    "ratio": 13.725620663503042
+  },
+  {
+    "selector": "#diag-retry",
+    "color": "rgb(82, 98, 122)",
+    "bg": "rgb(247, 249, 251)",
+    "border": "rgb(82, 98, 122)",
+    "font": "14px",
+    "ratio": 5.875075832015494
+  },
+  {
+    "selector": ".diag-eyebrow",
+    "color": "rgb(21, 95, 196)",
+    "bg": "rgb(255, 255, 255)",
+    "border": "rgb(21, 95, 196)",
+    "font": "14px",
+    "ratio": 6.05907785231437
+  },
+  {
+    "selector": ".diag-safety",
+    "color": "rgb(139, 89, 0)",
+    "bg": "rgb(243, 238, 230)",
+    "border": "rgb(139, 89, 0)",
+    "font": "16px",
+    "ratio": 5.155855130245664
+  },
+  {
+    "selector": ".diag-close",
+    "color": "rgb(32, 42, 56)",
+    "bg": "rgb(247, 249, 251)",
+    "border": "rgb(183, 195, 210)",
+    "font": "14px",
+    "ratio": 13.725620663503042
+  },
+  {
+    "selector": "#connectionHelpClose",
+    "color": "rgb(21, 95, 196)",
+    "bg": "rgb(232, 239, 249)",
+    "border": "rgb(21, 95, 196)",
+    "font": "14px",
+    "ratio": 5.235525803560336
+  }
+]

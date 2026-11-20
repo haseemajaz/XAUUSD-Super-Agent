@@ -1,0 +1,49 @@
+XAUUSD Super Agent Research v2.5.77 — validation
+
+Baseline v2.5.76 ZIP SHA-256:
+769a8b76f607c043179f2a757931c74da4b2732d9147e0734a24d31b955c773a
+CRC, exact membership and all 476 baseline payload hashes verified before extraction.
+Final source full suite: 2,787 passed.
+Clean-stage full suite: 2,787 passed.
+Exact final ZIP fresh-extraction suite: 2,787 passed (required delivery gate).
+Retained executed tests 2,747; new regression/control methods 40.
+Retained static methods 2,734; assertion calls/statements 4,746 -> 4,746.
+Only three retained build-identity expectations changed; other prior tests identical.
+No retained method/assertion/fixture removed, no tolerance relaxed or retained test skipped.
+Baseline final reproduction: 40 methods, 26 unique nonpassing, 14 passing controls.
+40 failure entries include repeated subtests, not 40 independent production bugs.
+Final targeted file passes all 40 methods. Reproduction/probe logs retained.
+
+All 707 frozen replay comparisons successful and identical in both versions:
+245 calibration + 144 detector + 79 event + 16 tick + 43 walk-forward + 180 artifact.
+Artifact matrix uses real legacy engine/analyzer/reader, six intraday timeframes,
+BUY/SELL, target/stop and flat/signed expiry marks, holding horizons 1/2/4 bars.
+Expected 2R/-1R/quarter-R marks and index/holding identities checked separately.
+Artifact normalization removes only generated timestamps and provenance build_version;
+configuration/hash, runtime, records, summaries and numeric fields retained exactly.
+No numeric tolerance applied. Fixture/scenario hashes and strict reviewer included.
+Final clean-stage outputs equal reviewed patched outputs exactly in all 707 cases.
+Synthetic compatibility controls, not independent strategy observations or fill proof.
+
+Python AST: 189 passed. JavaScript: two standalone + five inline passed.
+Scoped direct non-test order_send calls zero; not dynamic/security proof.
+Scoped legacy span-EWM calls zero; no indicator formula change.
+Shared artifact consumer scope: analyzer, retained tail, publication and HTTP saved/cache.
+Software archive 480 hashed payloads; 481 members including self-excluded manifest.
+CRC, exact membership and post-extracted-test payload verification are delivery gates.
+Final exact archive hash and gate status in final_archive_integrity.json (evidence ZIP).
+Runtime caches/logs/databases and audit dependency binaries excluded from software ZIP.
+
+Linux Python 3.13.14, pandas 3.0.6, NumPy 2.5.3, SciPy 1.18.1,
+Flask 3.1.3, Flask-CORS 6.0.5, Werkzeug 3.1.9.
+Production logic change only backtest_artifact.py, plus build identity.
+Timed records require positive observed holding count and exit index identity;
+positive exit, target/stop consistency, expired mark inside bracket, raw signed pnl_r,
+one-decimal rr and excursions covering the exit move. Existing fill policy unchanged.
+Untimed historical compatibility remains less corroborated; missing evidence not invented.
+No feature, dependency, live execution, strategy tuning, migration or evidence rewrite.
+Source candles/intrabar order/broker fills not authenticated by internal coherence.
+Back up runtime data/models/evidence, extract fresh and preserve old artifact identities.
+Real broker replay, deployment dependency and native Windows/MT5 shadow validation remain
+open gates. Keep enhancements paused until those acceptance gates complete.
+Not a whole-software bug-free, security, profitability or broker-fill certification.

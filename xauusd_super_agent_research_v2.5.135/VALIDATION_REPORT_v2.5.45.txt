@@ -1,0 +1,37 @@
+XAUUSD Super Agent Research v2.5.45 — validation
+
+Baseline recovered from delivered v2.5.44 archive after workspace interruption:
+archive SHA-256 and every manifest payload checksum verified before extraction.
+Existing Flask QA dependencies restored; release requirements unchanged.
+
+Source: 1,341/1,341 tests passed (18.057s).
+Clean staging copy: 1,341/1,341 tests passed (16.333s).
+Python: 147 files AST-parsed and compiled successfully.
+JavaScript: 2 standalone files and 5 embedded bundles passed node --check.
+New regressions: 24 methods, including 13 public-consumer refusal subcases,
+real SQLite pending-row contamination, failed/native-late cleanup and commit,
+BEGIN/transaction-state failures, explicit reopen and event transaction ownership.
+Prior v2.5.44 against new methods: 32 failure outcomes and 2 errors including
+subcases; no skips. Regression outcomes are not independent bug counts.
+Independent baseline reproduction: persisted signal count 0 before unrelated
+False-returning event call, then 1 after it despite prior failed rollback.
+No existing behavioral assertions were weakened.
+
+Packaging checks require ZIP CRC, exact membership, payload SHA-256 and no
+bundled databases/caches/logs. Manifest excludes its own checksum.
+Final extracted ZIP is tested after packaging; observed results and archive
+digest are supplied in the release handoff/sidecar.
+
+Schemas: web/paper/tracker 4/3/3; OHLC manifest 1.
+No strategy expansion, dependency or order-execution addition.
+No broker/production account histories used.
+
+Limits: quarantine is per instance, not a durable/global/security lock. Native
+close/rollback attempts are not guaranteed successful disposal. Commit errors
+can follow persistence: inspect coordinated state before explicit restart/
+reopen and retry. Broker reconnect does not heal ledger quarantine. Privileged
+raw ledger.db access is outside managed API protection.
+Existing hard-link-capable local/same-filesystem backup requirements apply.
+Native Windows/Python 3.12/Tk/MT5, hardware power loss, sustained contention,
+forced-kill/WAL/coordinated restore and broker demo-shadow validation remain
+outstanding pre-enhancement gates.

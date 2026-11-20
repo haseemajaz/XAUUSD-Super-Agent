@@ -1,0 +1,31 @@
+VALIDATION REPORT — v2.5.20 tracker-publication recovery audit
+Baseline v2.5.19: 466 tests. Added: 31. Total: 497.
+PASS source suite: 497/497 in 6.825 seconds.
+PASS packaged-copy suite: 497/497 (release-run log retained separately).
+PASS Python AST parsing and compilation: 111 files.
+PASS Node syntax checks: 1 standalone JavaScript file + 5 inline bundles.
+PASS production execution-marker scan: no order_send/TRADE_ACTION_DEAL/
+place_order/submit_order markers; no automatic order-execution feature added.
+PASS ZIP CRC, exact member set and all 230 payload SHA-256 digests verified.
+Manifest excludes itself; ZIP hash is in the adjacent .zip.sha256 file.
+Runtime logs/databases/account state, caches and old manifests excluded.
+
+Recovery coverage:
+- Committed state before mirror failure; append failure and partial multi-event batch.
+- Complete append before ack; ack-state replacement refusal; false success receipt.
+- Two forced subprocess exit boundaries on Linux and four independent writers.
+- Eight concurrent threads with one logical transition/idempotent audit record.
+- Originating version preserved, full receipt/packet validation, corrupt audit chain,
+  deleted acknowledged tail, wrong/missing/aliased target, truncated/duplicate receipts.
+- Pending intent independent of capped display history; no silent historical backfill.
+- Tracker schema-2 -> 3 backup/migration and rejection of downgraded queue headers.
+- Public journal/path redaction and retained history qualified by receipt payloads.
+- Windows path-case aliases and normalized lock identity (simulated, not real Windows).
+- Desktop/web idempotent-sink integration and startup/offline recovery checks.
+
+Paper ledger stays schema 3; tracker becomes schema 3. Audited state is audit-path
+pinned. Receipts are not automatically pruned/relocated. Mirror-only library mode
+is not audited history. Process-exit tests are not physical power-loss certification.
+Not tested: actual Windows/Tk/MT5 recovery, NTFS/antivirus contention, long-volume
+soak, broker fills, authoritative-state destruction or coordinated malicious rewrites.
+Remaining scaling/retention, partial-tail forensics and broker-shadow gates apply.
