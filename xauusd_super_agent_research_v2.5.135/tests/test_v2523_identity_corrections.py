@@ -2,7 +2,6 @@
 import hashlib
 import json
 import multiprocessing
-import sqlite3
 import tempfile
 import threading
 import unittest
@@ -15,7 +14,7 @@ import numpy as np
 import pandas as pd
 from audit_log import AuditLogger
 from candle_logic import CandleEvaluation, evaluate_candle_logics
-from ledger_identity import canonical_signal_id, resolve_signal_id, stamp_text
+from ledger_identity import canonical_signal_id, resolve_signal_id
 from trade_ledger import TradeLedger
 
 UTC=timezone.utc
@@ -190,7 +189,7 @@ class CandleCorrectionTests(unittest.TestCase):
         cid=self.record();before=self.candle(cid);self.record(logic=list(reversed(self.logic)))
         self.assertEqual(self.candle(cid),before);self.assertEqual(self.audit_packets(),[])
     def test_logic_only_correction_is_audited(self):
-        cid=self.record();self.record(logic=[CandleEvaluation('Doji',False,.55,'previous-bar correction')])
+        self.record();self.record(logic=[CandleEvaluation('Doji',False,.55,'previous-bar correction')])
         packets=self.audit_packets();self.assertEqual(len(packets),1)
         self.assertEqual(packets[0]['before']['close'],packets[0]['after']['close'])
         self.assertNotEqual(packets[0]['logic_before'],packets[0]['logic_after'])

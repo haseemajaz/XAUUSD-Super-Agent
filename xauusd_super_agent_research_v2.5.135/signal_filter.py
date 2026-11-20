@@ -21,9 +21,7 @@ Usage in scanner.py — replace the filtering block with:
 import numpy as np
 import pandas as pd
 from datetime import datetime, timezone, timedelta
-from collections import defaultdict
-from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 from zoneinfo import ZoneInfo
 import threading
 import copy
@@ -159,7 +157,6 @@ def compute_htf_bias(df_h1: pd.DataFrame, df_h4: Optional[pd.DataFrame] = None) 
         if n >= 20:
             recent_h = max(h[-20:])
             recent_l = min(l[-20:])
-            width = recent_h - recent_l
             position=range_position(cur,float(recent_l),float(recent_h))
             if position > 0.65:
                 bull += 1 * weight
@@ -283,7 +280,6 @@ def recalibrate_confidence(pattern, htf_bias: dict, regime: dict,
     if regime.get('name', 'NEUTRAL') not in ('NEUTRAL', 'TRENDING_UP', 'TRENDING_DOWN', 'VOLATILE', 'RANGING'):
         raise ValueError('Unknown scoring regime')
     direction = pattern.direction
-    blocking_reason = ""
     points = 0
     grade_notes = []
 
@@ -750,20 +746,20 @@ def format_signal_report(pattern, htf_bias: dict, regime: dict,
     kz_str = f"✅ {kz_name}" if kz_active else "⚠️ Outside KZ"
 
     lines = [
-        f"╔═══════════════════════════════════════════",
+        "╔═══════════════════════════════════════════",
         f"║ {stars} Grade {grade}  |  {pattern.timeframe}  |  {pattern.signal}",
         f"║ {pattern.name}",
-        f"╠═══════════════════════════════════════════",
+        "╠═══════════════════════════════════════════",
         f"║ Confidence : {pattern.confidence:.0f}%",
         f"║ Entry      : {pattern.entry:.2f}",
         f"║ Stop Loss  : {pattern.stop_loss:.2f}  (Risk: {abs(pattern.entry-pattern.stop_loss):.2f})",
         f"║ Take Profit: {pattern.take_profit:.2f}  (R:R {pattern.rr})",
-        f"╠═══════════════════════════════════════════",
+        "╠═══════════════════════════════════════════",
         f"║ HTF Bias   : {htf_bias['bias']} (strength {htf_bias['strength']}/10)",
         f"║ Regime     : {regime['name']}  (ATR={regime['atr']:.1f})",
         f"║ Session    : {kz_str}",
-        f"╠═══════════════════════════════════════════",
+        "╠═══════════════════════════════════════════",
         f"║ {pattern.notes[:120]}",
-        f"╚═══════════════════════════════════════════",
+        "╚═══════════════════════════════════════════",
     ]
     return "\n".join(lines)

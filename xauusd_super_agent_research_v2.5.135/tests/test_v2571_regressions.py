@@ -1,5 +1,5 @@
 """Remaining EMA consumers, signed smoothing and zero-baseline volume controls."""
-import ast,math,unittest,copy
+import ast,math,unittest
 from decimal import Decimal,localcontext
 from pathlib import Path
 from unittest.mock import patch

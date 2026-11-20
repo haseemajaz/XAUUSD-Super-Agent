@@ -38,6 +38,15 @@ Open [START_HERE_v2.5.135.md](START_HERE_v2.5.135.md) for the complete app, setu
 
 ---
 
+## Vendored assets & charting
+
+Chart.js 4.4.1 is vendored exactly once, at `static/vendor/chart.umd.js`;
+the browser edition references the same build (the release builder injects
+it into `browser_edition/` at package time — see `browser_edition/VENDOR.md`).
+The desktop terminal (`xau_terminal.html`) deliberately does **not** use
+Chart.js: its hand-drawn canvas chart is a design decision (custom
+crosshair/overlay rendering with no library dependency), not an omission.
+
 ## Previous delivery — v2.5.134 (historical)
 
 Open [START_HERE_v2.5.134.md](START_HERE_v2.5.134.md) for the merged complete app, setup, verification and limits. Earlier guides, manifests and validation records are historical. Execution remains disabled.

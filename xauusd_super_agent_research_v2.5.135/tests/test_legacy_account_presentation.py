@@ -1,7 +1,6 @@
 """Synthetic tests of the legacy currency and Tk freshness presentation."""
 import importlib.util
 import io
-import math
 import re
 import sys
 import unittest

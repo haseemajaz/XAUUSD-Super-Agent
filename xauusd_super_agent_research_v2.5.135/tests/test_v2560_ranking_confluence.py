@@ -1,5 +1,4 @@
 """Direct ranking hierarchy and honest finite directional-evidence summaries."""
-import copy
 import math
 import unittest
 from datetime import datetime,timezone

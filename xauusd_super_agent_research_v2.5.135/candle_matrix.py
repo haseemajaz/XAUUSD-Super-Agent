@@ -8,7 +8,6 @@ from indicator_math import ema_series
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 import json
 import math
 import copy

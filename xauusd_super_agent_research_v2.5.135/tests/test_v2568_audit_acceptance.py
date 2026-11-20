@@ -1,6 +1,6 @@
 """Pre-enhancement audit acceptance regressions retained for v2.5.68.
 """
-import unittest, math, json
+import unittest, math
 import numpy as np
 import pandas as pd
 import candle_matrix as cm

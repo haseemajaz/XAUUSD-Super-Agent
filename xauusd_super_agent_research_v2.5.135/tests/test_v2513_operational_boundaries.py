@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -144,8 +143,6 @@ if __name__ == '__main__':
 class BrokerAndPortfolioBoundaryTests(unittest.TestCase):
     def feed_module(self):
         # Load extension dependencies outside patch.dict's module rollback.
-        import pandas
-        import numpy
         import importlib.util
         import sys
         from unittest.mock import patch

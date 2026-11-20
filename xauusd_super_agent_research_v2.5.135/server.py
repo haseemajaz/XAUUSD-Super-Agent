@@ -8,6 +8,7 @@ import time
 import json
 import sys
 import traceback
+import logging
 import csv
 import io
 import math
@@ -24,6 +25,8 @@ from operational_log import warn_rate_limited
 from runtime_identity import require_same_account, require_fresh_tick
 from runtime_lease import RuntimeLease
 from runtime_workers import RuntimeWorkers
+
+log = logging.getLogger("xauusd.server")
 
 runtime_workers = None
 runtime_start_lock = threading.Lock()
@@ -49,7 +52,7 @@ from alligator_context import collect_alligator_context
 try:
     BacktestCancelled = RuntimeError
     from backtest import (
-        BacktestCancelled, run_backtest, detect_regime, confluence_score,
+        BacktestCancelled, run_backtest, detect_regime, confluence_score,  # noqa: F401, F811 (availability import; names are the API surface)
         RESULTS_FILE,
     )
     BACKTEST_AVAILABLE = True
@@ -91,7 +94,7 @@ try:
 except Exception as _db_err:
     DB_IMPORTED = False
     DB_AVAILABLE = False
-    print(f"[DB] Warning: {_db_err}")
+    log.warning(f"[DB] Warning: {_db_err}")
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
@@ -727,7 +730,6 @@ def _legacy_api_bt_run():
 
             from backtest import Backtester, analyze_results, monte_carlo
             all_trades = []
-            total_tfs  = len(dfs)
 
             for i, (tf, df) in enumerate(dfs.items()):
                 if bt_cancel_event.is_set():
@@ -1298,7 +1300,6 @@ def scanner_loop():
                 fib_fvg = packets.fib_fvg
                 smc_price_action = packets.smc_price_action
                 ma_rsi = packets.ma_rsi
-                gold_context = packets.gold_context
                 gold_intelligence = packets.gold_intelligence
                 tracker_snapshot = packets.tracker_snapshot
                 fib_research_report = packets.fib_research_report
@@ -1581,6 +1582,8 @@ def _start_runtime_locked(lease):
 ADOPT_LEGACY_RESEARCH = False
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     import argparse
     parser = argparse.ArgumentParser(description="XAUUSD research web scanner")
     parser.add_argument('--adopt-legacy-research-profile', action='store_true',

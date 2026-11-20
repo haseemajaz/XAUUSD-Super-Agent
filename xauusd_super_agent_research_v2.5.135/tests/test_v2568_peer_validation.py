@@ -80,7 +80,7 @@ class PeerValidation(unittest.TestCase):
     def test_fib_does_not_emit_inverted_stop_geometry(self):
         # An old inverted gap can be back on the wrong side of current price.
         f=frame()
-        gap=fib._fvg_map(f.assign(High=f.High+1),99.,1.)
+        fib._fvg_map(f.assign(High=f.High+1),99.,1.)
         template={'type':'BULLISH','status':'FILLED','inverted':True,'inversion_direction':'BEARISH',
           'low':90.,'high':91.,'midpoint':90.5,'gap_size':1.,'quality_score':70.,'distance_from_price':8.,
           'freshness':'OLD','entry_models':{'aggressive':91.,'consequent_encroachment':90.5,'deep_mitigation':90.25}}

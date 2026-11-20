@@ -1,5 +1,5 @@
 """Volume-indicator neutrality/finite arithmetic and pre-score geometry guards."""
-import copy,math,re,unittest
+import copy,math,unittest
 from decimal import Decimal,localcontext
 from unittest.mock import patch
 import numpy as np

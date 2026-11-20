@@ -170,7 +170,6 @@ class GoldPacketTests(unittest.TestCase):
         read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Attribute) and n.body[0].value.func.attr=='load_gold_context')
         build=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and isinstance(n.value,ast.Call) and isinstance(n.value.func,ast.Attribute) and n.value.func.attr=='build_gold_intelligence')
         for exc in (ValueError('bad <script> source'),OSError('locked source'),csv.Error('bad CSV')):
-            from types import SimpleNamespace
             scope={'b':SimpleNamespace(load_gold_context=Mock(side_effect=exc),build_gold_intelligence=build_gold_intelligence),
                 'frames':{'H1':frame()},'gold_context_path':'fixture.csv','as_of':NOW,
                 'csv':csv,'print':Mock()}
@@ -182,7 +181,6 @@ class GoldPacketTests(unittest.TestCase):
 
     def test_unexpected_loader_programming_errors_are_not_silently_swallowed(self):
         # v2.5.136 (One Engine): the shared block lives in scan_engine.py.
-        from types import SimpleNamespace
         tree=ast.parse((ROOT/'scan_engine.py').read_text())
         read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Attribute) and n.body[0].value.func.attr=='load_gold_context')
         scope={'b':SimpleNamespace(load_gold_context=Mock(side_effect=RuntimeError('program bug'))),'gold_context_path':'fixture.csv','as_of':NOW,'csv':csv,'print':Mock()}

@@ -1,5 +1,4 @@
 """Malformed saved-data refusal contracts; isolated I/O, no broker connection."""
-import copy
 import hashlib
 import json
 import tempfile

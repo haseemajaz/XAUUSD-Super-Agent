@@ -1,11 +1,8 @@
 """Component tests using synthetic candles; no MT5 or broker acceptance implied."""
 import time, unittest
-from unittest.mock import patch
-from datetime import datetime,timezone
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from patterns import Direction,PatternType
 from alligator_context import collect_alligator_context
 from live_publication import safe_live_view
 ROOT=Path(__file__).resolve().parents[1]

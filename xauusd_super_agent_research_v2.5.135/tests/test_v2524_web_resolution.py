@@ -1,7 +1,6 @@
 """Synthetic web-research regressions; no real MT5 feed or broker fills."""
 import ast
 import copy
-import json
 import multiprocessing
 import sqlite3
 import tempfile

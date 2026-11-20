@@ -1,0 +1,16 @@
+# Ruff gate for v2.5.136+ (Step 4): E9 (syntax/runtime errors) + F (pyflakes).
+# Scope: production modules, tests, build tooling. Historical snapshots under
+# archive/ and HELPING_DOCS/ are preserved evidence, not maintained code.
+exclude = ["archive", "HELPING_DOCS", "docs", "logs", "data"]
+[lint]
+select = ["E9", "F"]
+
+# server.py / scanner.py import surface is a deliberate dependency seam:
+# scan_engine.builders_from_globals() reads their module globals, and the
+# exec-scope test harnesses assemble scopes from these imports. Trimming
+# "unused" F401 imports there breaks the engine seam (proven in Step 4).
+# server.py also re-imports names locally inside exec-extracted functions
+# (F811) because those functions run without module globals under test.
+[lint.per-file-ignores]
+"server.py" = ["F401", "F811"]
+"scanner.py" = ["F401"]

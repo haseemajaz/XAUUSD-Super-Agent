@@ -1,5 +1,4 @@
 """Fail-closed scoring inputs, routing and pre-claim batch staging."""
-import copy
 import math
 import unittest
 from contextlib import ExitStack

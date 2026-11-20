@@ -1,5 +1,4 @@
 """Finite regime evidence, truthful candle direction and shared RSI/DM edges."""
-import copy
 import json
 import math
 import unittest

@@ -44,7 +44,7 @@ class V22HardeningTests(unittest.TestCase):
                 base = ("2026-01-01T00:00:00+00:00", 1.0, "test", "", "BUY", "M5",
                         2000.0, 1999.0, 2002.0, 2.0, 80.0, "A", 5, "[]", "", "")
                 for index, (outcome, pnl) in enumerate((("win", 2.0), ("loss", -1.0), ("expired", 0.0))):
-                    cur = conn.execute("""INSERT INTO setups
+                    conn.execute("""INSERT INTO setups
                         (fired_at,fired_ts,name,pattern_type,direction,timeframe,entry,
                          stop_loss,take_profit,rr,confidence,grade,confluence_score,
                          confluence_cats,session_name,notes,outcome,pnl_r)

@@ -1,5 +1,5 @@
 from pathlib import Path
-import unittest,re,subprocess,shutil
+import unittest,subprocess,shutil
 ROOT=Path(__file__).resolve().parents[1]
 class SetupControlContracts(unittest.TestCase):
  @classmethod

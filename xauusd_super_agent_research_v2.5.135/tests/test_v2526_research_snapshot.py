@@ -2,7 +2,6 @@
 import ast
 from contextlib import closing
 import copy
-import hashlib
 import json
 import multiprocessing
 import os

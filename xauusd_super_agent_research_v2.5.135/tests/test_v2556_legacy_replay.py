@@ -4,8 +4,6 @@ import io
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime,timezone
-from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 import pandas as pd

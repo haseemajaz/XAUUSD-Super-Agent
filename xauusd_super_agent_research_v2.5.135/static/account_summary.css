@@ -12,7 +12,7 @@
 #right #acct .aval{font:700 16px/1.5 var(--font-mono);font-size:16px!important;margin:0;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
 #accountPrivacyNote{margin:0;color:var(--muted);font:14px/1.5 var(--font-ui);padding:12px 0;overflow-wrap:anywhere}
 
-@media(max-width:380px){#right #acct .account-wide .acell{grid-column:1/-1}#right #acct .account-wide .aval{font-size:14px!important}}
+@media(max-width:350px){#right #acct .account-wide .acell{grid-column:1/-1}#right #acct .account-wide .aval{font-size:14px!important}}
 
 /* Account currency is broker-reported; values are never converted. */
 #right #acct .account-currency-status{font:14px/1.5 var(--font-ui);color:var(--muted);margin:0 0 12px;overflow-wrap:anywhere}

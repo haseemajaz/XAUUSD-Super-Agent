@@ -1,7 +1,6 @@
 """Native SDK failure states, failed construction and signal ownership."""
 import ast
 import importlib.util
-import os
 from pathlib import Path
 import signal
 import sqlite3
@@ -287,7 +286,7 @@ class ScannerResourceTests(unittest.TestCase):
         obj._start_loop.assert_called_once();self.ledger.close.assert_called_once()
 
     def test_concurrent_duplicate_start_cannot_close_active_resources(self):
-        obj=self.cls();entered=threading.Event();release=threading.Event();failures=[]
+        obj=self.cls();entered=threading.Event();release=threading.Event()
         def loop():entered.set();release.wait(3)
         obj._start_loop=loop
         t=threading.Thread(target=obj.start);t.start();self.assertTrue(entered.wait(2))

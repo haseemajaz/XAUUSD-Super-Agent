@@ -1,5 +1,5 @@
 from pathlib import Path
-import unittest,re
+import unittest
 R=Path(__file__).resolve().parents[1]
 class NavigationReadabilityContracts(unittest.TestCase):
  @classmethod

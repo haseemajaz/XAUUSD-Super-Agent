@@ -1,7 +1,6 @@
 """Ownership must outlive incomplete resource disposal; synthetic faults only."""
-import ast,os,sys,tempfile,threading,unittest
+import sys,tempfile,threading,unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock,patch
 import runtime_workers as rw
 from runtime_lease import RuntimeLease

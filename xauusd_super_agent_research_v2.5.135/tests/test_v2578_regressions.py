@@ -2,7 +2,6 @@
 import ast,copy,json,math,tempfile,threading,unittest
 from fractions import Fraction
 from pathlib import Path
-from unittest.mock import patch
 import numpy as np
 from flask import Flask,jsonify
 import backtest

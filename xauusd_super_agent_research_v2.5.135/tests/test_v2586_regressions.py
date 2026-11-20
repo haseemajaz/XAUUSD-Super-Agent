@@ -1,5 +1,4 @@
 """Overlapping warning reservations and deep audit-reader recovery; no live I/O."""
-import json
 import tempfile
 import threading
 import unittest

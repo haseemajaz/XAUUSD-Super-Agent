@@ -50,11 +50,40 @@ class TestBaselineManifest(unittest.TestCase):
         # v2.5.135). Files changed by the v2.5.136 programme itself are
         # excluded; every other present file must hash to baseline.
         changed_by_programme = {
-            "scanner.py", "server.py", "requirements.txt",
-            "SETUP_WINDOWS.bat", "DEEP_AUDIT_REPORT_v2.5.135.md",
-            "build_info.py", "README.md", "dashboard.py",
-            "dashboard.html", "xau_terminal.html", "DOCS.html",
-            "backtest.html", "radar.html", "view_radar.py",
+            "ARCHIVE_POLICY.md",
+            "BUILD_RELEASE.bat",
+            "CHANGELOG.md",
+            "DOCS.html",
+            "README.md",
+            "RELEASE_MANIFEST_v2.5.135.sha256",
+            "SETUP_WINDOWS.bat",
+            "alerts.py",
+            "asian_studies.py",
+            "backtest.html",
+            "backtest.py",
+            "build_release.py",
+            "calibration.py",
+            "candle_matrix.py",
+            "dashboard.html",
+            "fib_fvg_analysis.py",
+            "fib_fvg_research.py",
+            "gold_intelligence.py",
+            "gui_dashboard.py",
+            "ma_rsi_analysis.py",
+            "mt5_feed.py",
+            "patterns.py",
+            "playbook_strategies.py",
+            "radar.html",
+            "requirements.txt",
+            "research_backtest.py",
+            "scan_engine.py",
+            "scanner.py",
+            "server.py",
+            "signal_filter.py",
+            "smc_price_action.py",
+            "trade_radar.py",
+            "validate_filter.py",
+            "xau_terminal.html",
         }
         manifest = ROOT / "RELEASE_MANIFEST_v2.5.135.sha256"
         self.assertTrue(manifest.exists())
@@ -76,7 +105,7 @@ class TestBaselineManifest(unittest.TestCase):
             checked += 1
         self.assertGreater(checked, 50)
         # Spot-check two large untouched modules explicitly.
-        for rel in ("patterns.py", "trade_ledger.py"):
+        for rel in ("database.py", "trade_ledger.py"):
             actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, entries[rel], rel)
 

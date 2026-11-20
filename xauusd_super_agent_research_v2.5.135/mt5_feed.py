@@ -123,8 +123,8 @@ class MT5Feed:
                     # Symbol not found yet — proceed anyway, will retry each tick
                     self._symbol_ok = False
                     print(f"[MT5] WARNING  : {self.symbol} not found in Market Watch yet")
-                    print(f"[MT5] FIX      : In MT5 → Market Watch → right-click → Show All → find XAUUSD")
-                    print(f"[MT5] Scanning will start as soon as the symbol becomes available")
+                    print("[MT5] FIX      : In MT5 → Market Watch → right-click → Show All → find XAUUSD")
+                    print("[MT5] Scanning will start as soon as the symbol becomes available")
 
                 return True  # Connected to terminal — symbol retry happens in loop
 

@@ -1,0 +1,230 @@
+# Test suite index (v2.5.136, Step 4)
+
+Generated map of the 185 test modules in this directory to the
+subsystem they primarily cover. The suite is run with:
+
+    python -m unittest discover -s tests
+
+Per-release files (test_v25xx_*.py) are kept as immutable regression
+evidence for the release that introduced them; new cross-cutting tests
+should be named test_<subsystem>_*.py. Full consolidation into subsystem
+packages was NOT done in v2.5.136: several modules import each other
+(e.g. test_chart_snapshot_consistency imports test_v2527_live_publication
+fixtures) and the exec-scope harnesses resolve modules by bare name, so
+moving files would risk discovery/import breakage for no behavioural
+gain. The safe consolidation path is: (1) convert cross-test imports to
+a shared tests/fixtures package, (2) move one subsystem at a time with
+the full suite green between moves.
+
+## Backtest (3)
+- `test_event_backtester.py`
+- `test_v2553_backtest_lifecycle.py`
+- `test_v2554_backtest_evidence.py`
+
+## Candle matrix & evaluation (4)
+- `test_candle_logic.py`
+- `test_candle_matrix.py`
+- `test_v2565_candle_gate_integrity.py`
+- `test_v2567_candle_arithmetic.py`
+
+## Chart workspace & terminal UI (8)
+- `test_chart_snapshot_consistency.py`
+- `test_v25100_chart_navigation.py`
+- `test_v25116_chart_controls.py`
+- `test_v25134_chart_workspace.py`
+- `test_v2593_workspace.py`
+- `test_v2598_terminal_context.py`
+- `test_v2599_chart_selection.py`
+- `test_xau_terminal.py`
+
+## Core behaviour (22)
+- `test_asian_studies.py`
+- `test_calibration.py`
+- `test_data_manager.py`
+- `test_drift_health.py`
+- `test_gold_intelligence.py`
+- `test_host_access_revision.py`
+- `test_indicator_math.py`
+- `test_market_change_availability.py`
+- `test_market_context.py`
+- `test_mtf_engine.py`
+- `test_news_gate.py`
+- `test_playbook_strategies.py`
+- `test_portfolio_risk.py`
+- `test_quote_integrity_revision.py`
+- `test_regime_router.py`
+- `test_retest_freshness.py`
+- `test_risk_manager.py`
+- `test_signal_lifecycle.py`
+- `test_smc_price_action.py`
+- `test_strategy_voter.py`
+- `test_trade_ledger_checker.py`
+- `test_windows_setup.py`
+
+## Export & snapshots (6)
+- `test_analysis_export.py`
+- `test_v25118_market_snapshot.py`
+- `test_v2526_research_snapshot.py`
+- `test_v2535_snapshot_cadence.py`
+- `test_v2552_reader_snapshots.py`
+- `test_v259_export_ledger_integrity.py`
+
+## Fibonacci / FVG research (3)
+- `test_fib_fvg_analysis.py`
+- `test_fib_fvg_research.py`
+- `test_fib_fvg_tracker.py`
+
+## Identity, provenance & session clock (7)
+- `test_session_label_consistency.py`
+- `test_v25111_identity_prefilter.py`
+- `test_v25122_session_history.py`
+- `test_v2523_identity_corrections.py`
+- `test_v2537_provenance.py`
+- `test_v2557_session_clock.py`
+- `test_v2558_evaluation_clocks.py`
+
+## Legacy, account & reporting (5)
+- `test_demo_report.py`
+- `test_legacy_account_presentation.py`
+- `test_ma_rsi_analysis.py`
+- `test_v25112_account_summary.py`
+- `test_v2556_legacy_replay.py`
+
+## Live publication & readiness (8)
+- `test_alligator_context_publication.py`
+- `test_session_context_publication.py`
+- `test_v2520_tracker_publication.py`
+- `test_v2521_live_readiness.py`
+- `test_v2527_live_publication.py`
+- `test_v2542_backup_publication.py`
+- `test_v2566_readiness_binding.py`
+- `test_v256_state_integrity.py`
+
+## Opportunity radar (7)
+- `test_opportunity_export_integrity.py`
+- `test_opportunity_radar.py`
+- `test_trade_radar.py`
+- `test_v25109_radar_filters.py`
+- `test_v2511_radar_integrity.py`
+- `test_v25124_overview_radar.py`
+- `test_v25125_radar_cards.py`
+
+## Per-release regression suites (76)
+- `test_v24_research_accuracy.py`
+- `test_v25101_indicator_presentation.py`
+- `test_v25102_alert_presentation.py`
+- `test_v25104_presentation.py`
+- `test_v25105_timeframe_navigation.py`
+- `test_v25106_drawing_palette.py`
+- `test_v25107_overview_panels.py`
+- `test_v25108_strategy_views.py`
+- `test_v2510_context_integrity.py`
+- `test_v25110_setup_controls.py`
+- `test_v25111_status_readability.py`
+- `test_v25113_navigation.py`
+- `test_v25114_signal_list.py`
+- `test_v25115_strategy_filters.py`
+- `test_v25117_signal_categories.py`
+- `test_v25119_signal_detail.py`
+- `test_v25120_bias_context.py`
+- `test_v25121_signal_cards.py`
+- `test_v25123_review_navigation.py`
+- `test_v25126_connection_help.py`
+- `test_v25127_stored_outcomes.py`
+- `test_v25128_research_alert.py`
+- `test_v2512_pre_enhancement_integrity.py`
+- `test_v25130_selection_refresh.py`
+- `test_v25131_signal_list_accuracy.py`
+- `test_v25135_history_and_feed.py`
+- `test_v2513_operational_boundaries.py`
+- `test_v2514_admission_integrity.py`
+- `test_v2515_recovery_integrity.py`
+- `test_v2516_profile_quote_integrity.py`
+- `test_v2518_integration_integrity.py`
+- `test_v2519_research_boundaries.py`
+- `test_v251_bugfixes.py`
+- `test_v2522_admission_lineage.py`
+- `test_v2524_web_resolution.py`
+- `test_v2525_research_profile.py`
+- `test_v2528_runtime_ownership.py`
+- `test_v252_integrity.py`
+- `test_v2531_external_context.py`
+- `test_v2532_evidence_readers.py`
+- `test_v2533_numerical_reporting.py`
+- `test_v2534_research_inputs.py`
+- `test_v2536_tick_integrity.py`
+- `test_v2538_shutdown_serialization.py`
+- `test_v2539_http_boundary.py`
+- `test_v253_deep_audit.py`
+- `test_v2541_sqlite_migrations.py`
+- `test_v2543_sqlite_cleanup.py`
+- `test_v2544_binding_boundary.py`
+- `test_v2545_transaction_quarantine.py`
+- `test_v2546_runtime_quarantine.py`
+- `test_v2547_check_atomicity.py`
+- `test_v2548_close_excursions.py`
+- `test_v2549_close_outcomes.py`
+- `test_v254_pre_enhancement.py`
+- `test_v2550_mark_excursions.py`
+- `test_v2551_stored_outcomes.py`
+- `test_v2555_monte_carlo.py`
+- `test_v2559_scoring_boundaries.py`
+- `test_v255_validation_audit.py`
+- `test_v2560_ranking_confluence.py`
+- `test_v2561_voter_integrity.py`
+- `test_v2562_regime_routing.py`
+- `test_v2563_indicator_integrity.py`
+- `test_v2564_ma_rsi_integrity.py`
+- `test_v2568_audit_acceptance.py`
+- `test_v2568_peer_validation.py`
+- `test_v257_operational_integrity.py`
+- `test_v258_evidence_integrity.py`
+- `test_v2592_dashboard.py`
+- `test_v2592_lifecycle.py`
+- `test_v2594_interface.py`
+- `test_v2595_presentation.py`
+- `test_v2596_study_presentation.py`
+- `test_v2597_replay_presentation.py`
+- `test_v25_validation_and_ticks.py`
+
+## Position sizing (2)
+- `test_v2530_broker_sizing.py`
+- `test_v2540_generic_sizing.py`
+
+## Scanner lifecycle & regressions (29)
+- `test_server_hardening.py`
+- `test_v22_hardening.py`
+- `test_v23_hardening.py`
+- `test_v2517_startup_hotfix.py`
+- `test_v2529_resource_failures.py`
+- `test_v2568_deeper_regressions.py`
+- `test_v2569_regressions.py`
+- `test_v2570_regressions.py`
+- `test_v2571_regressions.py`
+- `test_v2572_regressions.py`
+- `test_v2573_regressions.py`
+- `test_v2574_regressions.py`
+- `test_v2575_regressions.py`
+- `test_v2576_regressions.py`
+- `test_v2577_regressions.py`
+- `test_v2578_regressions.py`
+- `test_v2579_regressions.py`
+- `test_v2580_regressions.py`
+- `test_v2581_regressions.py`
+- `test_v2582_regressions.py`
+- `test_v2583_regressions.py`
+- `test_v2584_regressions.py`
+- `test_v2585_regressions.py`
+- `test_v2586_regressions.py`
+- `test_v2587_regressions.py`
+- `test_v2588_regressions.py`
+- `test_v2589_regressions.py`
+- `test_v2590_regressions.py`
+- `test_v2591_regressions.py`
+
+## v2.5.136 programme (this release) (5)
+- `test_v25136_step0_foundations.py`
+- `test_v25136_step1_foundations.py`
+- `test_v25136_step2_one_engine.py`
+- `test_v25136_step3_one_look.py`
+- `test_v25136_step4_hygiene.py`

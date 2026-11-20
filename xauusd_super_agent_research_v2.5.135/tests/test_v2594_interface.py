@@ -1,5 +1,5 @@
 """UI regressions; synthetic Chromium feature/fault checks accompany release evidence."""
-import json,re,subprocess,unittest
+import json,subprocess,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 class InterfaceTests(unittest.TestCase):

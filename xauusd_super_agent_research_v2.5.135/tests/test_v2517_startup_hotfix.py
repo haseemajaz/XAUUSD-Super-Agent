@@ -251,7 +251,7 @@ class WholeCycleIntegrationTests(unittest.TestCase):
         source=ast.parse((ROOT/'server.py').read_text())
         nodes=[n for n in source.body if isinstance(n,ast.FunctionDef) and n.name in {'scanner_loop','_invalidate_live_state','_publish_live_cycle'}]
         with tempfile.TemporaryDirectory() as folder:
-            stop=threading.Event();df=self.frame();account={'account_identity_sha256':'a'*64}
+            stop=threading.Event();account={'account_identity_sha256':'a'*64}
             feed=SimpleNamespace(symbol='XAUUSDm',connect=lambda:True,disconnect=lambda:None,get_account=lambda:account,
                 get_tick=lambda:{'bid':100.,'ask':100.2,'mid':100.1,'spread':.2,'time':datetime.now(UTC),'symbol':'XAUUSDm'},get_ohlcv=lambda tf,**kw:self.frame(tf))
             state={'scan_count':0};scope={'MT5_AVAILABLE':True,'MT5Feed':lambda _:feed,'app_stop_event':SimpleNamespace(is_set=stop.is_set,wait=lambda _:stop.set() or True),

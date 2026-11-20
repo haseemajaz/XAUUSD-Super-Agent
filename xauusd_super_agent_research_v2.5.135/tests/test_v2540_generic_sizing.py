@@ -107,7 +107,7 @@ class GenericSizingEndpointTests(unittest.TestCase):
 
     def test_helper_failure_is_500_and_finite_not_success(self):
         try:
-            import generic_position_sizing
+            import generic_position_sizing  # noqa: F401 (import is the availability assertion)
         except ImportError:self.fail('strict sizing helper is unavailable')
         with patch('generic_position_sizing.estimate_position_size',side_effect=RuntimeError('fixture')),patch('traceback.print_exc') as trace:
             status,p=self.size();self.assertEqual(status,500);self.assertFalse(p['approved']);trace.assert_called_once()

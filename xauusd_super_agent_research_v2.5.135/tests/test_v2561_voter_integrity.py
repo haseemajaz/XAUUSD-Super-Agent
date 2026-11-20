@@ -1,5 +1,4 @@
 """Positive evidence quorums, finite vote margins and early config rejection."""
-import copy
 import json
 import math
 import tempfile

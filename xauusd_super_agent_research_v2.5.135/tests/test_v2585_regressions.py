@@ -1,11 +1,8 @@
 """Diagnostic delivery/retry and recursive risk-state quarantine; no live I/O."""
-import json
-import math
 import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path

@@ -14,7 +14,7 @@ from decimal import Decimal, localcontext
 from research_geometry import real_number
 from pathlib import Path
 from app_paths import atomic_write_json
-from research_statistics import finite_number, integer
+from research_statistics import integer
 
 
 @dataclass

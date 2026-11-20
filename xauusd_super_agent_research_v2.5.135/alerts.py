@@ -3,14 +3,11 @@ alerts.py — Multi-channel alert system.
 Handles: console, desktop notification (Windows), sound, log file.
 """
 
-import os
-import sys
 import time
 import logging
 import math
 import threading
 from datetime import datetime
-from pathlib import Path
 from patterns import Pattern, Direction
 from research_statistics import finite_number
 

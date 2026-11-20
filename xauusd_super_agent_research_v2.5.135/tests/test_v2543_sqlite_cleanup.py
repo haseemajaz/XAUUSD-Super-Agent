@@ -1,5 +1,4 @@
 """Failure attribution and close attempts; no real broker/account data."""
-from contextlib import closing
 from pathlib import Path
 import sqlite3
 import tempfile

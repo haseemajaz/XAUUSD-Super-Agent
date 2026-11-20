@@ -1,6 +1,5 @@
 """Calibration numeric, uncertainty-contract and ranking regressions."""
 import json
-import math
 import tempfile
 import unittest
 from decimal import Decimal,localcontext

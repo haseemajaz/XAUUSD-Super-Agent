@@ -37,6 +37,17 @@ class AssetHandler(BaseHTTPRequestHandler):
         filename, content_type = asset
         try:
             file = ROOT / filename
+            if filename == 'chart.umd.js' and not file.exists():
+                # v2.5.136 dedup: the single canonical Chart.js copy lives in
+                # the desktop project's static/vendor/ (see VENDOR.md); the
+                # release builder injects it into packaged browser editions.
+                candidates = sorted(ROOT.parent.glob(
+                    'xauusd_super_agent_research_*/static/vendor/chart.umd.js'))
+                if candidates:
+                    file = candidates[0]
+                    content = file.read_bytes()
+                    self._send(content, content_type, body)
+                    return
             # Reject symlinks as well as paths escaping the installation directory.
             if file.is_symlink() or file.resolve().parent != ROOT:
                 self.send_error(404)
@@ -45,6 +56,9 @@ class AssetHandler(BaseHTTPRequestHandler):
         except OSError:
             self.send_error(404)
             return
+        self._send(content, content_type, body)
+
+    def _send(self, content, content_type, body):
         self.send_response(200)
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(content)))

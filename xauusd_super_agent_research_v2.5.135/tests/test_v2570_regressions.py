@@ -1,5 +1,5 @@
 """Reproduced peer numerical defects and fail-closed tracker recovery controls."""
-import copy,json,math,tempfile,unittest
+import json,math,tempfile,unittest
 from datetime import datetime,timezone
 from decimal import Decimal,localcontext
 from pathlib import Path

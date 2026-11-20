@@ -107,6 +107,8 @@ DEFAULT_CONFIG = {
 }
 
 
+import logging
+
 class XAUUSDScanner:
     def _validate_runtime_account(self, account):
         if not isinstance(account, dict):
@@ -507,13 +509,7 @@ class XAUUSDScanner:
                     builders=engine_builders,
                 )
                 candle_matrix = packets.candle_matrix
-                fib_fvg = packets.fib_fvg
-                smc_price_action = packets.smc_price_action
-                ma_rsi = packets.ma_rsi
-                gold_intelligence = packets.gold_intelligence
-                tracker_snapshot = packets.tracker_snapshot
                 fib_research_report = packets.fib_research_report
-                radar = packets.radar
 
                 # Filter
                 filtered, htf_bias, regime, kz_active, kz_name = \
@@ -896,6 +892,8 @@ def parse_args():
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args   = parse_args()
     config = {
         "symbol":          args.symbol,

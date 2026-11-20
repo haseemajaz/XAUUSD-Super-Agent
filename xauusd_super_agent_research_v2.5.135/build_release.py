@@ -10,7 +10,7 @@ One command produces:
     zip size and zip SHA-256.
 
 Usage:
-    python build_release.py [--output PATH] [--skip-tests]
+    python build_release.py [--output PATH] [--skip-tests] [--skip-lint]
 
 The full Python suite runs by default and the build fails if it fails.
 Exclusions follow ARCHIVE_POLICY.md: archive/, HELPING_DOCS/, docs/,
@@ -24,7 +24,6 @@ import argparse
 import hashlib
 import json
 import pathlib
-import subprocess
 import sys
 import time
 import zipfile
@@ -63,6 +62,18 @@ def iter_files(base: pathlib.Path, exclude_dirs, exclude_files=frozenset()):
         yield path, rel
 
 
+def run_lint() -> int:
+    import subprocess
+    proc = subprocess.run(
+        [sys.executable, "check_lint.py"], cwd=HERE, capture_output=True, text=True)
+    if proc.returncode != 0:
+        print(proc.stdout)
+        print(proc.stderr)
+        raise SystemExit("ruff gate failed (E9,F must be 0) — see ruff.toml")
+    print("ruff gate: 0 errors (E9,F)")
+    return 0
+
+
 def run_tests() -> int:
     """Run the full suite and return the generated test count."""
     import io
@@ -82,12 +93,16 @@ def run_tests() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=pathlib.Path, default=None)
+    parser.add_argument("--skip-lint", action="store_true",
+                        help="skip the ruff E9,F gate (not recommended)")
     parser.add_argument("--skip-tests", action="store_true",
                         help="skip the test smoke (count recorded as null)")
     args = parser.parse_args()
 
     version = read_version()
     started = time.time()
+    if not args.skip_lint:
+        run_lint()
     test_count = None if args.skip_tests else run_tests()
     print(f"[build] version {version}; tests: "
           f"{'skipped' if test_count is None else str(test_count) + ' passed'}")

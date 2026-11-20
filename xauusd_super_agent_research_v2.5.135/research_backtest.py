@@ -7,7 +7,6 @@ import json
 import csv
 from dataclasses import asdict
 from pathlib import Path
-import pandas as pd
 
 from detectors import run_detectors
 from event_backtester import BacktestConfig, EventBacktester, summarize

@@ -12,7 +12,6 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pandas as pd
 import backtest as module
-from patterns import Direction, PatternType
 
 class RunnerTests(unittest.TestCase):
     def setUp(self):

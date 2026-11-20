@@ -9,7 +9,6 @@ ROOT=Path(__file__).resolve().parents[1]
 @unittest.skipUnless(shutil.which('node'),'Node is needed to exercise browser JavaScript')
 class SessionLabelConsistency(unittest.TestCase):
     def test_hourly_and_boundary_parity(self):
-        labels=('London Open Session','London Session (Outside Opening Window)','London/NY Overlap (Peak Liquidity)','NY Session','Asian Session (Consolidation)','Dead Zone (Avoid Trading)')
         cases=[]
         # One second before and exactly at all label boundaries, plus each hour.
         times=[datetime(2026,10,7,h,tzinfo=timezone.utc) for h in range(24)]

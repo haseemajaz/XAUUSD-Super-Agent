@@ -9,9 +9,7 @@ from indicator_math import ema_series
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from pathlib import Path
 import hashlib
-import json
 import math
 
 import pandas as pd
@@ -820,7 +818,7 @@ def scan_trade_radar(df_map, candle_matrix, intelligence=None, fib_fvg=None,
                 _clamp(78+abs(float(ma.get("ema21_slope_acceleration") or 0))*25,
                        0,97),
                 trigger,stop,target,current,matrix_row,
-                [f"EMA ribbon expanded from prior compression",
+                ["EMA ribbon expanded from prior compression",
                  f"EMA21 slope acceleration {ma.get('ema21_slope_acceleration')}",
                  f"RSI phase {rsi.get('momentum_phase')}",
                  "Require range-expansion follow-through on a completed candle"],

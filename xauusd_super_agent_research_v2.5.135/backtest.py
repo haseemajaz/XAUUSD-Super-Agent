@@ -7,14 +7,11 @@ Results saved to: backtest_results.json
 """
 from indicator_math import ema_series
 
-import json
 from indicator_math import adx_components
-import math
 import numpy as np
 import pandas as pd
-from datetime import datetime, timedelta, timezone
-from dataclasses import dataclass, field, asdict
-from typing import Optional
+from datetime import datetime, timezone
+from dataclasses import dataclass, asdict
 from contextlib import contextmanager
 from numbers import Integral
 from research_statistics import finite_number, finite_sum, finite_mean, drawdown, profit_factor, finite_equity
@@ -26,7 +23,7 @@ from build_info import provenance
 from operational_log import warn_rate_limited
 from legacy_replay import validated_history, candidate_snapshot, timeframe_delta
 
-from patterns import scan_all, Direction, PatternType
+from patterns import scan_all, Direction
 
 try:
     from mt5_feed import MT5Feed
@@ -168,7 +165,6 @@ def detect_regime(df: pd.DataFrame) -> dict:
     c = numeric["Close"]
     h = numeric["High"]
     l = numeric["Low"]
-    n = len(c)
 
     # ATR-based volatility
     tr = pd.concat([h-l, (h-c.shift()).abs(), (l-c.shift()).abs()], axis=1).max(axis=1)
@@ -191,9 +187,6 @@ def detect_regime(df: pd.DataFrame) -> dict:
     bw    = float(((sma20 + 2*std20 - (sma20 - 2*std20)) / sma20).iloc[-1])
 
     # Recent range tightness
-    recent_rng = float(h.tail(20).max() - l.tail(20).min())
-    avg_rng    = float((h - l).rolling(50).mean().iloc[-1])
-    range_pct  = recent_rng / (avg_rng * 20) if avg_rng > 0 else 1.0
 
     # Determine regime
     if vol_ratio > 1.6:
@@ -458,7 +451,7 @@ class Backtester:
         max_mae = 0.0
 
         for b in range(start_bar, end_bar):
-            hi = H[b]; lo = L[b]; cl = C[b]
+            hi = H[b]; lo = L[b]
             mult = 1 if trade.direction == "BUY" else -1
 
             # Max favorable / adverse excursion
@@ -705,7 +698,7 @@ def run_backtest(timeframes=None, bars=500, min_confidence=68.0,
 
     # Print summary
     print(f"\n{'='*56}")
-    print(f"  BACKTEST RESULTS SUMMARY")
+    print("  BACKTEST RESULTS SUMMARY")
     print(f"{'='*56}")
     print(f"  Total trades  : {results['total_trades']}")
     print("  Win rate      : " + (f"{results['win_rate']}%" if results['win_rate'] is not None else "Unknown (no resolved outcomes)"))
@@ -715,7 +708,7 @@ def run_backtest(timeframes=None, bars=500, min_confidence=68.0,
     print(f"  Profit factor : {results['profit_factor']}")
     print("  Expectancy    : " + (f"{results['expectancy']:+.3f}R per trade" if results['expectancy'] is not None else "Unknown (no resolved outcomes)"))
     print(f"  Max drawdown  : {results['max_drawdown_r']:.2f}R")
-    print(f"\n  Top strategies by win rate:")
+    print("\n  Top strategies by win rate:")
     for sname, s in list(results["by_strategy"].items())[:5]:
         print(f"    {sname:<30} {s['win_rate']}% WR  {s['total_r']:+.1f}R  ({s['total']} trades)")
 

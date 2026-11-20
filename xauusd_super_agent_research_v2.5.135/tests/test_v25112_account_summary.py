@@ -1,5 +1,5 @@
 from pathlib import Path
-import re,unittest
+import unittest
 R=Path(__file__).resolve().parents[1]
 class AccountSummaryContracts(unittest.TestCase):
  @classmethod

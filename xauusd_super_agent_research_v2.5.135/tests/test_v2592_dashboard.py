@@ -1,5 +1,5 @@
 """Display-only regression boundaries. Browser fixtures are in release evidence."""
-import json, shutil, subprocess, unittest
+import shutil, subprocess, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 @unittest.skipUnless(shutil.which('node'),'Node required for dashboard JavaScript contracts')

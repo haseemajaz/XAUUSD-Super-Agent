@@ -7,7 +7,6 @@ same filters, voter, risk controls, ledger, and backtester apply.
 from __future__ import annotations
 from indicator_math import ema_series
 
-import numpy as np
 import pandas as pd
 
 from patterns import Pattern, PatternType, Direction

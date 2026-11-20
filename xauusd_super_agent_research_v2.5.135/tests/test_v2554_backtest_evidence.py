@@ -1,12 +1,10 @@
 """Finite legacy statistics and untrusted artifact HTTP reads; synthetic only."""
 import ast
 import copy
-import io
 import json
 import tempfile
 import threading
 import subprocess
-import re
 import pandas as pd
 from pathlib import Path
 from unittest.mock import patch

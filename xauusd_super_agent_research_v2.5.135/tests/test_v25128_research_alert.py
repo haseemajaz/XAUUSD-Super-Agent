@@ -1,5 +1,5 @@
 """Presentation contracts and deterministic research alert expiry tests (Node required)."""
-import unittest, subprocess, json
+import unittest, subprocess
 from pathlib import Path
 R=Path(__file__).resolve().parents[1]
 class ResearchAlertContracts(unittest.TestCase):

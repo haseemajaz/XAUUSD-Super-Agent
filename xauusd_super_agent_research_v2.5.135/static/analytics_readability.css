@@ -19,7 +19,7 @@ body[data-workspace-page=backtest] .strategy-cards-empty{font:14px/1.6 var(--fu)
 body[data-workspace-page=backtest] #strategyTableView .ws-table{max-width:100%;overflow:auto}
 body[data-workspace-page=backtest] #strategyTableView .stable{min-width:800px}
 body[data-workspace-page=backtest] #strategyTableView .stable th,body[data-workspace-page=backtest] #strategyTableView .stable td{overflow-wrap:anywhere}
-@media(min-width:900px){body[data-workspace-page=backtest] .strategy-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:380px){body[data-workspace-page=backtest] .strategy-view-label{width:100%;margin:0}}
+@media(min-width:850px){body[data-workspace-page=backtest] .strategy-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){body[data-workspace-page=backtest] .strategy-view-label{width:100%;margin:0}}
 
-@media(max-width:380px){body[data-workspace-page=backtest] .strategy-card-long{grid-column:1/-1}}
+@media(max-width:350px){body[data-workspace-page=backtest] .strategy-card-long{grid-column:1/-1}}

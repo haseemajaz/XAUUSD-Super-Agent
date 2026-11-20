@@ -1,5 +1,5 @@
 """Readiness scope, canonical candle identity and conservative cache reuse."""
-import copy,math,unittest
+import math,unittest
 from datetime import datetime,timedelta,timezone
 from unittest.mock import patch
 import numpy as np
