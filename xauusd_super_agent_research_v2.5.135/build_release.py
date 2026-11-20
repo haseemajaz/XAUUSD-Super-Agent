@@ -81,7 +81,7 @@ def run_tests() -> int:
     loader = unittest.TestLoader()
     suite = loader.discover(str(HERE / "tests"))
     count = suite.countTestCases()
-    runner = unittest.TextRunner(stream=io.StringIO(), verbosity=0)
+    runner = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0)
     result = runner.run(suite)
     if not result.wasSuccessful():
         raise SystemExit(
