@@ -29,5 +29,5 @@ class ConnectionHelpContracts(unittest.TestCase):
  def test_return_focus(self): self.assertIn('opener.focus({preventScroll: true})',self.js)
  def test_mobile_size_and_focus(self): self.assertIn('min-height:44px',self.css);self.assertIn(':focus-visible',self.css);self.assertIn('100dvh',self.css)
  def test_current_release_guide(self):
-  text=(R/'START_HERE_v2.5.126.md').read_text();self.assertIn('complete app',text);self.assertIn('Execution remains disabled',text)
+  text=(R/'archive/START_HERE_v2.5.126.md').read_text();self.assertIn('complete app',text);self.assertIn('Execution remains disabled',text)
 if __name__=='__main__':unittest.main()

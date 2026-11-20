@@ -53,5 +53,5 @@ class StoredOutcomesContracts(unittest.TestCase):
   s=(R/'static/stored_outcomes.js').read_text();self.assertNotIn("method:'POST'",s);self.assertNotIn('localStorage',s)
  def test_mobile_layout_and_focus(self):
   css=(R/'static/stored_outcomes.css').read_text();self.assertIn(':focus-visible',css);self.assertIn('min-height:44px',css);self.assertIn('@media(max-width:350px)',css)
- def test_current_guide(self):self.assertIn('Execution remains disabled',(R/'START_HERE_v2.5.127.md').read_text())
+ def test_current_guide(self):self.assertIn('Execution remains disabled',(R/'archive/START_HERE_v2.5.127.md').read_text())
 if __name__=='__main__':unittest.main()

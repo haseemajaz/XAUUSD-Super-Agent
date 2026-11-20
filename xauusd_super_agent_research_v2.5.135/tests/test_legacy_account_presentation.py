@@ -99,12 +99,14 @@ class TkSafetyTests(unittest.TestCase):
 
 class ConsoleTests(unittest.TestCase):
     def test_real_render_prints_currency_and_not_dollars_for_account(self):
-        import dashboard
+        spec=importlib.util.spec_from_file_location('dashboard',ROOT/'archive/legacy/dashboard.py')
+        dashboard=importlib.util.module_from_spec(spec);spec.loader.exec_module(dashboard)
         d=dashboard.TerminalDashboard();d.account=packet();out=io.StringIO()
         with patch.object(dashboard,'clr'),redirect_stdout(out):d.render(tick(),{})
         text=re.sub(r'\x1b\[[0-9;]*m','',out.getvalue());self.assertIn('Account currency: EUR',text);self.assertIn('Eq: 10,020.125',text);self.assertIn('P&L: -20.25',text);self.assertNotIn('Eq: $',text);self.assertIn('Caller-supplied snapshot',text)
     def test_real_render_rejects_invalid_account_values(self):
-        import dashboard
+        spec=importlib.util.spec_from_file_location('dashboard',ROOT/'archive/legacy/dashboard.py')
+        dashboard=importlib.util.module_from_spec(spec);spec.loader.exec_module(dashboard)
         d=dashboard.TerminalDashboard();d.account=packet(equity=None);out=io.StringIO()
         with patch.object(dashboard,'clr'),redirect_stdout(out):d.render(tick(),{})
         self.assertIn('Account observation unavailable',out.getvalue())

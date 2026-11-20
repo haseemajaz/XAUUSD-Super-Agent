@@ -17,4 +17,4 @@ class HistoryAndFeedContracts(unittest.TestCase):
  def test_duration_zero_permitted(self):self.assertIn('duration>=0',self.ops)
  def test_future_age_not_presented(self):self.assertIn('stamp<=now',self.ops)
  def test_signal_list_score_range(self):self.assertIn('validScore=score!==null&&score>=0&&score<=100',self.html)
- def test_current_safety(self):self.assertIn('Execution remains disabled',(R/'START_HERE_v2.5.135.md').read_text())
+ def test_current_safety(self):self.assertIn('Execution remains disabled',(R/'archive/START_HERE_v2.5.135.md').read_text())
