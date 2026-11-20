@@ -38,6 +38,24 @@ Open [START_HERE_v2.5.135.md](START_HERE_v2.5.135.md) for the complete app, setu
 
 ---
 
+## Browser (Playwright) suites
+
+The 46 Playwright suites (36 desktop `tests/browser_*.cjs`, 10 browser
+edition `browser_edition/tests/browser*.cjs`) have one documented command.
+From the package root (the folder containing this project and
+`browser_edition/`):
+
+    npm install                 # pinned playwright 1.49.1 (package.json)
+    npx playwright install chromium   # downloads Chromium — needs approval
+    npm run test:browser        # tools/run_playwright_suites.cjs
+
+The runner starts the browser edition server on 127.0.0.1:8766 itself,
+honours `CHROMIUM_PATH`, and reports suites that need historical
+positional arguments as SKIPPED-ARGS instead of failing them.
+**Status in v2.5.136: set up but NOT run** — the Chromium download was not
+approved in the build environment, so these suites remain a manual gate
+alongside `WINDOWS_MT5_SMOKE.md`.
+
 ## Vendored assets & charting
 
 Chart.js 4.4.1 is vendored exactly once, at `static/vendor/chart.umd.js`;

@@ -75,8 +75,10 @@ class AssetHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description='Run the local browser research dashboard')
     parser.add_argument('--no-browser', action='store_true', help='Do not open a browser automatically')
+    parser.add_argument('--port', type=int, default=0,
+                        help='Port to bind (default 0 = ephemeral; the Playwright suites expect 8766)')
     args = parser.parse_args()
-    with ThreadingHTTPServer(('127.0.0.1', 0), AssetHandler) as server:
+    with ThreadingHTTPServer(('127.0.0.1', args.port), AssetHandler) as server:
         url = f'http://127.0.0.1:{server.server_port}/'
         print(f'Research dashboard: {url}', flush=True)
         print('Local only. Keep this window open; press Ctrl+C to stop.', flush=True)

@@ -1,0 +1,12 @@
+{
+  "name": "xauusd-research-browser-tests",
+  "version": "2.5.136",
+  "private": true,
+  "description": "Pinned Playwright harness for the XAUUSD Research browser suites (desktop + browser edition). See the desktop README section 'Browser (Playwright) suites'.",
+  "devDependencies": {
+    "playwright": "1.49.1"
+  },
+  "scripts": {
+    "test:browser": "node tools/run_playwright_suites.cjs"
+  }
+}
