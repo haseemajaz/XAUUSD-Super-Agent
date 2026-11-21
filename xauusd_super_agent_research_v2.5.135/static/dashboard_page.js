@@ -1436,18 +1436,24 @@ function btRenderRecentTrades(trades){
   const el=document.getElementById('bt-trades-list');
   if(!el)return;
   if(!trades.length){el.textContent='No completed observations in this snapshot.';return;}
-  el.innerHTML=trades.slice(0,15).map(t=>{
+  // v2.5.137: accessible expandable list in the producer's stable order
+  // (fired, newest first); each item expands to full timestamps + levels.
+  el.innerHTML='<ol class="bt-trades">'+trades.slice(0,15).map(t=>{
     const oc=t.outcome==='win'?'var(--green)':t.outcome==='loss'?'var(--red)':'var(--muted)';
     const gc=t.grade==='A'?'var(--green)':t.grade==='B'?'var(--gold)':'var(--muted2)';
     const dc=t.direction==='BUY'?'buy':'sell';
-    return '<div class="bt-strat-row">'+
-      '<div style="min-width:18px;font-size:7px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</div>'+
-      '<div class="sbdg '+dc+'" style="font-size:7px;padding:1px 4px">'+esc(t.direction)+'</div>'+
-      '<div style="flex:1;font-size:9px;color:var(--white)">'+esc(t.name)+'</div>'+
-      '<div style="font-size:7px;color:var(--cyan);font-family:var(--font-mono)">TF '+esc(t.timeframe)+'</div>'+
-      '<div style="font-size:8px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
-        (t.outcome==='pending'?'Pending':(t.outcome==='win'?'Win':t.outcome==='loss'?'Loss':esc(t.outcome))+' · '+(t.pnl_r>=0?'+':'')+esc(t.pnl_r)+'R')+'</div></div>';
-  }).join('');
+    const outcomeLabel=t.outcome==='pending'?'Pending':(t.outcome==='win'?'Win':t.outcome==='loss'?'Loss':esc(t.outcome));
+    return '<li><details><summary><span class="bt-strat-row">'+
+      '<span style="min-width:18px;font-size:7px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</span>'+
+      '<span class="sbdg '+dc+'" style="font-size:7px;padding:1px 4px">'+esc(t.direction)+'</span>'+
+      '<span style="flex:1;font-size:9px;color:var(--white)">'+esc(t.name)+'</span>'+
+      '<span style="font-size:7px;color:var(--cyan);font-family:var(--font-mono)">TF '+esc(t.timeframe)+'</span>'+
+      '<span style="font-size:8px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
+        outcomeLabel+' · '+(t.pnl_r>=0?'+':'')+esc(t.pnl_r)+'R</span></span></summary>'+
+      '<div class="bt-trade-detail">Fired '+esc(t.fired_at||'—')+' · Exit '+(t.exit_ts?esc(t.exit_ts):'—')+
+      ' · Entry '+esc(t.entry)+' · SL '+esc(t.sl)+' · TP '+esc(t.tp)+' · RR '+esc(t.rr)+
+      ' · Method '+esc(t.method||'—')+'</div></details></li>';
+  }).join('')+'</ol>';
 }
 
 
@@ -1455,6 +1461,19 @@ function btFR(v){ return (v >= 0 ? '+' : '') + parseFloat(v).toFixed(2) + 'R'; }
 function btCol(v, g, y){ return v >= g ? 'var(--green)' : v >= y ? 'var(--gold)' : 'var(--red)'; }
 
 function btRenderStats(d){
+  // v2.5.137 history clarity: full denominator + sample gate near the
+  // headline. Win rate is over completed wins/losses only; pending,
+  // expired and error outcomes are shown, never silently dropped.
+  const completed=d.total_trades||0,pending=d.pending||0,expired=d.expired||0,errors=d.errors||0;
+  const stored=completed+pending+expired+errors;
+  const share=n=>stored>0?' ('+(100*n/stored).toFixed(1)+'%)':'';
+  const den=document.getElementById('bt-denominator');
+  if(den)den.textContent='Of '+stored+' stored setups: '+completed+' completed'+share(completed)+', '+pending+' pending'+share(pending)+', '+expired+' expired'+share(expired)+', '+errors+' errors'+share(errors)+'. Win rate is over completed wins/losses only.';
+  const badge=document.getElementById('bt-sample-badge');
+  if(badge){
+    if(d.sample_gate&&d.sample_gate.ready===false){badge.hidden=false;badge.textContent='PRELIMINARY — '+completed+' of '+(d.sample_gate.minimum_completed||30)+' completed observations needed for the sample gate';}
+    else{badge.hidden=true;badge.textContent='';}
+  }
   const wr = d.win_rate || 0;
   const wrEl = document.getElementById('btv-wr');
   wrEl.textContent = wr.toFixed(1) + '%';

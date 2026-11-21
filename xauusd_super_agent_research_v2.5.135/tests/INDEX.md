@@ -241,3 +241,5 @@ the full suite green between moves.
 
 - `test_v25137_step1_contracts.py` — Step 1: analytics-contract mutation
   probes, isFresh fail-closed probes, saved-lead determinism/withholding.
+- `test_v25137_step2_history.py` — Step 2: history denominator, sample
+  gate badge, expandable recent-observations list, tabular numerals.
