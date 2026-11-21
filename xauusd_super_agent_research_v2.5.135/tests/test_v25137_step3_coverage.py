@@ -114,9 +114,12 @@ class CoveragePersistenceTests(unittest.TestCase):
             cov = db.get_coverage(sid)
             self.assertEqual(cov["state"], "expiry")
             self.assertEqual(cov["sample_count"], 31)
-            # Idempotent rewrite: same record again changes nothing.
+            # Idempotent rewrite: same record again changes nothing but
+            # the updated_utc stamp.
             db.record_coverage(sid, record)
-            self.assertEqual(db.get_coverage(sid), cov)
+            again = db.get_coverage(sid)
+            self.assertEqual({k: v for k, v in again.items() if k != "updated_utc"},
+                             {k: v for k, v in cov.items() if k != "updated_utc"})
 
 
 class CycleRecoveryTests(unittest.TestCase):

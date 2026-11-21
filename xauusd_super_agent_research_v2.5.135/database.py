@@ -49,7 +49,7 @@ def _warn_optional_publication(key, message, *, error=None):
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH  = DATA_DIR / "scanner.db"
 _lock    = threading.Lock()
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 DEFAULT_BACKUP_RETENTION = 10
 
 SCHEMA = """
@@ -94,6 +94,26 @@ CREATE TABLE IF NOT EXISTS price_ticks (
     received_ts REAL NOT NULL DEFAULT 0,
     observed_utc TEXT NOT NULL DEFAULT '',
     time_basis TEXT NOT NULL DEFAULT 'legacy_receipt'
+);
+CREATE TABLE IF NOT EXISTS setup_coverage (
+    setup_id INTEGER PRIMARY KEY,
+    coverage_version INTEGER NOT NULL DEFAULT 1,
+    state TEXT NOT NULL DEFAULT 'unknown',
+    first_quote_utc TEXT NOT NULL DEFAULT '',
+    last_quote_utc TEXT NOT NULL DEFAULT '',
+    sample_count INTEGER NOT NULL DEFAULT 0,
+    max_gap_seconds REAL NOT NULL DEFAULT 0,
+    interruptions INTEGER NOT NULL DEFAULT 0,
+    window_complete INTEGER NOT NULL DEFAULT 0,
+    threshold_seconds REAL NOT NULL DEFAULT 0,
+    updated_utc TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS scan_cycles (
+    cycle_id TEXT PRIMARY KEY,
+    state TEXT NOT NULL DEFAULT 'staged',
+    scan_count INTEGER NOT NULL DEFAULT 0,
+    started_utc TEXT NOT NULL DEFAULT '',
+    committed_utc TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_setups_fired   ON setups(fired_ts);
 CREATE INDEX IF NOT EXISTS idx_setups_outcome ON setups(outcome);
@@ -589,9 +609,11 @@ def resolve_pending_via_ticks(feed=None):
                 raise ValueError('Invalid stored setup geometry or firing time')
         except ValueError as exc:
             warn_rate_limited(f'invalid_pending_setup_{sid}',str(exc))
-            resolve_setup(sid,'error',0,0,method='invalid_setup')
+            if resolve_setup(sid,'error',0,0,method='invalid_setup'):
+                _record_coverage_for(sid,[],s.get('fired_ts') or now_ts,now_ts,'error',None)
             continue
         deadline=fired+86400; risk=abs(entry-sl);mxf=mxa=0.;count=0;resolved=False
+        sample_ts=[]
         for tick in get_ticks_since(fired,end_ts=min(now_ts,deadline),broker_only=True):
             try:
                 stamp=stored_stamp(tick['observed_utc'],'stored broker timestamp')
@@ -601,6 +623,7 @@ def resolve_pending_via_ticks(feed=None):
                     raise ValueError('Invalid stored executable quote')
             except (ValueError,TypeError,KeyError):
                 continue
+            sample_ts.append(ts)
             p=bid if direction=='BUY' else ask;count+=1
             favorable=(p-entry) if direction=='BUY' else (entry-p)
             mxf=max(mxf,favorable);mxa=max(mxa,-favorable)
@@ -611,12 +634,124 @@ def resolve_pending_via_ticks(feed=None):
                 # limit boundary. Neither is a broker/demo execution receipt.
                 exit_price=p if stopped else tp
                 pnl=(exit_price-entry)/risk*(1 if direction=='BUY' else -1)
-                resolve_setup(sid,'loss' if stopped else 'win',exit_price,pnl,count,mxf,mxa,
-                              'sampled_bid_ask',observed_at=stamp)
+                outcome='loss' if stopped else 'win'
+                if resolve_setup(sid,outcome,exit_price,pnl,count,mxf,mxa,
+                              'sampled_bid_ask',observed_at=stamp):
+                    _record_coverage_for(sid,sample_ts,fired,ts,outcome,ts)
                 resolved=True;break
         if not resolved and now_ts>=deadline:
-            resolve_setup(sid,'expired',0,0,count,mxf,mxa,'observation_timeout',
-                          observed_at=datetime.fromtimestamp(deadline,timezone.utc))
+            if resolve_setup(sid,'expired',0,0,count,mxf,mxa,'observation_timeout',
+                          observed_at=datetime.fromtimestamp(deadline,timezone.utc)):
+                _record_coverage_for(sid,sample_ts,fired,deadline,'expired',None)
+
+def _record_coverage_for(sid, sample_ts, window_start, window_end, outcome, crossing_ts):
+    """Assess and persist quote coverage for one resolved setup.
+
+    Coverage is evidence about the samples behind an outcome; it never
+    rewrites the outcome. Failures here must not break resolution.
+    """
+    try:
+        from quote_coverage import assess_coverage
+        record = assess_coverage(sample_ts, window_start, window_end,
+                                 outcome=outcome, crossing_ts=crossing_ts)
+        record_coverage(sid, record)
+    except Exception as exc:  # coverage is advisory metadata
+        warn_rate_limited(f'coverage_record_{sid}', str(exc))
+
+
+def record_coverage(sid, record):
+    with _write_connection() as conn:
+        conn.execute(
+            """INSERT INTO setup_coverage(setup_id,coverage_version,state,first_quote_utc,
+               last_quote_utc,sample_count,max_gap_seconds,interruptions,window_complete,
+               threshold_seconds,updated_utc) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(setup_id) DO UPDATE SET coverage_version=excluded.coverage_version,
+               state=excluded.state,first_quote_utc=excluded.first_quote_utc,
+               last_quote_utc=excluded.last_quote_utc,sample_count=excluded.sample_count,
+               max_gap_seconds=excluded.max_gap_seconds,interruptions=excluded.interruptions,
+               window_complete=excluded.window_complete,threshold_seconds=excluded.threshold_seconds,
+               updated_utc=excluded.updated_utc""",
+            (int(sid), int(record.get("coverage_version", 1)), str(record.get("state", "unknown")),
+             str(record.get("first_quote_utc", "")), str(record.get("last_quote_utc", "")),
+             int(record.get("sample_count", 0)), float(record.get("max_gap_seconds", 0)),
+             int(record.get("interruptions", 0)), 1 if record.get("window_complete") else 0,
+             float(record.get("threshold_seconds", 0)),
+             datetime.now(timezone.utc).isoformat()))
+
+
+def get_coverage(sid):
+    """Coverage for one setup. Rows with no record (everything resolved
+    before v2.5.137, and manual resolutions) are 'unknown' — never
+    retroactively declared reliable."""
+    with _read_connection() as conn:
+        row = conn.execute("SELECT * FROM setup_coverage WHERE setup_id=?", (int(sid),)).fetchone()
+    if row is None:
+        return {"setup_id": int(sid), "coverage_version": 0, "state": "unknown",
+                "first_quote_utc": "", "last_quote_utc": "", "sample_count": 0,
+                "max_gap_seconds": 0.0, "interruptions": 0, "window_complete": False,
+                "threshold_seconds": 0.0, "updated_utc": ""}
+    result = dict(row)
+    result["window_complete"] = bool(result["window_complete"])
+    return result
+
+
+def coverage_summary(setup_ids):
+    counts = {"observed-crossing": 0, "insufficient-or-unknown": 0,
+              "expiry": 0, "error": 0, "unknown": 0}
+    if not setup_ids:
+        return counts
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT setup_id,state FROM setup_coverage WHERE setup_id IN (%s)"
+            % ",".join("?" * len(setup_ids)), [int(i) for i in setup_ids]).fetchall()
+    seen = {r["setup_id"]: r["state"] for r in rows}
+    for sid in setup_ids:
+        state = seen.get(int(sid), "unknown")
+        counts[state if state in counts else "unknown"] += 1
+    return counts
+
+
+# --- Scan-cycle journal (v2.5.137 Step 3b) ---------------------------------
+# Per-cycle writes (ticks, setups, resolutions, publication) are not one
+# transaction. The journal gives each cycle a durable ID and staged /
+# committed markers so a crash mid-cycle is detectable on restart and
+# recovery is idempotent. It does not claim cross-store atomicity.
+
+def begin_cycle(cycle_id=None, scan_count=0):
+    """Stage a cycle and return its durable ID (generated when omitted)."""
+    cid = str(cycle_id) if cycle_id else uuid.uuid4().hex
+    with _write_connection() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO scan_cycles(cycle_id,state,scan_count,started_utc) VALUES (?,?,?,?)",
+            (cid, "staged", int(scan_count), datetime.now(timezone.utc).isoformat()))
+    return cid
+
+
+def commit_cycle(cycle_id):
+    with _write_connection() as conn:
+        conn.execute(
+            "UPDATE scan_cycles SET state='committed',committed_utc=? WHERE cycle_id=? AND state='staged'",
+            (datetime.now(timezone.utc).isoformat(), str(cycle_id)))
+
+
+def recover_cycles():
+    """Mark every staged-but-uncommitted cycle as recovered_incomplete.
+
+    Returns how many cycles were marked. Idempotent: a second call marks
+    none. Research rows written by an incomplete cycle are left intact —
+    recovery annotates, it never rewrites history."""
+    with _write_connection() as conn:
+        cur = conn.execute(
+            "UPDATE scan_cycles SET state='recovered_incomplete' WHERE state='staged'")
+        return cur.rowcount
+
+
+def cycle_state(cycle_id):
+    with _read_connection() as conn:
+        row = conn.execute("SELECT state FROM scan_cycles WHERE cycle_id=?",
+                           (str(cycle_id),)).fetchone()
+    return row["state"] if row else None
+
 
 def get_backtest_analytics():
     with _read_connection() as conn:
@@ -625,6 +760,11 @@ def get_backtest_analytics():
         trades = [dict(r) for r in conn.execute("SELECT * FROM setups ORDER BY fired_ts ASC,id ASC").fetchall()]
     result = _analytics_from_trades(trades, profile)
     result["research_state"] = history
+    # v2.5.137: quote-coverage summary over completed observations.
+    # 'unknown' = resolved before coverage recording existed (or manually);
+    # those rows are never retroactively declared reliable.
+    resolved_ids = [t["id"] for t in trades if t["outcome"] in {"win", "loss"}]
+    result["coverage"] = coverage_summary(resolved_ids)
     return result
 
 

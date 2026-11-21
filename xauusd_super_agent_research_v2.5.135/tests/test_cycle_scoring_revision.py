@@ -59,7 +59,7 @@ class MigrationTests(unittest.TestCase):
    db.init_db()
    with closing(sqlite3.connect(db.DB_PATH)) as con, con:
     old=con.execute('SELECT session_status,session_decision_utc,scoring_policy FROM setups').fetchone()
-    self.assertEqual(old,('unknown','','unknown'));self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0],5)
+    self.assertEqual(old,('unknown','','unknown'));self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0],6)
    backups=list(Path(folder).glob('scanner_pre_migration_v4_*.db'));self.assertEqual(len(backups),1)
    with closing(sqlite3.connect(backups[0])) as con, con:self.assertEqual(con.execute('SELECT name FROM setups').fetchone()[0],'old');self.assertEqual(con.execute('PRAGMA user_version').fetchone()[0],4)
    db.save_setup({**setup('new'),'session_status':'available','session_name':'NY Session','session_decision_utc':'2026-11-18T17:00:00+00:00','scoring_policy':'exclusive-matching-v2'})

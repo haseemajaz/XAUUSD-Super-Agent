@@ -87,6 +87,7 @@ try:
         get_backtest_analytics, get_db_stats,
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
+        begin_cycle, commit_cycle, recover_cycles,
         SCHEMA_VERSION as DB_SCHEMA_VERSION
     )
     DB_IMPORTED = True
@@ -1163,6 +1164,7 @@ def scanner_loop():
         while not app_stop_event.is_set():
             try:
                 cycle_started = time.perf_counter()
+                cycle_id = None  # v2.5.137 cycle journal (set at DB-write stage)
                 account_before = feed.get_account()
                 # ── STEP 1: Get live tick first ──────────────────────────
                 tick = feed.get_tick()
@@ -1421,6 +1423,12 @@ def scanner_loop():
                 # Save all signals and ticks to DB
                 if DB_AVAILABLE:
                     try:
+                        # v2.5.137 cycle journal: stage this cycle before
+                        # its writes; commit after publication (below).
+                        try:
+                            cycle_id = begin_cycle()
+                        except Exception as exc:
+                            warn_rate_limited("server_cycle_begin", f"Cycle journal begin degraded: {exc}")
                         for sig in all_signals:
                             save_all_signal(sig)
                         save_tick(cur, tick.get("bid",0), tick.get("ask",0), observed_at=tick["time"])
@@ -1477,6 +1485,11 @@ def scanner_loop():
                 published["timeframes_requested"] = len(TIMEFRAMES)
                 published["error"]      = ""
                 _publish_live_cycle(published,terminal_candles)
+                if DB_AVAILABLE and cycle_id:
+                    try:
+                        commit_cycle(cycle_id)
+                    except Exception as exc:
+                        warn_rate_limited("server_cycle_commit", f"Cycle journal commit degraded: {exc}")
                 previous_opportunity_states = next_opportunity_states
 
                 prev_price  = cur
@@ -1547,6 +1560,13 @@ def _start_runtime_locked(lease):
             init_db()
             require_research_binding()
             DB_AVAILABLE = True
+            # v2.5.137: annotate any cycle a previous crash left staged.
+            try:
+                recovered = recover_cycles()
+                if recovered:
+                    log.warning(f"[DB] Marked {recovered} incomplete scan cycle(s) from a previous run")
+            except Exception as exc:
+                warn_rate_limited("server_cycle_recover", f"Cycle recovery degraded: {exc}")
         startup_audit = AuditLogger(PROJECT_ROOT / (os.environ.get("XAUUSD_AUDIT_LOG") or "data/audit_events.jsonl"))
         recover_zone_tracker(audit_logger=startup_audit)
         if DB_AVAILABLE:

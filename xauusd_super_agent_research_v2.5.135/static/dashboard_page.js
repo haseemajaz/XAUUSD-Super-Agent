@@ -1468,7 +1468,10 @@ function btRenderStats(d){
   const stored=completed+pending+expired+errors;
   const share=n=>stored>0?' ('+(100*n/stored).toFixed(1)+'%)':'';
   const den=document.getElementById('bt-denominator');
-  if(den)den.textContent='Of '+stored+' stored setups: '+completed+' completed'+share(completed)+', '+pending+' pending'+share(pending)+', '+expired+' expired'+share(expired)+', '+errors+' errors'+share(errors)+'. Win rate is over completed wins/losses only.';
+  if(den){let text='Of '+stored+' stored setups: '+completed+' completed'+share(completed)+', '+pending+' pending'+share(pending)+', '+expired+' expired'+share(expired)+', '+errors+' errors'+share(errors)+'. Win rate is over completed wins/losses only.';
+    // v2.5.137 Step 3: quote-coverage states over completed observations.
+    if(d.coverage)text+=' Coverage: '+(d.coverage['observed-crossing']||0)+' observed crossings, '+(d.coverage['insufficient-or-unknown']||0)+' insufficient/unknown, '+(d.coverage['unknown']||0)+' legacy unknown.';
+    den.textContent=text;}
   const badge=document.getElementById('bt-sample-badge');
   if(badge){
     if(d.sample_gate&&d.sample_gate.ready===false){badge.hidden=false;badge.textContent='PRELIMINARY — '+completed+' of '+(d.sample_gate.minimum_completed||30)+' completed observations needed for the sample gate';}
