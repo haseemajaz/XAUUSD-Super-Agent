@@ -518,6 +518,14 @@ class XAUUSDScanner:
                     if action != "MONITOR":
                         log.info(f"[TradeChecker] Trade #{trade_id}: {action}")
                 self._flush_audit_outbox()
+                # v2.5.139 (T3): heartbeat the staged cycle per phase
+                # so the journal lease is a real lease, not an age
+                # limit — a long cycle stays unreaped while it works.
+                if cycle_id:
+                    try:
+                        self.ledger.heartbeat_cycle(cycle_id)
+                    except Exception as exc:
+                        log.warning(f"[Scanner] Cycle journal heartbeat degraded: {exc}")
 
                 htf_refresh += 1
                 if htf_refresh >= 6 or not htf_dfs:
@@ -806,6 +814,10 @@ class XAUUSDScanner:
                 elapsed = time.time() - t0
                 self.health.cycle(elapsed)
                 if cycle_id:
+                    try:
+                        self.ledger.heartbeat_cycle(cycle_id)
+                    except Exception as exc:
+                        log.warning(f"[Scanner] Cycle journal heartbeat degraded: {exc}")
                     try:
                         self.ledger.commit_cycle(cycle_id)
                     except Exception as exc:

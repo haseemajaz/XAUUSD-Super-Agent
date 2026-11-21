@@ -376,6 +376,31 @@ def init_db():
                     conn.execute(f"""CREATE TRIGGER IF NOT EXISTS revision_{table}_{action.lower()}
                         AFTER {action} ON {table} BEGIN
                         UPDATE research_export_state SET revision=revision+1 WHERE id=1; END""")
+            # v2.5.139 (T2): analytics-scoped revision. The analytics
+            # computation consumes ONLY the setups table (every
+            # statistic), setup_coverage (the coverage summary), the
+            # research profile and the export history identity — proven
+            # by reading _analytics_from_trades / coverage_summary /
+            # get_backtest_analytics. This counter is bumped by triggers
+            # on exactly those two mutable input tables, so the
+            # per-cycle tick and signal writes (price_ticks /
+            # all_signals) no longer invalidate the analytics cache.
+            conn.execute("""CREATE TABLE IF NOT EXISTS analytics_state (
+                id INTEGER PRIMARY KEY CHECK(id=1),
+                revision INTEGER NOT NULL CHECK(typeof(revision)='integer' AND revision>=0))""")
+            if conn.execute('SELECT 1 FROM analytics_state').fetchone() is None:
+                conn.execute('INSERT INTO analytics_state VALUES(1,0)')
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS immutable_analytics_state_delete
+                BEFORE DELETE ON analytics_state
+                BEGIN SELECT RAISE(ABORT, 'analytics state cannot be deleted'); END""")
+            conn.execute("""CREATE TRIGGER IF NOT EXISTS immutable_analytics_state_insert
+                BEFORE INSERT ON analytics_state WHEN EXISTS (SELECT 1 FROM analytics_state)
+                BEGIN SELECT RAISE(ABORT, 'analytics state already exists'); END""")
+            for table in ('setups','setup_coverage'):
+                for action in ('INSERT','UPDATE','DELETE'):
+                    conn.execute(f"""CREATE TRIGGER IF NOT EXISTS analytics_revision_{table}_{action.lower()}
+                        AFTER {action} ON {table} BEGIN
+                        UPDATE analytics_state SET revision=revision+1 WHERE id=1; END""")
             _stored_profile(conn)
             _export_state(conn)
             conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
@@ -832,32 +857,39 @@ def cycle_state(cycle_id):
 
 # v2.5.138 (T2): analytics result cache. The full recompute is
 # superlinear in history size (measured ~1.2 s per call at 50k setups on
-# the sandbox) and was paid on every dashboard refresh / API hit. The
-# cache key is built from cheap counters that change whenever any input
-# changes: the export-state revision (bumped by triggers on every
-# setups/signals/ticks write), the export history identity, the bound
-# research profile, the setups count/max id, and the coverage table's
-# count/latest update stamp. On a hit the stored result is deep-copied
-# (callers may mutate what they receive) and only the 'generated' read
-# stamp is refreshed — every displayed number is the cached computation.
+# the sandbox) and was paid on every dashboard refresh / API hit.
+#
+# v2.5.139 (T2): the key is scoped to the computation's actual inputs.
+# _analytics_from_trades reads only `setups`; coverage_summary reads
+# only `setup_coverage`; the remaining inputs are the bound research
+# profile and the export history identity (history_id + clear_epoch).
+# The key is therefore (history identity, analytics_state.revision,
+# profile), where analytics_state.revision is bumped by triggers on
+# setups and setup_coverage ONLY. The v2.5.138 key also included the
+# export revision, which tick and signal writes bump every scan cycle —
+# under the realistic pattern (cycle writes between dashboard polls)
+# the measured hit rate was 0%. Tick/signal writes cannot change any
+# analytics input, so they no longer invalidate. On a hit the stored
+# result is deep-copied (callers may mutate what they receive) and the
+# 'generated' read stamp and the research_state block (metadata about
+# the database, not a statistic) are refreshed — every displayed
+# statistic is the cached computation.
 _analytics_cache = {"key": None, "result": None}
 
 
 def _analytics_cache_key(conn):
     state = conn.execute(
-        "SELECT history_id,revision,clear_epoch FROM research_export_state WHERE id=1"
+        "SELECT history_id,clear_epoch FROM research_export_state WHERE id=1"
     ).fetchone()
+    analytics = conn.execute(
+        "SELECT revision FROM analytics_state WHERE id=1").fetchone()
     profile = conn.execute(
         "SELECT account_identity_sha256,symbol,dataset_id FROM research_profile WHERE id=1"
     ).fetchone()
-    setups = conn.execute("SELECT COUNT(*),COALESCE(MAX(id),0) FROM setups").fetchone()
-    coverage = conn.execute(
-        "SELECT COUNT(*),COALESCE(MAX(updated_utc),'') FROM setup_coverage").fetchone()
     return (
         tuple(state) if state else None,
+        analytics[0] if analytics else 0,
         tuple(profile) if profile else None,
-        tuple(setups),
-        tuple(coverage),
     )
 
 
@@ -869,6 +901,7 @@ def get_backtest_analytics():
             cached = copy.deepcopy(_analytics_cache["result"])
             if "generated" in cached:
                 cached["generated"] = datetime.now(timezone.utc).isoformat()
+            cached["research_state"] = _export_state(conn)
             return cached
         profile = _guard_profile(conn)
         history = _export_state(conn)

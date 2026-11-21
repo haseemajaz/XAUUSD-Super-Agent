@@ -84,7 +84,7 @@ try:
         get_backtest_analytics, get_db_stats,
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
-        begin_cycle, commit_cycle, recover_cycles,
+        begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
     )
     DB_IMPORTED = True
@@ -1473,6 +1473,15 @@ def scanner_loop():
                         )
                         raise
 
+                # v2.5.139 (T3): heartbeat the staged cycle mid-flight
+                # so the journal lease is a real lease — a cycle that
+                # takes longer than the lease (300 s) is reaped only
+                # when it has actually stopped heartbeating.
+                if DB_AVAILABLE and cycle_id:
+                    try:
+                        heartbeat_cycle(cycle_id)
+                    except Exception as exc:
+                        warn_rate_limited("server_cycle_heartbeat", f"Cycle journal heartbeat degraded: {exc}")
                 require_fresh_tick(tick)
                 published={}
                 published["price"]      = float(cur)
