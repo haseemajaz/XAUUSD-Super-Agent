@@ -255,6 +255,9 @@ the full suite green between moves.
 - `test_v25138_bundle_a.py` — Bundle A: stored-outcomes reconciliation
   layer 2 (audit T1 probes), Analytics-page denominator/sample gate
   (V2), MT5 account-print privacy (T7).
+- `test_v25138_bundle_b.py` — Bundle B: tokens.css sole definition
+  site, 11px font floor, single dashboard nav, no inline <style>,
+  token-read chart colours.
 
 ## Consolidation status (v2.5.137 Step 5b — bounded)
 

@@ -1,6 +1,7 @@
 let eqChart=null, mcChart=null, typeChart=null, stratChart=null;
 let pollTimer=null;
 function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+
 if(typeof Chart!=='undefined'){Chart.defaults.color=getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();Chart.defaults.borderColor=getComputedStyle(document.documentElement).getPropertyValue('--line').trim();Chart.defaults.font.size=14;Chart.defaults.font.family="system-ui, sans-serif";if(matchMedia("(prefers-reduced-motion: reduce)").matches)Chart.defaults.animation=false;}
 
 // ── Backtest runner ──────────────────────────────────────────
@@ -95,7 +96,21 @@ function clearResults(message){
  document.getElementById('top-status').textContent=message;document.getElementById('top-status').style.color='var(--muted)';
  document.getElementById('mc-note').textContent='No validated simulation in this result.';
 }
-function chartAvailable(id){if(typeof Chart!=='undefined')return true;const canvas=document.getElementById(id);if(!canvas.parentElement.querySelector('.ws-chart-error')){const notice=document.createElement('p');notice.className='ws-chart-error';notice.textContent='Chart renderer unavailable. Validated figures and tables remain available below.';canvas.before(notice);}canvas.style.display='none';return false;}
+function chartAvailable(id){if(typeof Chart!=='undefined')return true;const canvas=document.getElementById(id);if(!canvas.parentElement.querySelector('.ws-chart-error')){const notice=document.createElement('p');notice.className='ws-chart-error';notice.textContent='Chart renderer unavailable. Validated figures and tables remain available below.';canvas.before(notice);}
+canvas.style.display='none';return false;}
+// v2.5.138 (V5): chart colours are read from the design tokens
+// (getComputedStyle pattern already used for Chart.defaults above);
+// hex literals remain only as fallbacks.
+function tok(name,fallback){try{const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return v||fallback;}catch(e){return fallback;}}
+function tokRgba(name,alpha,fallback){
+  const c=tok(name,fallback);
+  const hex=/^#([0-9a-f]{6})$/i.exec(c);
+  if(hex){const n=parseInt(hex[1],16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+alpha+')';}
+  const rgb=/^rgba?\(([^)]+)\)$/.exec(c);
+  if(rgb){const q=rgb[1].split(',').map(x=>x.trim());return 'rgba('+q[0]+','+q[1]+','+q[2]+','+alpha+')';}
+  return c;
+}
+
 async function loadResults(){
  if(loadResults.busy)return;loadResults.busy=true;
  try{
@@ -165,10 +180,10 @@ function renderEquity(d){
   if(!chartAvailable('eq-chart'))return;
   eqChart=new Chart(document.getElementById('eq-chart').getContext('2d'),{
     type:'line',
-    data:{labels:vals.map((_,i)=>i),datasets:[{data:vals,borderColor:'#00e096',borderWidth:1.5,pointRadius:0,tension:.3,fill:true,
-      backgroundColor:(c)=>{const g=c.chart.ctx.createLinearGradient(0,0,0,180);g.addColorStop(0,'rgba(0,224,150,.18)');g.addColorStop(1,'rgba(0,224,150,0)');return g;}}]},
+    data:{labels:vals.map((_,i)=>i),datasets:[{data:vals,borderColor:tok('--green','#00e096'),borderWidth:1.5,pointRadius:0,tension:.3,fill:true,
+      backgroundColor:(c)=>{const g=c.chart.ctx.createLinearGradient(0,0,0,180);g.addColorStop(0,tokRgba('--green',.18,'#00e096'));g.addColorStop(1,tokRgba('--green',0,'#00e096'));return g;}}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-      scales:{x:{display:false},y:{grid:{color:'rgba(28,42,66,.8)'},ticks:{callback:v=>v+'R',font:{family:'Consolas, monospace',size:14}}}}}
+      scales:{x:{display:false},y:{grid:{color:tok('--line','#1c2a42')},ticks:{callback:v=>v+'R',font:{family:'Consolas, monospace',size:14}}}}}
   });
 }
 
@@ -185,7 +200,7 @@ function renderMC(mc){
   if(mcChart){mcChart.destroy();mcChart=null;}
   if(!curves.length)return;
   const labels=Array.from({length:Math.max(...curves.map(c=>c.length))},(_,i)=>i);
-  const datasets=curves.map((c,i)=>({data:labels.map(j=>Number.isFinite(c[j])?c[j]:null),borderColor:'rgba(61,172,255,'+(0.08+i*0.06)+')',borderWidth:1,pointRadius:0,tension:0,fill:false}));
+  const datasets=curves.map((c,i)=>({data:labels.map(j=>Number.isFinite(c[j])?c[j]:null),borderColor:tokRgba('--blue',0.08+i*0.06,'#3dacff'),borderWidth:1,pointRadius:0,tension:0,fill:false}));
   const medians=labels.map(i=>{
     const values=curves.map(c=>c[i]).filter(Number.isFinite).sort((a,b)=>a-b);
     if(!values.length)return null;
@@ -196,12 +211,12 @@ function renderMC(mc){
     // same-sign finite sum overflows (both halvings are then exact).
     return Number.isFinite(sum)?sum/2:a/2+b/2;
   });
-  datasets.push({data:medians,borderColor:'#f0b429',borderWidth:2.5,pointRadius:0,tension:0,fill:false,label:'Displayed-sample median'});
+  datasets.push({data:medians,borderColor:tok('--gold','#f0b429'),borderWidth:2.5,pointRadius:0,tension:0,fill:false,label:'Displayed-sample median'});
   if(!chartAvailable('mc-chart'))return;
   mcChart=new Chart(document.getElementById('mc-chart').getContext('2d'),{
     type:'line',data:{labels,datasets},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-      scales:{x:{title:{display:true,text:'Hypothetical trade index'},ticks:{font:{family:'Consolas, monospace',size:14}}},y:{title:{display:true,text:'Balance units'},grid:{color:'rgba(28,42,66,.8)'},ticks:{callback:v=>v.toLocaleString(),font:{family:'Consolas, monospace',size:14}}}}}
+      scales:{x:{title:{display:true,text:'Hypothetical trade index'},ticks:{font:{family:'Consolas, monospace',size:14}}},y:{title:{display:true,text:'Balance units'},grid:{color:tok('--line','#1c2a42')},ticks:{callback:v=>v.toLocaleString(),font:{family:'Consolas, monospace',size:14}}}}}
   });
 }
 
@@ -226,14 +241,14 @@ function renderStratTable(bs){
 
 function renderTypeChart(bt){
   const labels=Object.keys(bt),vals=labels.map(k=>bt[k].win_rate||0);
-  const colors=vals.map(v=>v>=55?'rgba(0,224,150,.7)':v>=45?'rgba(240,180,41,.7)':'rgba(255,51,85,.7)');
+  const colors=vals.map(v=>v>=55?tokRgba('--green',.7,'#00e096'):v>=45?tokRgba('--gold',.7,'#f0b429'):tokRgba('--red',.7,'#ff3355'));
   if(typeChart) typeChart.destroy();
   if(!chartAvailable('type-chart'))return;
   typeChart=new Chart(document.getElementById('type-chart').getContext('2d'),{
     type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:colors,borderRadius:3,borderSkipped:false}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
       scales:{x:{ticks:{font:{family:'Consolas, monospace',size:14}}},
-              y:{min:0,max:100,grid:{color:'rgba(28,42,66,.8)'},ticks:{callback:v=>v+'%',font:{family:'Consolas, monospace',size:14}}}}}
+              y:{min:0,max:100,grid:{color:tok('--line','#1c2a42')},ticks:{callback:v=>v+'%',font:{family:'Consolas, monospace',size:14}}}}}
   });
 }
 
@@ -241,13 +256,13 @@ function renderStratChart(bs){
   const top10=Object.entries(bs).slice(0,10);
   const labels=top10.map(([n])=>n.length>22?n.slice(0,22)+'...':n);
   const vals=top10.map(([,s])=>s.win_rate||0);
-  const colors=vals.map(v=>v>=55?'rgba(0,224,150,.7)':v>=45?'rgba(240,180,41,.7)':'rgba(255,51,85,.7)');
+  const colors=vals.map(v=>v>=55?tokRgba('--green',.7,'#00e096'):v>=45?tokRgba('--gold',.7,'#f0b429'):tokRgba('--red',.7,'#ff3355'));
   if(stratChart) stratChart.destroy();
   if(!chartAvailable('strat-chart'))return;
   stratChart=new Chart(document.getElementById('strat-chart').getContext('2d'),{
     type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:colors,borderRadius:3,borderSkipped:false}]},
     options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
-      scales:{x:{min:0,max:100,grid:{color:'rgba(28,42,66,.8)'},ticks:{callback:v=>v+'%',font:{family:'Consolas, monospace',size:14}}},
+      scales:{x:{min:0,max:100,grid:{color:tok('--line','#1c2a42')},ticks:{callback:v=>v+'%',font:{family:'Consolas, monospace',size:14}}},
               y:{ticks:{font:{family:'system-ui, sans-serif',size:14}}}}}
   });
 }

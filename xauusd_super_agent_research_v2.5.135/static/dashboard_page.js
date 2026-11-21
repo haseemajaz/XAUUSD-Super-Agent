@@ -41,6 +41,18 @@ function switchTab(id,el){
   document.querySelectorAll(".rpanel-content").forEach(c=>{const active=c===panel;c.classList.toggle("active",active);c.hidden=!active;});
 }
 
+// v2.5.138 (V5): chart/canvas colours come from the design tokens via
+// XauDashboardView.color (the codebase's existing computed-token reader),
+// never from hard-coded hex literals; the hex is only the fallback.
+function tokenColor(name,fallback){return window.XauDashboardView&&window.XauDashboardView.color?window.XauDashboardView.color(name,fallback):fallback;}
+function tokenRgba(name,alpha,fallback){
+  const c=tokenColor(name,fallback);
+  const hex=/^#([0-9a-f]{6})$/i.exec(c);
+  if(hex){const n=parseInt(hex[1],16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+alpha+')';}
+  const rgb=/^rgba?\(([^)]+)\)$/.exec(c);
+  if(rgb){const p=rgb[1].split(',').map(s=>s.trim());return 'rgba('+p[0]+','+p[1]+','+p[2]+','+alpha+')';}
+  return c;
+}
 function esc(value){
   return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
@@ -732,9 +744,9 @@ function draw(){
   ctx.strokeStyle=window.XauDashboardView.color("--bdr","#48515d");ctx.lineWidth=0.5;
   for(let i=0;i<=5;i++){const y=PAD.top+i*(plotH/5);ctx.beginPath();ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);ctx.stroke();const p=pMax-(i/5)*(pMax-pMin);ctx.fillStyle=window.XauDashboardView.color("--muted","#b6c0ce");ctx.font="14px Consolas";ctx.textAlign="left";if(Math.abs(y-lastY)>20)ctx.fillText(scale.labels[i],W-PAD.right+3,y+3);}
   if(G.showVol){ctx.fillStyle="rgba(28,42,66,.3)";ctx.fillRect(PAD.left,volY,plotW,VOL_H);for(let i=0;i<n;i++){const x=xOf(i),yv=yVol(vols[i]),bw=Math.max(0.8,cW*0.8);ctx.fillStyle=closes[i]>=opens[i]?"rgba(0,224,150,.2)":"rgba(255,51,85,.2)";ctx.fillRect(x-bw/2,yv,bw,volY+VOL_H-yv);}const vma=emaC(vols,20);ctx.strokeStyle="rgba(240,180,41,.45)";ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<n;i++){const x=xOf(i),y=yVol(vma[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.strokeStyle="rgba(28,42,66,.6)";ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(PAD.left,volY);ctx.lineTo(W-PAD.right,volY);ctx.stroke();}
-  if(G.showEMA){const [e21,e50,e100]=averages;[[e21,"#9a6aef","21"],[e50,"#3dacff","50"],[e100,"#f0b429","100"]].forEach(([e,col,lbl])=>{ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.setLineDash(lbl==="50"?[6,3]:lbl==="100"?[2,3]:[]);ctx.beginPath();for(let i=8;i<n;i++){const x=xOf(i),y=yOf(e[i]);i===8?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);});}
+  if(G.showEMA){const [e21,e50,e100]=averages;[[e21,tokenColor("--purple","#9a6aef"),"21"],[e50,tokenColor("--blue","#3dacff"),"50"],[e100,tokenColor("--gold","#f0b429"),"100"]].forEach(([e,col,lbl])=>{ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.setLineDash(lbl==="50"?[6,3]:lbl==="100"?[2,3]:[]);ctx.beginPath();for(let i=8;i<n;i++){const x=xOf(i),y=yOf(e[i]);i===8?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);});}
   document.getElementById("cst").textContent=G.cTF+" · "+n+" bars · Close "+scale.format(last)+(G.showEMA?" · EMA 21 "+scale.format(averageEnds[0])+" · EMA 50 "+scale.format(averageEnds[1])+" · EMA 100 "+scale.format(averageEnds[2]):"");
-  if(G.showLvl&&G.sel){const dL=(price,col)=>{const p=signalCardNumber(price);if(p===null||p<=0)return;const y=yOf(p);if(y<PAD.top||y>PAD.top+plotH)return;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);ctx.stroke();ctx.setLineDash([]);};dL(G.sel.entry,"#f0b429");dL(G.sel.tp,"#00e096");dL(G.sel.sl,"#ff3355");}
+  if(G.showLvl&&G.sel){const dL=(price,col)=>{const p=signalCardNumber(price);if(p===null||p<=0)return;const y=yOf(p);if(y<PAD.top||y>PAD.top+plotH)return;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);ctx.stroke();ctx.setLineDash([]);};dL(G.sel.entry,tokenColor("--gold","#f0b429"));dL(G.sel.tp,tokenColor("--green","#00e096"));dL(G.sel.sl,tokenColor("--red","#ff3355"));}
   for(let i=0;i<n;i++){const x=xOf(i),o=yOf(opens[i]),cl=yOf(closes[i]),h=yOf(highs[i]),l=yOf(lows[i]),bull=closes[i]>=opens[i],col=window.XauDashboardView.color(bull?"--green":"--red",bull?"#8ad2a7":"#ff9b9f");ctx.strokeStyle=col;ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(x,h);ctx.lineTo(x,l);ctx.stroke();const bTop=Math.min(o,cl),bH=Math.max(Math.abs(cl-o),1);ctx.fillStyle=bull?window.XauDashboardView.color("--bg1","#202328"):col;ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.fillRect(x-cW/2,bTop,cW,bH);ctx.strokeRect(x-cW/2,bTop,cW,bH);}
   ctx.fillStyle=window.XauDashboardView.color("--muted","#b6c0ce");ctx.font="14px Consolas";ctx.textAlign="center";const step=Math.max(1,Math.floor(n/Math.max(2,Math.floor(plotW/110))));let lastClock='',lastRight=PAD.left;for(let i=step;i<n;i+=step){const x=xOf(i),t=window.XauDashboardView.sourceTimeLabel(data[i].t),half=ctx.measureText(t).width/2;if(!t||t===lastClock||x-half<lastRight+4||x+half>W-PAD.right-4)continue;ctx.fillText(t,x,H-PAD.bottom+18);lastClock=t;lastRight=x+half;}
   ctx.strokeStyle="rgba(240,180,41,.4)";ctx.lineWidth=0.7;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(PAD.left,lastY);ctx.lineTo(W-PAD.right,lastY);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="rgba(240,180,41,.9)";ctx.fillRect(W-PAD.right,lastY-11,PAD.right,22);ctx.fillStyle="#000";ctx.font="bold 14px Consolas";ctx.textAlign="center";ctx.fillText(scale.format(last),W-PAD.right+PAD.right/2,lastY+3);
@@ -1371,7 +1383,7 @@ function btLoadResults(){
 }
 
 function _dbPill(txt,col){
-  return '<span style="font-size:7px;padding:1px 6px;border-radius:8px;border:1px solid '+col+';color:'+col+'">'+txt+'</span> ';
+  return '<span style="font-size:11px;padding:1px 6px;border-radius:8px;border:1px solid '+col+';color:'+col+'">'+txt+'</span> ';
 }
 
 async function btExportJSON(){
@@ -1380,7 +1392,7 @@ async function btExportJSON(){
     const d=await r.json();
     const msg=document.getElementById('bt-export-msg');
     const warnings=d.exported?.warnings||[];
-    if(msg){msg.style.display='block';msg.textContent=d.ok?('✓ Authoritative research_export.json saved'+(warnings.length?' • '+warnings.length+' compatibility copy warning(s)':'')):'⚠ '+(d.error||'error');msg.style.color=d.ok?(warnings.length?'#d6a23d':'var(--green)'):'var(--red)';setTimeout(()=>msg.style.display='none',8000);}
+    if(msg){msg.style.display='block';msg.textContent=d.ok?('✓ Authoritative research_export.json saved'+(warnings.length?' • '+warnings.length+' compatibility copy warning(s)':'')):'⚠ '+(d.error||'error');msg.style.color=d.ok?(warnings.length?'var(--gold)':'var(--green)'):'var(--red)';setTimeout(()=>msg.style.display='none',8000);}
   }catch(e){}
 }
 
@@ -1428,7 +1440,7 @@ function btRenderTF(tfs){
   if(!keys.length){el.textContent='Timeframe breakdown unavailable.';return;}
   el.innerHTML=keys.map(tf=>{
     const d=tfs[tf],wr=d.win_rate||0,wc='var(--muted)';
-    return '<div class="bt-stat"><div class="bt-stat-l">'+esc(tf)+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div style="font-size:7px;color:var(--muted)">'+d.total+' · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
+    return '<div class="bt-stat"><div class="bt-stat-l">'+esc(tf)+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div style="font-size:11px;color:var(--muted)">'+d.total+' · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
   }).join('');
 }
 
@@ -1444,11 +1456,11 @@ function btRenderRecentTrades(trades){
     const dc=t.direction==='BUY'?'buy':'sell';
     const outcomeLabel=t.outcome==='pending'?'Pending':(t.outcome==='win'?'Win':t.outcome==='loss'?'Loss':esc(t.outcome));
     return '<li><details><summary><span class="bt-strat-row">'+
-      '<span style="min-width:18px;font-size:7px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</span>'+
-      '<span class="sbdg '+dc+'" style="font-size:7px;padding:1px 4px">'+esc(t.direction)+'</span>'+
-      '<span style="flex:1;font-size:9px;color:var(--text)">'+esc(t.name)+'</span>'+
-      '<span style="font-size:7px;color:var(--cyan);font-family:var(--fm)">TF '+esc(t.timeframe)+'</span>'+
-      '<span style="font-size:8px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
+      '<span style="min-width:18px;font-size:11px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</span>'+
+      '<span class="sbdg '+dc+'" style="font-size:11px;padding:1px 4px">'+esc(t.direction)+'</span>'+
+      '<span style="flex:1;font-size:11px;color:var(--text)">'+esc(t.name)+'</span>'+
+      '<span style="font-size:11px;color:var(--cyan);font-family:var(--fm)">TF '+esc(t.timeframe)+'</span>'+
+      '<span style="font-size:11px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
         outcomeLabel+' · '+(t.pnl_r>=0?'+':'')+esc(t.pnl_r)+'R</span></span></summary>'+
       '<div class="bt-trade-detail">Fired '+esc(t.fired_at||'—')+' · Exit '+(t.exit_ts?esc(t.exit_ts):'—')+
       ' · Entry '+esc(t.entry)+' · SL '+esc(t.sl)+' · TP '+esc(t.tp)+' · RR '+esc(t.rr)+
@@ -1574,7 +1586,7 @@ function btRenderMC(mc){
   const labels = curves[0].map((_,i) => i);
   const datasets = curves.map((c,i) => ({
     data: c,
-    borderColor: 'rgba(61,172,255,' + (0.06 + i * 0.05) + ')',
+    borderColor: tokenRgba('--blue', 0.06 + i * 0.05, '#3dacff'),
     borderWidth: 1,
     pointRadius: 0,
     tension: 0.3,
@@ -1585,7 +1597,7 @@ function btRenderMC(mc){
   );
   datasets.push({
     data: medians,
-    borderColor: '#f0b429',
+    borderColor: tokenColor('--gold', '#f0b429'),
     borderWidth: 2,
     pointRadius: 0,
     tension: 0.3,
@@ -1616,7 +1628,7 @@ function btRenderMC(mc){
 function btRenderStrategies(bs){
   const el = document.getElementById('bt-strat-list');
   const entries = Object.entries(bs);
-  if(!entries.length){ el.innerHTML = '<div style="font-size:9px;color:var(--muted);padding:6px 0">No strategy data yet.</div>'; return; }
+  if(!entries.length){ el.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:6px 0">No strategy data yet.</div>'; return; }
 
   el.innerHTML = '<div style="background:var(--panel2);border-radius:5px;padding:8px 10px;border:1px solid var(--line);margin-bottom:8px">' +
     entries.map(([name, s]) => {
@@ -1629,7 +1641,7 @@ function btRenderStrategies(bs){
         <div class="bt-strat-name">${esc(name)}</div>
         <div class="bt-strat-bar-wrap"><div class="bt-strat-bar" style="width:${wr}%;background:${wc}"></div></div>
         <div class="bt-strat-wr" style="color:${wc}">${wr}%</div>
-        <div style="font-size:7px;color:${rc};min-width:32px;text-align:right;font-family:var(--fm)">${(s.total_r||0)>=0?'+':''}${(s.total_r||0)}R</div>
+        <div style="font-size:11px;color:${rc};min-width:32px;text-align:right;font-family:var(--fm)">${(s.total_r||0)>=0?'+':''}${(s.total_r||0)}R</div>
         <div class="bt-verdict" style="color:${vc};border-color:${vc}">${verdict}</div>
       </div>`;
     }).join('') + '</div>';
@@ -1643,7 +1655,7 @@ function btRenderRegime(data){
     BREAKOUT:'var(--cyan)', NEUTRAL:'var(--muted)'
   };
   const entries = Object.entries(data);
-  if(!entries.length){ el.innerHTML = '<div style="font-size:9px;color:var(--muted)">No regime data.</div>'; return; }
+  if(!entries.length){ el.innerHTML = '<div style="font-size:11px;color:var(--muted)">No regime data.</div>'; return; }
 
   el.innerHTML = entries.map(([tf, r]) => {
     const rname = typeof r === 'string' ? r : (r.regime || '—');
