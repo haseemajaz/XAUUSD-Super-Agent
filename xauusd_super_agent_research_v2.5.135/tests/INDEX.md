@@ -1,6 +1,6 @@
-# Test suite index (v2.5.136, Step 4)
+# Test suite index (v2.5.137)
 
-Generated map of the 186 test modules in this directory to the
+Generated map of the 192 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -229,3 +229,10 @@ the full suite green between moves.
 - `test_v25136_step3_one_look.py`
 - `test_v25136_step4_hygiene.py`
 - `test_v25136_step5_verification.py`
+## Analytics integrity merge (v2.5.137, from the C line)
+- `test_analytics_contract_revision.py`
+- `test_cycle_scoring_revision.py`
+- `test_history_cohort_revision.py`
+- `test_integrity_release.py`
+- `test_research_integrity_next.py`
+- `test_trust_overview_scope.py`

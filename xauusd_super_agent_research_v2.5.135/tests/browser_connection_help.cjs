@@ -60,7 +60,7 @@ const baseline=process.argv.includes('--baseline');
  await page.screenshot({path:`${OUT}/${theme}-long-status-390.png`});
  await page.evaluate(()=>{const t=Date.now()/1000,id='a'.repeat(64);const s={connected:true,ready:true,stale:false,symbol:'XAUUSD',account_identity_sha256:id,price:2000,bid:1999.5,ask:2000.5,spread:1,signals:[],opportunities:[],publication:{last_scan_epoch:t,last_quote_epoch:t,max_scan_age_seconds:30,account_identity_sha256:id,symbol:'XAUUSD',scan_count:1}};G.state=s;rOps(s);});
  await page.waitForTimeout(60);
- check((await page.locator('#diag-retry').textContent()).includes('not setup approval'),`${theme}: recovered-state caveat updates`);
+ check((await page.locator('#diag-retry').textContent()).includes('does not authenticate the source or approve a setup'),`${theme}: recovered-state caveat updates`);
  check(await page.locator('#diag-panel').evaluate(d=>d.open),`${theme}: status recovery does not dismiss help or steal focus`);
  await page.locator('#diag-panel').evaluate(d=>d.scrollTop=0);await page.screenshot({path:`${OUT}/${theme}-verified-390.png`});
  await page.keyboard.press('Escape');await page.waitForTimeout(100);

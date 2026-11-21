@@ -12,8 +12,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 VERSION = "2.5.136"
+BUILD_REVISION = "analytics-contract-integrity-2026-11-v1"
 _RESERVED_PROVENANCE = frozenset({
-    "build_version", "generated_utc", "configuration", "configuration_sha256", "runtime",
+    "build_version", "build_revision", "generated_utc", "configuration", "configuration_sha256", "runtime",
 })
 
 
@@ -78,6 +79,7 @@ def provenance(configuration: dict[str, Any], **context: Any) -> dict[str, Any]:
     _encoded_snapshot(extras)
     return {
         "build_version": VERSION,
+        "build_revision": BUILD_REVISION,
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "configuration": snapshot,
         "configuration_sha256": hashlib.sha256(_encoded_snapshot(snapshot)).hexdigest(),

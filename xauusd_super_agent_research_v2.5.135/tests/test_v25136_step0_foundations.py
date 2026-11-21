@@ -63,6 +63,8 @@ class TestBaselineManifest(unittest.TestCase):
             "backtest.html",
             "backtest.py",
             "build_info.py",
+            "database.py",
+            "session_context.py",
             "build_release.py",
             "calibration.py",
             "candle_matrix.py",
@@ -108,8 +110,10 @@ class TestBaselineManifest(unittest.TestCase):
             self.assertEqual(actual, digest, rel)
             checked += 1
         self.assertGreater(checked, 50)
-        # Spot-check two large untouched modules explicitly.
-        for rel in ("database.py", "trade_ledger.py"):
+        # Spot-check two large modules the v2.5.137 merge did not touch.
+        # (database.py was in this list until the merge adopted C's
+        # schema-v5 revision; it is now in changed_by_programme above.)
+        for rel in ("data_manager.py", "trade_ledger.py"):
             actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, entries[rel], rel)
 

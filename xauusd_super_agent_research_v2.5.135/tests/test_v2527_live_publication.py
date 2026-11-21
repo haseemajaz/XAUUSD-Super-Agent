@@ -125,7 +125,7 @@ class PublicationEndpointTests(unittest.TestCase):
     def test_stale_csv_regime_and_confluence_never_compute_from_old_evidence(self):
         s=self.scope(sample(connected=False))
         self.assertEqual(s['api_opportunities_export']()[1],503)
-        self.assertIn('error',s['api_regime']());self.assertEqual(s['api_confluence']()['buy']['score'],0)
+        self.assertIn('error',s['api_regime']());self.assertEqual(s['api_confluence']()[1],503);self.assertIn('error',s['api_confluence']()[0])
 
     def test_invalidation_clears_quotes_account_charts_and_internal_source(self):
         s=self.scope();s['_invalidate_live_state']('failed cycle')

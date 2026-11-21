@@ -1,3 +1,4 @@
+// HISTORICAL: assertions use the prior scoring/H1 policy; migration required.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
 const root=process.argv[2]||path.resolve(__dirname,'..'),out=process.argv[3]||'/data/setup-evidence-visuals';fs.mkdirSync(out,{recursive:true});
 (async()=>{let checks=0;const ok=(v,m)=>{assert(v,m);checks++};const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});try{

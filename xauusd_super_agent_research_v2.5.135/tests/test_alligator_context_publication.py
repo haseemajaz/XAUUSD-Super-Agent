@@ -46,4 +46,4 @@ class AlligatorContextTests(unittest.TestCase):
     def test_invalid_context_array_fails_closed(self):
         self.assertFalse(safe_live_view(packet({}),scan_interval=10)['ready'])
     def test_wiring_and_directional_list_are_separate(self):
-        text=(ROOT/'server.py').read_text();self.assertIn('alligator_context.extend(collect_alligator_context(df, tf))',text);self.assertIn('published["alligator_context"] = alligator_context',text);self.assertNotIn('all_signals.extend(alligator_context)',text);self.assertIn('published["signals"]    = all_signals[:40]',text)
+        text=(ROOT/'server.py').read_text();self.assertIn('alligator_context.extend(collect_alligator_context(df, tf))',text);self.assertIn('published["alligator_context"] = alligator_context',text);self.assertNotIn('all_signals.extend(alligator_context)',text);self.assertIn('published["signals"]    = all_signals  # Complete set used by aggregate calculations.',text)

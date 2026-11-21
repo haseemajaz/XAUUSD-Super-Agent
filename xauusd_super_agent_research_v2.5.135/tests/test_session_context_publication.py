@@ -36,5 +36,5 @@ class SessionContextTests(unittest.TestCase):
     def test_scanner_keeps_context_out_of_directional_list(self):
         text=(ROOT/'server.py').read_text();self.assertIn('session_context.extend(collect_session_context(df, tf))',text)
         self.assertIn('published["research_context"] = session_context',text)
-        self.assertIn('published["signals"]    = all_signals[:40]',text)
+        self.assertIn('published["signals"]    = all_signals  # Complete set used by aggregate calculations.',text)
         self.assertNotIn('all_signals.extend(session_context)',text)

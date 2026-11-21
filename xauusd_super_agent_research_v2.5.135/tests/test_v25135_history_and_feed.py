@@ -13,7 +13,7 @@ class HistoryAndFeedContracts(unittest.TestCase):
  def test_eviction_focus(self):self.assertIn('session-history-heading")?.focus({preventScroll:true})',self.history)
  def test_explains_retention(self):self.assertIn('Up to 80 recent entries are kept',self.html)
  def test_human_readable_missing(self):self.assertIn("value==='—'?'Not available':value",self.js)
- def test_unverified_metrics_hidden(self):self.assertIn('!stale&&Number.isInteger(ready)',self.ops);self.assertIn('!stale&&typeof duration',self.ops);self.assertIn('Metrics require a verified feed',self.html)
+ def test_unverified_metrics_hidden(self):self.assertIn('!stale&&Number.isInteger(requested)',self.ops);self.assertIn('!stale&&typeof duration',self.ops);self.assertIn('Metrics require a verified feed',self.html)
  def test_duration_zero_permitted(self):self.assertIn('duration>=0',self.ops)
  def test_future_age_not_presented(self):self.assertIn('stamp<=now',self.ops)
  def test_signal_list_score_range(self):self.assertIn('validScore=score!==null&&score>=0&&score<=100',self.html)

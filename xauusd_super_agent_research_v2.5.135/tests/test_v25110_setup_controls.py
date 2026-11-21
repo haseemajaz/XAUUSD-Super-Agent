@@ -12,7 +12,7 @@ class SetupControlContracts(unittest.TestCase):
  def test_range_label(self):self.assertIn('<label for="expiry-input">Hide setups after</label>',self.html)
  def test_range_limits_handler(self):self.assertIn('min="5" max="60" value="30" step="5" aria-label="Hide setups after" aria-describedby="setup-expiry-help" oninput="updateExpiry(this.value)"',self.html)
  def test_range_help(self):self.assertIn('This does not place or close orders.',self.html)
- def test_h1_help(self):self.assertIn('Neutral H1 does not block them.',self.html);self.assertIn('aria-describedby="setup-h1-help"',self.html)
+ def test_h1_help(self):self.assertIn('An explicit neutral H1 does not block them.',self.html);self.assertIn('aria-describedby="setup-h1-help"',self.html)
  def test_h1_tooltip(self):self.assertNotIn('H1 bias REQUIRED',self.html);self.assertIn('H1 conflict filter is off',self.html)
  def test_group_name(self):self.assertIn('role="group" aria-label="Setup quality filters"',self.html)
  def test_handlers_preserved(self):

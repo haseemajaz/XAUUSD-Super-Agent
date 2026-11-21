@@ -1,3 +1,4 @@
+from detector_health import strict_detector_failures, DetectorFailure
 import ast
 import json
 import tempfile
@@ -57,7 +58,7 @@ class RuntimeReproductionTests(unittest.TestCase):
         node=node_from('server.py',lambda n:isinstance(n,ast.For) and isinstance(n.target,ast.Tuple) and
             ast.unparse(n.target)=='(tf, df)' and isinstance(n.iter,ast.Call) and
             ast.unparse(n.iter)=='chart_data.items()' and any(isinstance(x,ast.Call) and isinstance(x.func,ast.Name) and x.func.id=='scan_all' for x in ast.walk(n)))
-        scope={'chart_data':{'M5':None},'scan_all':lambda *a:[sample(),sample(Direction.BULLISH),
+        scope={'strict_detector_failures':strict_detector_failures, 'DetectorFailure':DetectorFailure, 'chart_data':{'M5':None},'scan_all':lambda *a:[sample(),sample(Direction.BULLISH),
             Pattern('sell',PatternType.CANDLE,Direction.BEARISH,90,'M5',datetime.now(UTC)-timedelta(seconds=1),100.,101.,98.)],
             'candle_gate':candle_gate,'candle_matrix':SimpleNamespace(coverage_pct=100,frames={},consensus_score=0),
             'tick':{'bid':100.,'ask':100.2,'time':datetime.now(UTC)},'cur':100.1,
