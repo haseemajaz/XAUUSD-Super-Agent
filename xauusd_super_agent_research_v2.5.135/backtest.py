@@ -560,6 +560,15 @@ def analyze_results(trades: list[BacktestTrade]) -> dict:
         'profit_factor':round(factor,2) if factor is not None else None,
         'expectancy':round(finite_mean(pnl),3) if n else None,
         'max_drawdown_r':round(drawdown(pnl),2),
+        # Same sample-gate semantics as the stored-outcomes payload
+        # (database._analytics_from_trades): below 30 completed win/loss
+        # outcomes the headline statistics are PRELIMINARY.
+        'sample_gate':{
+            'minimum_completed':30,
+            'completed':n,
+            'ready':n>=30,
+            'label':'PRELIMINARY' if n<30 else 'OBSERVATIONAL',
+        },
         'by_strategy':strat_stats,'by_type':type_stats,
         'equity_order':'input_record_order',
         'equity_curve':curve[-200:],'trades':records[-100:],

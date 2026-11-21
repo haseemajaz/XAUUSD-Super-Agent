@@ -9,7 +9,11 @@ class StoredOutcomesContracts(unittest.TestCase):
   p=subprocess.run(['node','-e',js],capture_output=True,text=True);self.assertEqual(p.returncode,0,p.stderr)
  def test_valid(self):self.node("assert.equal(api.classify(d,true).kind,'ready')")
  def test_null_pf_is_valid(self):self.node("d.profit_factor=null;assert.equal(api.classify(d,true).kind,'ready')")
- def test_zero_pf_is_valid(self):self.node("d.profit_factor=0;assert.equal(api.classify(d,true).kind,'ready')")
+ # v2.5.138 Bundle A (audit T1): a numeric profit_factor of 0 contradicts
+ # this fixture's real gross win/loss (1.5 / 1.0); layer-2 reconciliation
+ # now hides such packets. (Null pf stays valid: it is the legacy
+ # "undefined" display state, not a numeric claim.)
+ def test_zero_pf_is_valid(self):self.node("d.profit_factor=0;assert.equal(api.classify(d,true).kind,'unavailable')")
  def test_http_failure(self):self.node("assert.equal(api.classify(d,false).kind,'unavailable')")
  def test_error_body(self):self.node("d.error='Unavailable';assert.equal(api.classify(d,true).kind,'unavailable')")
  def test_non_object(self):self.node("for(const x of [null,[],true,'ready',4])assert.equal(api.classify(x,true).kind,'unavailable')")

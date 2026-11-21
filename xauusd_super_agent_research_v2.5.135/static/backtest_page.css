@@ -25,6 +25,10 @@
 h2{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:12px;text-transform:uppercase}
 .section{margin-bottom:28px}
 
+/* Sample gate + denominator (v2.5.138, mirrors the dashboard classes) */
+.bt-sample-badge{display:inline-block;font-family:var(--fm);font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--gold);border:1px solid var(--gold);border-radius:3px;padding:2px 6px;margin:0 0 6px}
+.bt-denominator{font-size:9px;color:var(--muted);margin:0 0 8px;line-height:1.5;font-variant-numeric:tabular-nums}
+
 /* Stat cards */
 .cg{display:grid;gap:10px;margin-bottom:14px}
 .g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}

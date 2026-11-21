@@ -8,11 +8,89 @@
  // These checks detect contradictory packets; they cannot establish data provenance or coverage.
  const close=(a,b,tolerance)=>Math.abs(a-b)<=tolerance+1e-9;
  const rate=(value,wins,total)=>finite(value)&&value>=0&&value<=100&&close(value,wins/total*100,.051);
- const group=x=>record(x)&&count(x.total)&&x.total>0&&count(x.wins)&&x.wins<=x.total&&rate(x.win_rate,x.wins,x.total)&&finite(x.total_r);
+ const group=x=>record(x)&&count(x.total)&&x.total>0&&count(x.wins)&&x.wins<=x.total&&rate(x.win_rate,x.wins,x.total)&&finite(x.total_r)
+  // Groups that publish avg_r (by_strategy) must have it agree with their
+  // own total_r/total; both are rounded to 2dp, hence the 0.011 tolerance.
+  &&(!('avg_r' in x)||(finite(x.avg_r)&&close(x.avg_r,x.total_r/x.total,.011)));
  const breakdown=x=>record(x)&&Object.values(x).every(group);
  const observation=x=>record(x)&&['name','direction','grade','timeframe','outcome'].every(k=>typeof x[k]==='string')&&['win','loss'].includes(x.outcome)&&finite(x.pnl_r);
  const totalOf=x=>Object.values(x).reduce((n,v)=>n+v.total,0);
  const winsOf=x=>Object.values(x).reduce((n,v)=>n+v.wins,0);
+ const sumR=x=>Object.values(x).reduce((n,v)=>n+v.total_r,0);
+ // v2.5.138 reconciliation layer 2: the derived statistics must agree
+ // with the counts and with each other, not merely be finite numbers.
+ // Tolerances are rounding-aware and documented per check: the producer
+ // rounds averages and group/total R to 2dp, curve points to 3dp and
+ // the CI bounds to 1dp, so every tolerance is built from 0.005/0.0005/
+ // 0.05 rounding steps on the published (rounded) inputs.
+ function layer2(d){
+  // Average signs: wins cannot average negative, losses cannot average
+  // positive (a zero average is possible after 2dp rounding of tiny R).
+  if(d.wins>0&&d.avg_win_r<0)return false;
+  if(d.losses>0&&d.avg_loss_r>0)return false;
+  const gw=d.wins>0?d.wins*d.avg_win_r:0;        // implied gross win R
+  const gl=d.losses>0?-d.losses*d.avg_loss_r:0;  // implied gross loss R
+  // wins*avg_win + losses*avg_loss ~= total_r; each average carries up
+  // to 0.005 rounding error per trade, total_r up to 0.005.
+  if(!close(gw-gl,d.total_r,.005*d.total_trades+.011))return false;
+  // profit_factor, when numeric, must equal implied gross win / gross
+  // loss. A null profit_factor stays accepted as the legacy "undefined"
+  // display state; a numeric one is a claim and is checked. When the
+  // implied gross loss rounds to zero the ratio is underivable from the
+  // published averages and the check is skipped.
+  if(typeof d.profit_factor==='number'&&gl>0
+   &&!close(d.profit_factor*gl,gw,.005*gl+.005*d.wins+d.profit_factor*.005*d.losses+.011))return false;
+  // win_rate_ci95, when published, must be the Wilson score interval
+  // recomputed from wins/total_trades (producer rounds bounds to 1dp,
+  // so 0.11 covers a rounding step on each bound plus float noise).
+  // Packets predating the field remain accepted as legacy.
+  if(d.win_rate_ci95!==undefined){
+   const ci=d.win_rate_ci95;
+   if(!Array.isArray(ci)||ci.length!==2||!finite(ci[0])||!finite(ci[1]))return false;
+   const z=1.959963984540054,n=d.total_trades,p=d.wins/n,den=1+z*z/n;
+   const centre=(p+z*z/(2*n))/den,margin=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/den;
+   if(!close(ci[0],Math.max(0,(centre-margin)*100),.11))return false;
+   if(!close(ci[1],Math.min(100,(centre+margin)*100),.11))return false;
+  }
+  // Equity curve: every increment whose outcome is published must have
+  // the outcome's sign (curve points are rounded to 3dp, so an increment
+  // may deviate by up to 0.001), and max_drawdown_r must equal the
+  // drawdown recomputed from the curve when the full curve is present
+  // (total_trades <= 200); for a truncated curve it must at least cover
+  // the drawdown visible in the published window.
+  const curve=d.equity_curve;let peak=0,mddSeen=0; // peak starts at 0, the initial equity, exactly as the producer computes it
+  for(let i=0;i<curve.length;i++){
+   const point=curve[i];
+   if(point.outcome==='win'||point.outcome==='loss'){
+    const base=i===0?(curve.length===d.total_trades?0:null):curve[i-1].cum_r;
+    if(base!==null){
+     const diff=point.cum_r-base;
+     if(point.outcome==='win'&&diff<-.0011)return false;
+     if(point.outcome==='loss'&&diff>.0011)return false;
+    }
+   }
+   peak=Math.max(peak,point.cum_r);mddSeen=Math.max(mddSeen,peak-point.cum_r);
+  }
+  if(curve.length===d.total_trades){if(!close(d.max_drawdown_r,mddSeen,.011))return false;}
+  else if(d.max_drawdown_r<mddSeen-.011)return false;
+  // Group R cross-sums: each breakdown's total_r values (2dp each) must
+  // re-add to total_r within one rounding step per group plus one for
+  // total_r itself. (Cohort grade R is not cross-summed: no cohort R
+  // subtotal is published to check it against.)
+  const groupsR=x=>{const n=Object.keys(x).length;return n===0||close(sumR(x),d.total_r,.005*(n+1));};
+  if(!groupsR(d.by_strategy)||!groupsR(d.by_timeframe))return false;
+  if(Object.keys(d.by_grade).length>0&&!groupsR(d.by_grade))return false;
+  // Recent observations: pnl_r signs must match their outcomes, and
+  // when the published window covers every resolved trade its sum must
+  // reconcile with total_r (each pnl_r is rounded to 2dp).
+  for(const t of d.recent_trades){
+   if(t.outcome==='win'&&t.pnl_r<0)return false;
+   if(t.outcome==='loss'&&t.pnl_r>0)return false;
+  }
+  if(d.recent_trades.length===d.total_trades
+   &&!close(d.recent_trades.reduce((n,t)=>n+t.pnl_r,0),d.total_r,.005*d.total_trades+.011))return false;
+  return true;
+ }
  function classify(d,ok){
   const invalid={kind:'unavailable',message:'The saved-results response was incomplete or inconsistent. No statistics are shown.'};
   if(!ok||!record(d)||typeof d.ready!=='boolean'||d.error){
@@ -58,7 +136,8 @@
    // Cohort wins cross-sum: only meaningful when every cohort is
    // comparable (non-comparable cohorts publish no grade breakdown, so
    // their wins cannot be cross-summed from the packet).
-   &&(d.grade_cohorts.length===0||!d.grade_cohorts.every(c=>c.comparable)||d.grade_cohorts.reduce((n,c)=>n+winsOf(c.by_grade),0)===d.wins);
+   &&(d.grade_cohorts.length===0||!d.grade_cohorts.every(c=>c.comparable)||d.grade_cohorts.reduce((n,c)=>n+winsOf(c.by_grade),0)===d.wins)
+   &&layer2(d);
   return valid?{kind:'ready',message:''}:invalid;
  }
  function createLoader({request,view,render,timeoutMs=6000}){

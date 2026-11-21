@@ -109,7 +109,12 @@ class MT5Feed:
                 if info:
                     print(f"[MT5] Terminal: {info.company}  Build {info.build}")
                 if acct:
-                    print(f"[MT5] Account : #{acct.login}  Server: {acct.server}  Balance: {acct.balance} {acct.currency}")
+                    # Never print account-identifying values (login,
+                    # server, balance): logs are captured and shared for
+                    # research support. Connection status only — the
+                    # account is identified elsewhere by its SHA-256
+                    # fingerprint (runtime_identity.account_fingerprint).
+                    print("[MT5] Account : connected (identity fingerprinted, not printed)")
 
                 self._connected = True
 

@@ -126,6 +126,19 @@ function fR(v){return Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(2)+'R':'—';}
 function col(v,g,y,r){return !Number.isFinite(v)?'var(--muted)':v>=g?'var(--green)':v>=y?'var(--gold)':'var(--red)';}
 
 function renderStats(d){
+  // v2.5.138 history clarity, mirroring the dashboard history panel:
+  // full denominator near the headline + the sample-gate badge. Win
+  // rate is over completed wins/losses only; expired records are shown,
+  // never silently dropped from the denominator.
+  const resolved=d.total_trades||0,expired=d.expired||0,all=d.all_records||(resolved+expired);
+  const share=n=>all>0?' ('+(100*n/all).toFixed(1)+'%)':'';
+  const den=document.getElementById('an-denominator');
+  if(den)den.textContent='Of '+all+' backtested records: '+resolved+' resolved'+share(resolved)+' ('+(d.wins||0)+' wins / '+(d.losses||0)+' losses), '+expired+' expired'+share(expired)+'. Win rate is over completed wins/losses only.';
+  const badge=document.getElementById('an-sample-badge');
+  if(badge){
+    if(d.sample_gate&&d.sample_gate.ready===false){badge.hidden=false;badge.textContent='PRELIMINARY — '+resolved+' of '+(d.sample_gate.minimum_completed||30)+' completed observations needed for the sample gate';}
+    else{badge.hidden=true;badge.textContent='';}
+  }
   const wr=d.win_rate;
   const we=document.getElementById('s-wr');
   we.textContent=Number.isFinite(wr)?wr.toFixed(1)+'%':'—'; we.style.color=col(wr,55,45,0);
