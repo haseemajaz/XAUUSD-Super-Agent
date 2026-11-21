@@ -11,8 +11,8 @@ import sys
 from datetime import datetime, timezone
 from typing import Any
 
-VERSION = "2.5.138"
-BUILD_REVISION = "v25138-contract-look-scale-seam-2026-11-v1"
+VERSION = "2.5.139"
+BUILD_REVISION = "v25139-packet-cache-backup-tail-2026-11-v1"
 _RESERVED_PROVENANCE = frozenset({
     "build_version", "build_revision", "generated_utc", "configuration", "configuration_sha256", "runtime",
 })

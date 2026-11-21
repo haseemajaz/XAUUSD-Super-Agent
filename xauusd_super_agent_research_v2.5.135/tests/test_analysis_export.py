@@ -33,7 +33,7 @@ class ExportTests(unittest.TestCase):
         self.assertIsNotNone(snapshot["last_closed_daily_candle"])
         self.assertIn("shape",snapshot["candles"]["W1"][-1])
         self.assertEqual(snapshot["schema_version"],"1.2.0-xau")
-        self.assertEqual(snapshot["provenance"]["build_version"],"2.5.138")
+        self.assertEqual(snapshot["provenance"]["build_version"],"2.5.139")
         self.assertEqual(len(snapshot["provenance"]["configuration_sha256"]),64)
 
     def test_text_contains_prompt_levels_and_all_candle_rows(self):

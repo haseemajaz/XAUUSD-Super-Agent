@@ -4,6 +4,58 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.139
+
+The v2.5.139 programme (Bundles A–E of the v2.5.139 improvement
+audit): the packet closed at the third layer, the cache made real,
+backups given a user surface, and the tail finished. Research-only
+safety boundary unchanged: execution remains disabled everywhere;
+no execution path added. DB schema stays v7 (the analytics revision
+counter is an idempotent side table, not a schema bump).
+
+- Bundle A (close the packet): `classify()` reconciles the packet's
+  `coverage` block (state counts must sum to total_trades), the
+  `sample_gate` block (recomputed from resolved counts vs the
+  configured threshold of 30), the resolution model, legacy
+  unrevalidated counts, and equity-curve magnitudes against the
+  recent-trades window (increments beyond the window stay
+  sign/endpoint-verified only — stated limit). The PRELIMINARY badge
+  derives from the validated gate on dashboard and Analytics; the
+  dashboard coverage line renders all five states. Snapshot restore
+  verifies schema version before swapping (newer refused, live data
+  untouched; older migrates on next open) and preserves the current
+  `research_export.json` under a timestamped name.
+- Bundle B (make the cache real): analytics-cache invalidation is
+  scoped to proven analytics inputs — revision triggers on `setups`
+  and `setup_coverage` only (new `analytics_state` table). Tick and
+  signal writes no longer bust the cache; measured interleaved
+  hit rate 0% → 95%, and an outcome write still invalidates.
+  `heartbeat_cycle()` is wired into both the server scan loop and
+  the standalone scanner, making the 300 s cycle-journal lease real.
+- Bundle C (backup a user can use): new `snapshot_cli.py`
+  (create/list/restore; restore refuses while the runtime lease is
+  held) and a DOCS backups section. MT5 reconnect gains bounded
+  exponential backoff (2 s → 60 s with jitter). Aria pass for the
+  backtest, radar and DOCS pages (landmarks, roles, labels).
+- Bundle D (finish the tail): coverage attribution fixed —
+  `tests/scope_builder.compile_production` compiles harness AST
+  under the production file's real path (server.py 41% → 75%,
+  scanner.py 75% → 82%, TOTAL 86% → 89%); the accidentally committed
+  `.coverage` binary is untracked and ignored. Consolidation tranche:
+  shared builders moved to `tests/fixtures/signal_builders.py` and
+  `tests/fixtures/server_harness.py` (origins re-export). Static
+  inline `style=` attributes migrated to utility classes
+  (dashboard.html 40 → 6, dashboard_page.js 22 → 9, backtest.html
+  14 → 1, radar.html 5 → 0; the rest are JS-driven) with scan caps.
+  `tok()`/`color()` fallbacks are theme-aware.
+- Bundle E (verification, unlocked): CI gains the `build_release`
+  packaging step (still never run — no git remote; user action:
+  `git remote add` + push). The MetaTrader5 5.0.45 pin is documented
+  as deliberate (Windows-only verification) with a manual version
+  check in `WINDOWS_MT5_SMOKE.md`; not bumped. Playwright Chromium
+  download attempted once under this pick; the runtime approval card
+  failed closed again — the browser suites remain unrun.
+
 ## v2.5.138
 
 The v2.5.138 programme (Bundles A–E of the v2.5.138 improvement
