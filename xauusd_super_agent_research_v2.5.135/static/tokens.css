@@ -4,11 +4,11 @@
    Canonical names: --bg --panel --panel2 --raised --line --line2
    --text --muted --blue --green --red --orange --gold --amber
    --purple --violet --cyan --shadow, fonts --fh (UI) / --fm (mono).
-   Short names used by older sheets (--bg0..--bg4, --bdr, --white,
+   v2.5.137: the short-name aliases (--bg0..--bg4, --bdr, --white,
    --g3, --r3, --b2, --gd3, --c2, --p2, --green2, --red2, --r2,
-   --font-ui, --font-hud, --font-mono) are ALIASES defined here and
-   in dashboard_refresh.css during migration — do not define token
-   values anywhere else. New code uses canonical names only.
+   --font-ui, --font-hud, --font-mono) were purged — every use now
+   names the canonical token (tints are inline color-mix). Do not
+   define token values anywhere else or reintroduce aliases.
 
    Canonical breakpoint scale (v2.5.136 Step 4 — aligned from 15 ad-hoc
    values to this documented set; new @media rules must use these):
@@ -19,6 +19,8 @@
 */
 :root[data-theme="light"]{color-scheme:light;--bg:#f3f5f7;--panel:#fff;--panel2:#f7f9fb;--raised:#e9eef5;--line:#cbd4df;--line2:#b7c3d2;--text:#202a38;--muted:#52627a;--blue:#155fc4;--green:#196b43;--red:#b5223d;--orange:#975600;--gold:#8b5900;--amber:#8b5900;--purple:#7345ad;--violet:#7345ad;--cyan:#006c83;--shadow:0 2px 6px #16253b08}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#171b21;--panel:#20252d;--panel2:#262d37;--raised:#333e4d;--line:#4a5667;--line2:#647389;--text:#f1f4f8;--muted:#b7c2d1;--blue:#8bbdff;--green:#8bd5aa;--red:#ffa0ad;--orange:#f5bc83;--gold:#f2cc7f;--amber:#f2cc7f;--purple:#c5a6f3;--violet:#c5a6f3;--cyan:#8bd6e5;--shadow:0 2px 6px #0002}
-:root[data-theme]{--bg0:var(--bg);--bg1:var(--panel);--bg2:var(--panel2);--bg3:var(--raised);--bdr:var(--line);--bdr2:var(--line2);--white:var(--text);--muted2:var(--muted);--fh:system-ui,-apple-system,"Segoe UI",sans-serif;--fu:var(--fh);--fm:Consolas,monospace;--g3:color-mix(in srgb,var(--green) 10%,var(--panel));--r3:color-mix(in srgb,var(--red) 10%,var(--panel));--b2:color-mix(in srgb,var(--blue) 10%,var(--panel));--gd3:color-mix(in srgb,var(--gold) 10%,var(--panel))}
-:root{--fallback only: --bg:#f3f5f7;--panel:#fff;--panel2:#f7f9fb;--raised:#e9eef5;--line:#cbd4df;--line2:#b7c3d2;--text:#202a38;--muted:#52627a;--blue:#155fc4;--green:#196b43;--red:#b5223d;--orange:#975600;--gold:#8b5900;--amber:#8b5900;--purple:#7345ad;--violet:#7345ad;--cyan:#006c83;--shadow:0 2px 6px #16253b08}
-:root[data-theme]{--bg4:var(--raised);--green2:var(--green);--red2:var(--red);--r2:var(--r3);--c2:color-mix(in srgb,var(--cyan) 10%,var(--panel));--p2:color-mix(in srgb,var(--purple) 10%,var(--panel));--font-ui:var(--fh);--font-hud:var(--fh);--font-mono:var(--fm)}
+:root[data-theme]{--fh:system-ui,-apple-system,"Segoe UI",sans-serif;--fm:Consolas,monospace}
+/* No-theme fallback (v2.5.137 fix): the previous first declaration was the
+   invalid `--fallback only:` and the fallback --bg never applied. */
+:root:not([data-theme]){--bg:#f3f5f7;--panel:#fff;--panel2:#f7f9fb;--raised:#e9eef5;--line:#cbd4df;--line2:#b7c3d2;--text:#202a38;--muted:#52627a;--blue:#155fc4;--green:#196b43;--red:#b5223d;--orange:#975600;--gold:#8b5900;--amber:#8b5900;--purple:#7345ad;--violet:#7345ad;--cyan:#006c83;--shadow:0 2px 6px #16253b08}
+

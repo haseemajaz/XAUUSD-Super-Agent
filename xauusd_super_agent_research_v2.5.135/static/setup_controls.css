@@ -1,21 +1,21 @@
 /* v2.5.110 — page-local setup control layout; native handlers retained. */
 #tab-setups .expiry-slider-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:16px!important;align-items:center}
-#tab-setups .expiry-slider-wrap label{font:600 14px/1.5 var(--font-ui);text-transform:none;letter-spacing:0;color:var(--text);white-space:normal}
-#tab-setups #expiry-val{font:600 14px/1.5 var(--font-mono);color:var(--blue);text-align:right}
+#tab-setups .expiry-slider-wrap label{font:600 14px/1.5 var(--fh);text-transform:none;letter-spacing:0;color:var(--text);white-space:normal}
+#tab-setups #expiry-val{font:600 14px/1.5 var(--fm);color:var(--blue);text-align:right}
 #tab-setups #expiry-input{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;min-width:44px;height:44px!important;min-height:44px!important;padding:0!important;margin:0;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;accent-color:var(--blue)}
 #tab-setups #expiry-input::-webkit-slider-runnable-track{height:4px;background:var(--muted);border-radius:2px}
 #tab-setups #expiry-input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border:2px solid var(--panel);border-radius:50%;background:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 #tab-setups #expiry-input::-moz-range-track{height:4px;background:var(--muted);border-radius:2px}
 #tab-setups #expiry-input::-moz-range-thumb{width:20px;height:20px;border:2px solid var(--panel);border-radius:50%;background:var(--blue)}
-#tab-setups #setup-expiry-help,#tab-setups #setup-h1-help{grid-column:1/-1;margin:0;font:14px/1.5 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
-#tab-setups #multitf-toggle,#tab-setups .setup-filter-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px!important;min-width:44px;padding:8px 12px!important;border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));border-radius:8px;background:var(--panel);color:var(--text);font:600 14px/1.5 var(--font-ui);white-space:normal;text-align:left;letter-spacing:0;transition:none}
+#tab-setups #setup-expiry-help,#tab-setups #setup-h1-help{grid-column:1/-1;margin:0;font:14px/1.5 var(--fh);color:var(--muted);overflow-wrap:anywhere}
+#tab-setups #multitf-toggle,#tab-setups .setup-filter-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px!important;min-width:44px;padding:8px 12px!important;border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));border-radius:8px;background:var(--panel);color:var(--text);font:600 14px/1.5 var(--fh);white-space:normal;text-align:left;letter-spacing:0;transition:none}
 #tab-setups #multitf-toggle{grid-column:1/-1;width:100%;margin-top:8px}
 #tab-setups #multitf-toggle.on,#tab-setups .setup-filter-pill.on{background:color-mix(in srgb,var(--blue) 10%,var(--panel));border-color:var(--blue);color:var(--blue)}
 #tab-setups .setup-toggle-state{flex-shrink:0;font-size:14px;font-weight:700}
 #tab-setups #setup-filter-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:16px!important;align-items:stretch}
-#tab-setups .setup-hdr-title{grid-column:1/-1;font:600 14px/1.5 var(--font-ui);color:var(--text);letter-spacing:0;text-transform:none;margin:0 0 4px}
+#tab-setups .setup-hdr-title{grid-column:1/-1;font:600 14px/1.5 var(--fh);color:var(--text);letter-spacing:0;text-transform:none;margin:0 0 4px}
 #tab-setups #fpill-conf{grid-column:1;grid-row:auto}
-#tab-setups #setup-quality-bar{grid-column:1/-1;margin:0;font:14px/1.5 var(--font-ui);overflow-wrap:anywhere}
+#tab-setups #setup-quality-bar{grid-column:1/-1;margin:0;font:14px/1.5 var(--fh);overflow-wrap:anywhere}
 #tab-setups #setup-quality-bar:empty{display:none}
 #tab-setups #expiry-input:focus-visible,#tab-setups #multitf-toggle:focus-visible,#tab-setups .setup-filter-pill:focus-visible{outline:3px solid var(--blue)!important;outline-offset:3px}
 @media(min-width:1101px){#tab-setups #setup-filter-row{grid-template-columns:1fr}#tab-setups #fpill-conf{grid-row:auto}}
@@ -31,7 +31,7 @@
 /* Compact explanations without hiding current availability or filter state. */
 #tab-setups .setup-help{grid-column:1/-1;color:var(--text);margin:0 16px 12px}
 #tab-setups .expiry-slider-wrap .setup-help{margin:0}
-#tab-setups .setup-help summary{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:600 14px/1.5 var(--font-ui);cursor:pointer}
+#tab-setups .setup-help summary{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:600 14px/1.5 var(--fh);cursor:pointer}
 #tab-setups .setup-help summary::after{content:'+';margin-left:auto;font-size:18px;color:var(--muted)}
 #tab-setups .setup-help[open] summary::after{content:'−'}
 #tab-setups .setup-help summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}

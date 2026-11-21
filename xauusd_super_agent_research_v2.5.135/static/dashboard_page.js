@@ -25,11 +25,11 @@ const SM={
 function mS(n,s){if(s==="ALL")return true;return(SM[s]||[]).some(k=>n.includes(k));}
 function isSt(n){return["Resistance-Flip","Support-Flip","Consolidation Breakout","EMA Trend Pullback","Stop-Hunt Reversal"].some(k=>n.includes(k));}
 function sLbl(n){
-  if(n.includes("Resistance-Flip")||n.includes("Support-Flip"))return["S/R FLIP","var(--blue)","var(--b2)"];
+  if(n.includes("Resistance-Flip")||n.includes("Support-Flip"))return["S/R FLIP","var(--blue)","color-mix(in srgb,var(--blue) 10%,var(--panel))"];
   if(n.includes("Consolidation Breakout"))return["BREAKOUT","var(--orange)","rgba(255,120,48,.15)"];
-  if(n.includes("EMA Trend Pullback"))return["EMA CONT.","var(--purple)","var(--p2)"];
-  if(n.includes("Stop-Hunt Reversal"))return["STOP-HUNT","var(--cyan)","var(--c2)"];
-  return["PATTERN","var(--muted)","var(--bg4)"];
+  if(n.includes("EMA Trend Pullback"))return["EMA CONT.","var(--purple)","color-mix(in srgb,var(--purple) 10%,var(--panel))"];
+  if(n.includes("Stop-Hunt Reversal"))return["STOP-HUNT","var(--cyan)","color-mix(in srgb,var(--cyan) 10%,var(--panel))"];
+  return["PATTERN","var(--muted)","var(--raised)"];
 }
 
 // ── Tab switcher ─────────────────────────────────────────────
@@ -750,7 +750,7 @@ function rTop(d){
   const signed=(n,digits)=>(n>0?'+':'')+showNumber(n,digits);
   if(p){
     pe.textContent='$'+(p<1e-6||p>=1e15?p.toExponential(6):p.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:6}));
-    if(p!==G.prevP&&G.prevP){pe.style.animation='none';pe.offsetHeight;pe.style.animation=p>=G.prevP?'fg .4s':'fr .4s';pe.style.color=p>=G.prevP?'var(--green)':'var(--red)';setTimeout(()=>pe.style.color='var(--white)',450);}
+    if(p!==G.prevP&&G.prevP){pe.style.animation='none';pe.offsetHeight;pe.style.animation=p>=G.prevP?'fg .4s':'fr .4s';pe.style.color=p>=G.prevP?'var(--green)':'var(--red)';setTimeout(()=>pe.style.color='var(--text)',450);}
     G.prevP=p;
   }else{pe.textContent='—';G.prevP=0;}
   if(validChange){
@@ -1440,14 +1440,14 @@ function btRenderRecentTrades(trades){
   // (fired, newest first); each item expands to full timestamps + levels.
   el.innerHTML='<ol class="bt-trades">'+trades.slice(0,15).map(t=>{
     const oc=t.outcome==='win'?'var(--green)':t.outcome==='loss'?'var(--red)':'var(--muted)';
-    const gc=t.grade==='A'?'var(--green)':t.grade==='B'?'var(--gold)':'var(--muted2)';
+    const gc=t.grade==='A'?'var(--green)':t.grade==='B'?'var(--gold)':'var(--muted)';
     const dc=t.direction==='BUY'?'buy':'sell';
     const outcomeLabel=t.outcome==='pending'?'Pending':(t.outcome==='win'?'Win':t.outcome==='loss'?'Loss':esc(t.outcome));
     return '<li><details><summary><span class="bt-strat-row">'+
       '<span style="min-width:18px;font-size:7px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</span>'+
       '<span class="sbdg '+dc+'" style="font-size:7px;padding:1px 4px">'+esc(t.direction)+'</span>'+
-      '<span style="flex:1;font-size:9px;color:var(--white)">'+esc(t.name)+'</span>'+
-      '<span style="font-size:7px;color:var(--cyan);font-family:var(--font-mono)">TF '+esc(t.timeframe)+'</span>'+
+      '<span style="flex:1;font-size:9px;color:var(--text)">'+esc(t.name)+'</span>'+
+      '<span style="font-size:7px;color:var(--cyan);font-family:var(--fm)">TF '+esc(t.timeframe)+'</span>'+
       '<span style="font-size:8px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
         outcomeLabel+' · '+(t.pnl_r>=0?'+':'')+esc(t.pnl_r)+'R</span></span></summary>'+
       '<div class="bt-trade-detail">Fired '+esc(t.fired_at||'—')+' · Exit '+(t.exit_ts?esc(t.exit_ts):'—')+
@@ -1618,7 +1618,7 @@ function btRenderStrategies(bs){
   const entries = Object.entries(bs);
   if(!entries.length){ el.innerHTML = '<div style="font-size:9px;color:var(--muted);padding:6px 0">No strategy data yet.</div>'; return; }
 
-  el.innerHTML = '<div style="background:var(--bg2);border-radius:5px;padding:8px 10px;border:1px solid var(--bdr);margin-bottom:8px">' +
+  el.innerHTML = '<div style="background:var(--panel2);border-radius:5px;padding:8px 10px;border:1px solid var(--line);margin-bottom:8px">' +
     entries.map(([name, s]) => {
       const wr = s.win_rate || 0;
       const wc = 'var(--muted)';
@@ -1629,7 +1629,7 @@ function btRenderStrategies(bs){
         <div class="bt-strat-name">${esc(name)}</div>
         <div class="bt-strat-bar-wrap"><div class="bt-strat-bar" style="width:${wr}%;background:${wc}"></div></div>
         <div class="bt-strat-wr" style="color:${wc}">${wr}%</div>
-        <div style="font-size:7px;color:${rc};min-width:32px;text-align:right;font-family:var(--font-mono)">${(s.total_r||0)>=0?'+':''}${(s.total_r||0)}R</div>
+        <div style="font-size:7px;color:${rc};min-width:32px;text-align:right;font-family:var(--fm)">${(s.total_r||0)>=0?'+':''}${(s.total_r||0)}R</div>
         <div class="bt-verdict" style="color:${vc};border-color:${vc}">${verdict}</div>
       </div>`;
     }).join('') + '</div>';
@@ -1640,7 +1640,7 @@ function btRenderRegime(data){
   const cols = {
     TRENDING_UP:'var(--green)', TRENDING_DOWN:'var(--red)',
     RANGING:'var(--gold)', VOLATILE:'var(--orange)',
-    BREAKOUT:'var(--cyan)', NEUTRAL:'var(--muted2)'
+    BREAKOUT:'var(--cyan)', NEUTRAL:'var(--muted)'
   };
   const entries = Object.entries(data);
   if(!entries.length){ el.innerHTML = '<div style="font-size:9px;color:var(--muted)">No regime data.</div>'; return; }
@@ -1648,9 +1648,9 @@ function btRenderRegime(data){
   el.innerHTML = entries.map(([tf, r]) => {
     const rname = typeof r === 'string' ? r : (r.regime || '—');
     const rdesc = typeof r === 'object' ? (r.description || '').split('.')[0] + '.' : '';
-    const col = cols[rname] || 'var(--white)';
-    const best = (r.best || []).map(s => `<span class="bt-pill" style="color:var(--green);border-color:var(--green);background:var(--g3)">${esc(s)}</span>`).join('');
-    const avoid = (r.avoid || []).map(s => `<span class="bt-pill" style="color:var(--red);border-color:var(--red);background:var(--r3)">${esc(s)}</span>`).join('');
+    const col = cols[rname] || 'var(--text)';
+    const best = (r.best || []).map(s => `<span class="bt-pill" style="color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--panel))">${esc(s)}</span>`).join('');
+    const avoid = (r.avoid || []).map(s => `<span class="bt-pill" style="color:var(--red);border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--panel))">${esc(s)}</span>`).join('');
     return `<div class="bt-regime-card">
       <div class="bt-regime-tf">${esc(tf)}</div>
       <div class="bt-regime-name" style="color:${col}">${esc(rname)}</div>

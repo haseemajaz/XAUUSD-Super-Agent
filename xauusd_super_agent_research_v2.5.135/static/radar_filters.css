@@ -1,12 +1,12 @@
 /* v2.5.109 — page-local watchlist filter layout and explanatory states. */
 body[data-workspace-page=radar] .panelHead:has(.filters){display:flex;flex-direction:column;align-items:stretch;gap:16px;margin-bottom:12px}
 body[data-workspace-page=radar] .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end;min-width:0}
-body[data-workspace-page=radar] .radar-filter-field{display:flex;flex-direction:column;gap:6px;min-width:0;font:600 14px/1.5 var(--fu);color:var(--text)}
-body[data-workspace-page=radar] .radar-filter-field .filter{appearance:auto;min-width:0;width:100%;min-height:44px;border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));border-radius:8px;background:var(--panel2);color:var(--text);padding:8px 10px;font:400 14px/1.5 var(--fu)}
-body[data-workspace-page=radar] #radarResetFilters,body[data-workspace-page=radar] .radar-filter-empty button{min-height:44px;min-width:44px;padding:8px 12px;font:600 14px/1.5 var(--fu);border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));color:var(--blue);background:var(--panel);border-radius:8px}
+body[data-workspace-page=radar] .radar-filter-field{display:flex;flex-direction:column;gap:6px;min-width:0;font:600 14px/1.5 var(--fh);color:var(--text)}
+body[data-workspace-page=radar] .radar-filter-field .filter{appearance:auto;min-width:0;width:100%;min-height:44px;border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));border-radius:8px;background:var(--panel2);color:var(--text);padding:8px 10px;font:400 14px/1.5 var(--fh)}
+body[data-workspace-page=radar] #radarResetFilters,body[data-workspace-page=radar] .radar-filter-empty button{min-height:44px;min-width:44px;padding:8px 12px;font:600 14px/1.5 var(--fh);border:1px solid color-mix(in srgb,var(--muted) 80%,var(--panel));color:var(--blue);background:var(--panel);border-radius:8px}
 body[data-workspace-page=radar] #radarResetFilters:disabled{color:var(--muted);background:var(--panel2);cursor:default;filter:none}
 body[data-workspace-page=radar] .filters :focus-visible,body[data-workspace-page=radar] .radar-filter-empty button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-body[data-workspace-page=radar] .radar-filter-summary{font:14px/1.5 var(--fu);color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
+body[data-workspace-page=radar] .radar-filter-summary{font:14px/1.5 var(--fh);color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
 body[data-workspace-page=radar] .radar-filter-summary[hidden]{display:none!important}
 body[data-workspace-page=radar] #visibleCount{font-size:14px;line-height:1.5}
 body[data-workspace-page=radar] .radar-filter-empty button{display:block;margin:16px auto 0}
@@ -24,7 +24,7 @@ body[data-workspace-page=radar] .level span{text-transform:none;letter-spacing:0
 }
 
 /* Invalid data remains visibly unavailable; no missing price becomes zero. */
-body[data-workspace-page=radar] .radar-integrity{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:6px;background:var(--panel);color:var(--text);font:14px/1.5 var(--fu);overflow-wrap:anywhere}
+body[data-workspace-page=radar] .radar-integrity{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:6px;background:var(--panel);color:var(--text);font:14px/1.5 var(--fh);overflow-wrap:anywhere}
 body[data-workspace-page=radar] .card.unknown:before{background:var(--amber)}
 body[data-workspace-page=radar] .card .setup,body[data-workspace-page=radar] .card .meta,body[data-workspace-page=radar] .card .next,body[data-workspace-page=radar] .card .blocked,body[data-workspace-page=radar] .smcCell span,body[data-workspace-page=radar] .momCell span{overflow-wrap:anywhere}
 @media(max-width:650px){body[data-workspace-page=radar] .cardTop{display:flex;flex-direction:column;align-items:stretch;gap:10px}body[data-workspace-page=radar] .cardTop .chips{display:flex;flex-wrap:wrap;min-width:0}body[data-workspace-page=radar] .cardTop .chip{max-width:100%;overflow-wrap:anywhere}body[data-workspace-page=radar] .cardTop .score{display:flex;align-items:baseline;gap:8px;text-align:left}body[data-workspace-page=radar] .cardTop .score small{margin-top:0}}

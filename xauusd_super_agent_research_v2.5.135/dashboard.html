@@ -50,7 +50,7 @@
 <div id="app">
 <header id="top">
   <div class="brand"><p class="eyebrow">Research workspace</p><div class="logo">XAU<span>/USD</span></div></div>
-  <nav class="workspace-links" aria-label="Research tools"><a href="/terminal" style="font-size:9px;padding:4px 11px;border:1px solid rgba(94,159,232,.65);border-radius:3px;color:#a9d2ff;background:rgba(94,159,232,.10);text-decoration:none;font-family:var(--font-ui);margin-left:10px;font-weight:700;letter-spacing:.04em">Open XAUUSD Studio</a><a href="/backtest" style="font-size:9px;padding:3px 10px;border:1px solid var(--bdr);border-radius:3px;color:var(--gold);text-decoration:none;font-family:var(--font-ui);transition:all .18s" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--bdr)'">Backtest & Analytics</a><a href="/radar" style="font-size:9px;padding:3px 10px;border:1px solid var(--bdr);border-radius:3px;color:var(--cyan);text-decoration:none;font-family:var(--font-ui);transition:all .18s">Advanced Radar Lab</a></nav>
+  <nav class="workspace-links" aria-label="Research tools"><a href="/terminal" style="font-size:9px;padding:4px 11px;border:1px solid rgba(94,159,232,.65);border-radius:3px;color:#a9d2ff;background:rgba(94,159,232,.10);text-decoration:none;font-family:var(--fh);margin-left:10px;font-weight:700;letter-spacing:.04em">Open XAUUSD Studio</a><a href="/backtest" style="font-size:9px;padding:3px 10px;border:1px solid var(--line);border-radius:3px;color:var(--gold);text-decoration:none;font-family:var(--fh);transition:all .18s" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--line)'">Backtest & Analytics</a><a href="/radar" style="font-size:9px;padding:3px 10px;border:1px solid var(--line);border-radius:3px;color:var(--cyan);text-decoration:none;font-family:var(--fh);transition:all .18s">Advanced Radar Lab</a></nav>
   <div class="cw" role="status" aria-live="polite"><div class="quote-connection"><div id="dot"></div><div id="cl">Connecting…</div></div><div class="quote-updated"><span>Server time</span><span id="cts">--:--:--</span></div></div>
   <section id="quote-strip" aria-labelledby="market-snapshot-heading">
     <div class="quote-heading"><h2 id="market-snapshot-heading">Market snapshot</h2><span id="quote-verified-label">Feed checks passed</span></div>
@@ -186,7 +186,7 @@
       <h3 tabindex="-1" id="signal-detail-heading">Signal detail</h3>
       <div id="signal-detail-state" hidden><strong id="signal-detail-state-title"></strong><p id="signal-detail-state-copy"></p></div>
       <div id="signal-detail-body">
-        <div class="brow"><div id="bpill" class="spill watch">—</div><div id="bstrat" style="background:var(--bg4);color:var(--muted)">—</div><h4 id="bname">Waiting...</h4></div>
+        <div class="brow"><div id="bpill" class="spill watch">—</div><div id="bstrat" style="background:var(--raised);color:var(--muted)">—</div><h4 id="bname">Waiting...</h4></div>
         <dl class="lgrid">
           <div class="lcell fw"><dt class="llbl">Entry · USD</dt><dd class="lval o" id="lv-e">—</dd></div>
           <div class="lcell"><dt class="llbl">Stop loss · USD</dt><dd class="lval r" id="lv-s">—</dd></div>
@@ -236,8 +236,8 @@
       </div>
       <p id="accountCurrencyStatus" class="account-currency-status" role="status">Account amounts unavailable. Waiting for a verified snapshot.</p>
       <dl class="agrid" id="accountAmounts">
-        <div class="acell"><dt class="albl">Balance</dt><dd class="aval" id="ac-b" style="color:var(--white)">—</dd></div>
-        <div class="acell"><dt class="albl">Equity</dt><dd class="aval" id="ac-e" style="color:var(--white)">—</dd></div>
+        <div class="acell"><dt class="albl">Balance</dt><dd class="aval" id="ac-b" style="color:var(--text)">—</dd></div>
+        <div class="acell"><dt class="albl">Equity</dt><dd class="aval" id="ac-e" style="color:var(--text)">—</dd></div>
         <div class="acell"><dt class="albl">P &amp; L</dt><dd class="aval" id="ac-p">—</dd></div>
         <div class="acell"><dt class="albl">Free margin</dt><dd class="aval" id="ac-f" style="color:var(--cyan)">—</dd></div>
       </dl>
@@ -336,12 +336,12 @@
       <p id="bt-view-status" role="status" aria-live="polite" aria-atomic="true">Checking stored outcomes…</p>
       <div id="bt-db-stats" hidden></div>
       <!-- Progress -->
-      <div id="bt-prog-wrap" style="display:none;padding:8px 12px;border-bottom:1px solid var(--bdr);flex-shrink:0">
+      <div id="bt-prog-wrap" style="display:none;padding:8px 12px;border-bottom:1px solid var(--line);flex-shrink:0">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-          <div style="flex:1;height:3px;background:var(--bdr);border-radius:2px"><div id="bt-prog-fill" style="height:100%;border-radius:2px;background:var(--green);width:0%;transition:width .4s"></div></div>
-          <span id="bt-prog-pct" style="font-size:9px;color:var(--green);font-family:var(--font-mono);min-width:28px">0%</span>
+          <div style="flex:1;height:3px;background:var(--line);border-radius:2px"><div id="bt-prog-fill" style="height:100%;border-radius:2px;background:var(--green);width:0%;transition:width .4s"></div></div>
+          <span id="bt-prog-pct" style="font-size:9px;color:var(--green);font-family:var(--fm);min-width:28px">0%</span>
         </div>
-        <div id="bt-prog-msg" style="font-size:8px;color:var(--muted2)">Starting...</div>
+        <div id="bt-prog-msg" style="font-size:8px;color:var(--muted)">Starting...</div>
       </div>
       <!-- Results area -->
       <div id="bt-results" aria-labelledby="stored-outcomes-heading" aria-busy="false">
@@ -382,15 +382,15 @@
             <div class="bt-stat"><div class="bt-stat-l">Max decline · firing order · R</div><div class="bt-stat-v" style="color:var(--red)" id="btv-dd">—</div></div>
           </div>
           <!-- Equity curve mini chart -->
-          <div style="background:var(--bg2);border-radius:5px;padding:10px;border:1px solid var(--bdr);margin-bottom:10px">
+          <div style="background:var(--panel2);border-radius:5px;padding:10px;border:1px solid var(--line);margin-bottom:10px">
             <div class="bt-curve-heading">Cumulative observed R · firing order</div>
             <p id="bt-curve-summary" class="bt-curve-summary">The curve is not account equity.</p><div style="position:relative;height:150px"><canvas id="bt-eq-canvas" aria-hidden="true"></canvas></div><details class="bt-curve-table"><summary>View cumulative R values</summary><ol id="bt-curve-values"></ol></details>
           </div>
           <!-- Monte Carlo mini -->
-          <div id="bt-mc-block" hidden style="background:var(--bg2);border-radius:5px;padding:10px;border:1px solid var(--bdr);margin-bottom:10px">
+          <div id="bt-mc-block" hidden style="background:var(--panel2);border-radius:5px;padding:10px;border:1px solid var(--line);margin-bottom:10px">
             <div style="font-size:7px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Monte Carlo — 200 simulations</div>
             <div style="position:relative;height:80px"><canvas id="bt-mc-canvas"></canvas></div>
-            <div id="bt-mc-note" style="font-size:8px;color:var(--muted2);margin-top:6px;line-height:1.5"></div>
+            <div id="bt-mc-note" style="font-size:8px;color:var(--muted);margin-top:6px;line-height:1.5"></div>
           </div>
           <!-- Strategy breakdown -->
           <h4 class="bt-section-heading">By strategy</h4>
@@ -400,12 +400,12 @@
           <h4 class="bt-section-heading">By timeframe</h4>
           <div id="bt-tf-section" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px"></div>
           <h4 class="bt-section-heading">Recent completed observations</h4>
-          <div style="background:var(--bg2);border-radius:5px;padding:8px 10px;border:1px solid var(--bdr);margin-bottom:8px"><div id="bt-trades-list"></div></div>
-          <div id="bt-export-msg" style="display:none;font-size:8px;padding:3px 7px;border-radius:3px;background:var(--g3);margin-bottom:4px"></div>
+          <div style="background:var(--panel2);border-radius:5px;padding:8px 10px;border:1px solid var(--line);margin-bottom:8px"><div id="bt-trades-list"></div></div>
+          <div id="bt-export-msg" style="display:none;font-size:8px;padding:3px 7px;border-radius:3px;background:color-mix(in srgb,var(--green) 10%,var(--panel));margin-bottom:4px"></div>
           <!-- Regime -->
           <h4 class="bt-section-heading">Stored regime context</h4>
           <div id="bt-regime-list"></div>
-          <div style="margin-top:10px;padding:8px;background:var(--gd3);border:1px solid rgba(240,180,41,.2);border-radius:4px;font-size:8px;color:var(--muted2);line-height:1.5">
+          <div style="margin-top:10px;padding:8px;background:color-mix(in srgb,var(--gold) 10%,var(--panel));border:1px solid rgba(240,180,41,.2);border-radius:4px;font-size:8px;color:var(--muted);line-height:1.5">
             <span style="color:var(--gold)">⚠ Reminder:</span> Backtest results show historical performance only. Past patterns do not guarantee future results.
           </div>
         </div>

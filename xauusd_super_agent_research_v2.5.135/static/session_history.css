@@ -9,14 +9,14 @@
 #tab-alerts .ai[data-history-enhanced] .aname{flex:1 0 100%;font-size:16px!important;font-weight:650;line-height:1.5;white-space:normal;overflow-wrap:anywhere;color:var(--text)}
 #tab-alerts .ai[data-history-enhanced] .stf,#tab-alerts .ai[data-history-enhanced] .sbdg{font-size:14px!important}
 #tab-alerts .ai[data-history-enhanced] .stf{color:var(--muted)}
-#tab-alerts .ai[data-history-enhanced] .atime{flex:1 0 100%;font:14px/1.5 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#tab-alerts .ai[data-history-enhanced] .atime{flex:1 0 100%;font:14px/1.5 var(--fh);color:var(--muted);overflow-wrap:anywhere}
 #tab-alerts .ai[data-history-enhanced] .a2{display:none}
 #tab-alerts .history-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;font-size:14px;line-height:1.5}
 #tab-alerts .history-levels>div{background:var(--panel2);padding:8px;border-radius:8px;min-width:0}
 #tab-alerts .history-levels dt{color:var(--muted)}
 #tab-alerts .history-levels dd{margin:4px 0 0;color:var(--text);font-family:Consolas,monospace;font-variant-numeric:tabular-nums;font-weight:650;overflow-wrap:anywhere}
 #tab-alerts .ai[data-history-wide] .history-levels{grid-template-columns:minmax(0,1fr)}
-#tab-alerts .history-open{min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);background:var(--panel);font:600 14px/1.5 var(--font-ui);white-space:normal}
+#tab-alerts .history-open{min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);background:var(--panel);font:600 14px/1.5 var(--fh);white-space:normal}
 #tab-alerts .history-open:disabled{opacity:1;color:var(--muted);border-color:var(--line2);cursor:default}
 #tab-alerts .history-open:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #tab-alerts .history-entry-state{font-size:14px;line-height:1.5;margin:0 0 12px;color:var(--muted)}
@@ -24,11 +24,11 @@
 #right #tab-alerts{overflow:visible!important;flex:0 0 auto}
 #tab-alerts .history-head{flex-shrink:0}
 #tab-alerts .ai[data-history-enhanced]{cursor:default}
-#app #session-history-heading{font:650 18px/1.5 var(--font-ui)!important}
+#app #session-history-heading{font:650 18px/1.5 var(--fh)!important}
 #tab-alerts .history-levels>div:first-child{grid-column:1/-1}
 
 /* History values are snapshots, not live trade instructions. */
-#tab-alerts .ai[data-history-enhanced] .history-direction{font:600 14px/1.5 var(--font-ui);color:var(--muted);overflow-wrap:anywhere}
+#tab-alerts .ai[data-history-enhanced] .history-direction{font:600 14px/1.5 var(--fh);color:var(--muted);overflow-wrap:anywhere}
 #tab-alerts .ai.watch{border-left:3px solid var(--gold)}
 #tab-alerts .ai[data-history-enhanced] .aname{order:1}
 #tab-alerts .ai[data-history-enhanced] .atime{order:2}
@@ -39,9 +39,9 @@
 /* Search filters presentation only; retained observations remain in memory. */
 #tab-alerts .history-filter-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:16px;border-bottom:1px solid var(--line);background:var(--panel2);min-width:0}
 #tab-alerts .history-filter-panel[hidden],#tab-alerts .ai[hidden],#tab-alerts .history-filter-panel [hidden],#tab-alerts #session-history-count[hidden]{display:none!important}
-#tab-alerts .history-filter-panel label{font:600 14px/1.4 var(--font-ui);color:var(--text);margin-top:4px}
-#tab-alerts .history-filter-panel input,#tab-alerts .history-filter-panel select,#tab-alerts .history-filter-panel button{box-sizing:border-box;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);color:var(--text);font:14px/1.4 var(--font-ui)}
+#tab-alerts .history-filter-panel label{font:600 14px/1.4 var(--fh);color:var(--text);margin-top:4px}
+#tab-alerts .history-filter-panel input,#tab-alerts .history-filter-panel select,#tab-alerts .history-filter-panel button{box-sizing:border-box;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);color:var(--text);font:14px/1.4 var(--fh)}
 #tab-alerts .history-filter-panel button{font-weight:600;cursor:pointer}
 #tab-alerts .history-filter-panel :is(input,select,button):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-#tab-alerts .history-filter-panel p{font:14px/1.5 var(--font-ui);color:var(--text);margin:6px 0 0;overflow-wrap:anywhere}
+#tab-alerts .history-filter-panel p{font:14px/1.5 var(--fh);color:var(--text);margin:6px 0 0;overflow-wrap:anywhere}
 #tab-alerts #history-filter-empty{color:var(--muted)}

@@ -2,20 +2,20 @@
 #right #acct{margin:12px;padding:12px!important;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
 #accountPrivacy[hidden],#accountAmounts[hidden],#accountPrivacyNote[hidden]{display:none!important}
 #right .account-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-#app #account-heading{font:700 16px/1.5 var(--font-ui)!important;margin:0;color:var(--text);letter-spacing:0;text-transform:none}
-#accountPrivacy{min-width:60px;min-height:44px;padding:8px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--panel2);color:var(--text);font:600 14px/1.5 var(--font-ui);cursor:pointer}
-#accountPrivacy[aria-expanded=false]{color:var(--blue);border-color:var(--blue);background:var(--b2)}
+#app #account-heading{font:700 16px/1.5 var(--fh)!important;margin:0;color:var(--text);letter-spacing:0;text-transform:none}
+#accountPrivacy{min-width:60px;min-height:44px;padding:8px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--panel2);color:var(--text);font:600 14px/1.5 var(--fh);cursor:pointer}
+#accountPrivacy[aria-expanded=false]{color:var(--blue);border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--panel))}
 #accountPrivacy:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #right #acct .agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;margin:0}
 #right #acct .acell{padding:8px!important;border:0;border-radius:6px;background:var(--panel2);min-width:0}
-#right #acct .albl{font:400 14px/1.5 var(--font-ui);margin:0 0 4px;letter-spacing:0;color:var(--muted);text-transform:none;overflow-wrap:anywhere}
-#right #acct .aval{font:700 16px/1.5 var(--font-mono);font-size:16px!important;margin:0;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
-#accountPrivacyNote{margin:0;color:var(--muted);font:14px/1.5 var(--font-ui);padding:12px 0;overflow-wrap:anywhere}
+#right #acct .albl{font:400 14px/1.5 var(--fh);margin:0 0 4px;letter-spacing:0;color:var(--muted);text-transform:none;overflow-wrap:anywhere}
+#right #acct .aval{font:700 16px/1.5 var(--fm);font-size:16px!important;margin:0;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+#accountPrivacyNote{margin:0;color:var(--muted);font:14px/1.5 var(--fh);padding:12px 0;overflow-wrap:anywhere}
 
 @media(max-width:350px){#right #acct .account-wide .acell{grid-column:1/-1}#right #acct .account-wide .aval{font-size:14px!important}}
 
 /* Account currency is broker-reported; values are never converted. */
-#right #acct .account-currency-status{font:14px/1.5 var(--font-ui);color:var(--muted);margin:0 0 12px;overflow-wrap:anywhere}
+#right #acct .account-currency-status{font:14px/1.5 var(--fh);color:var(--muted);margin:0 0 12px;overflow-wrap:anywhere}
 
 /* Make an unknown account unit distinct without relying on color alone. */
-#right #acct .account-currency-status[data-state="unknown"]{padding:10px;border-left:3px solid var(--gold);border-radius:4px;background:var(--gd3);color:var(--text)}
+#right #acct .account-currency-status[data-state="unknown"]{padding:10px;border-left:3px solid var(--gold);border-radius:4px;background:color-mix(in srgb,var(--gold) 10%,var(--panel));color:var(--text)}

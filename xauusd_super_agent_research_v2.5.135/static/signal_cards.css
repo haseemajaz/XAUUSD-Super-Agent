@@ -16,4 +16,4 @@
 #siglist .sc[data-card-enhanced][aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 #siglist .sc[data-card-enhanced]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
-#siglist .signal-card-levels dd.signal-value-missing{font-family:var(--font-ui);font-weight:500;color:var(--muted)}
+#siglist .signal-card-levels dd.signal-value-missing{font-family:var(--fh);font-weight:500;color:var(--muted)}

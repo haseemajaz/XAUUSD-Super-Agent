@@ -1,15 +1,15 @@
 /* Overview hierarchy and clear limits; no change to scanner decisions. */
-#app .trust-overview{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,2fr);gap:24px;margin:20px 28px 8px;padding:20px 24px;background:var(--bg1);border:1px solid var(--bdr);border-radius:10px;min-width:0}
+#app .trust-overview{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,2fr);gap:24px;margin:20px 28px 8px;padding:20px 24px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
 #app .trust-intro span{display:block;color:var(--muted);font-weight:700;letter-spacing:.06em!important;font-size:12px!important}
-#app .trust-intro strong{display:block;color:var(--white);font-size:18px!important;margin-top:8px}
+#app .trust-intro strong{display:block;color:var(--text);font-size:18px!important;margin-top:8px}
 #app .trust-intro p{color:var(--muted);margin:8px 0 0;max-width:38ch}
 #app .trust-content{min-width:0;display:grid;gap:12px}
-#app .trust-content #feed-banner{margin:0;padding:12px 16px;background:var(--bg2)}
+#app .trust-content #feed-banner{margin:0;padding:12px 16px;background:var(--panel2)}
 #app .trust-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#app .trust-times div{padding:10px 12px;border:1px solid var(--bdr);border-radius:6px;min-width:0}
+#app .trust-times div{padding:10px 12px;border:1px solid var(--line);border-radius:6px;min-width:0}
 #app .trust-times span{display:block;color:var(--muted)}
-#app .trust-times strong{display:block;color:var(--white);margin-top:4px;overflow-wrap:anywhere}
-#app .calendar-warning{padding:12px 16px;border:1px solid var(--bdr);border-left:4px solid var(--gold);border-radius:6px;background:var(--bg2);color:var(--white)}
+#app .trust-times strong{display:block;color:var(--text);margin-top:4px;overflow-wrap:anywhere}
+#app .calendar-warning{padding:12px 16px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;background:var(--panel2);color:var(--text)}
 #app .calendar-warning p{margin:4px 0 0;color:var(--muted);max-width:90ch}
 @media(max-width:760px){#app .trust-overview{grid-template-columns:1fr;gap:16px;margin:16px;padding:16px}#app .trust-times{grid-template-columns:1fr}}
 

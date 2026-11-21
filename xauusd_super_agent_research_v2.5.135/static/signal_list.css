@@ -2,24 +2,24 @@
 #signal-filter-summary[hidden],#clearSignalFilters[hidden],#signal-list-limit[hidden]{display:none!important}
 #left .signal-list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px;border-top:1px solid var(--line)}
 #left .signal-list-head>div{min-width:0;flex:1 1 180px}
-#app #signal-list-heading{font:700 16px/1.5 var(--font-ui)!important;color:var(--text);margin:0;letter-spacing:0;text-transform:none}
-#signal-filter-summary{font:14px/1.5 var(--font-ui);color:var(--muted);margin:4px 0 0;overflow-wrap:anywhere}
-#clearSignalFilters{min-height:44px;padding:8px 12px;background:var(--panel2);color:var(--blue);border:1px solid var(--blue);border-radius:8px;cursor:pointer;font:600 14px/1.5 var(--font-ui)}
+#app #signal-list-heading{font:700 16px/1.5 var(--fh)!important;color:var(--text);margin:0;letter-spacing:0;text-transform:none}
+#signal-filter-summary{font:14px/1.5 var(--fh);color:var(--muted);margin:4px 0 0;overflow-wrap:anywhere}
+#clearSignalFilters{min-height:44px;padding:8px 12px;background:var(--panel2);color:var(--blue);border:1px solid var(--blue);border-radius:8px;cursor:pointer;font:600 14px/1.5 var(--fh)}
 #clearSignalFilters:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #tftabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--panel);border-bottom:1px solid var(--line)}
-#tftabs .tftab{min-width:0;min-height:56px;padding:8px 2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--muted);font:600 14px/1.5 var(--font-ui);text-align:center;cursor:pointer}
-#tftabs .tftab.active{border-bottom-color:var(--blue);color:var(--blue);background:var(--b2)}
+#tftabs .tftab{min-width:0;min-height:56px;padding:8px 2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--muted);font:600 14px/1.5 var(--fh);text-align:center;cursor:pointer}
+#tftabs .tftab.active{border-bottom-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--panel))}
 #tftabs .tftab:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
 #tftabs .tc{display:block;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #left #sigwrap{min-height:0;padding:16px;overflow:visible}
 #siglist .empty[data-signal-enhanced]{border:1px dashed var(--line2);border-radius:8px;background:var(--panel2);padding:24px 16px;min-height:156px;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow-wrap:anywhere;color:var(--muted)}
-#app #siglist .empty[data-signal-enhanced] strong{font:650 16px/1.5 var(--font-ui)!important;color:var(--text);display:block}
-#siglist .empty[data-signal-enhanced] p{margin:8px 0 0;font:14px/1.6 var(--font-ui);color:var(--muted)}
-#signal-list-limit{font:14px/1.5 var(--font-ui);color:var(--muted);margin:0 0 12px;overflow-wrap:anywhere}
+#app #siglist .empty[data-signal-enhanced] strong{font:650 16px/1.5 var(--fh)!important;color:var(--text);display:block}
+#siglist .empty[data-signal-enhanced] p{margin:8px 0 0;font:14px/1.6 var(--fh);color:var(--muted)}
+#signal-list-limit{font:14px/1.5 var(--fh);color:var(--muted);margin:0 0 12px;overflow-wrap:anywhere}
 
 #signal-list-panel{min-width:0;flex:0 0 auto}
 
 /* Focus recovery after a live list change; text, not colour alone, explains it. */
 #signal-focus-notice[hidden]{display:none!important}
-#signal-focus-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line2);border-left:3px solid var(--blue);border-radius:6px;background:var(--panel2);color:var(--text);font:14px/1.5 var(--font-ui);overflow-wrap:anywhere}
+#signal-focus-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line2);border-left:3px solid var(--blue);border-radius:6px;background:var(--panel2);color:var(--text);font:14px/1.5 var(--fh);overflow-wrap:anywhere}
 #app #signal-list-heading:focus{outline:3px solid var(--blue);outline-offset:3px;border-radius:2px}

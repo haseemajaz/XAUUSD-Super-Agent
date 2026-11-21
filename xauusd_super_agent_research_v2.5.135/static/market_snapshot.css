@@ -1,24 +1,24 @@
 /* Read-only Overview quote layout; uses existing verified-feed state and renderers. */
 #app #quote-strip{display:grid;grid-template-columns:minmax(200px,.85fr) minmax(0,2fr);gap:16px 24px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
 #quote-strip .quote-heading{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-#app #market-snapshot-heading{font:650 18px/1.4 var(--font-ui)!important;margin:0;color:var(--text)}
+#app #market-snapshot-heading{font:650 18px/1.4 var(--fh)!important;margin:0;color:var(--text)}
 #quote-verified-label{color:var(--muted);font-weight:500}
 #quote-strip #pb{grid-column:auto;align-self:center;gap:8px;max-width:100%;overflow-wrap:anywhere}
 #quote-price-label,.quote-change>span:first-child{color:var(--muted)}
-#app #quote-strip #pv{font:700 32px/1.2 var(--font-ui)!important;letter-spacing:-.5px;color:var(--text)!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%;animation:none!important}
+#app #quote-strip #pv{font:700 32px/1.2 var(--fh)!important;letter-spacing:-.5px;color:var(--text)!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%;animation:none!important}
 #quote-strip .quote-change{display:flex;flex-direction:column;gap:4px;max-width:100%;overflow-wrap:anywhere}
-#quote-strip #pc{font-family:var(--font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+#quote-strip #pc{font-family:var(--fm);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
 #quote-strip .quote-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0;margin:0}
 #top #quote-strip .ts{padding:12px;background:var(--panel2);border-radius:8px;min-width:0;justify-content:flex-start;gap:6px}
 #quote-strip .tsl{color:var(--muted);overflow-wrap:anywhere}
-#top #quote-strip .tsv{margin:0;max-width:100%;font:650 16px/1.5 var(--font-mono)!important;color:var(--text)!important;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#top #quote-strip .tsv{margin:0;max-width:100%;font:650 16px/1.5 var(--fm)!important;color:var(--text)!important;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #quote-strip .quote-note,#quote-unavailable{grid-column:1/-1;color:var(--muted);line-height:1.6;overflow-wrap:anywhere;margin:0}
 #quote-strip .quote-note{border-top:1px solid var(--line);padding-top:12px}
 #top .cw{max-width:100%;gap:6px;flex-direction:column;align-items:flex-end;justify-self:end;min-width:0}
 #top .quote-connection{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
 #top #dot{animation:none;box-shadow:none}
 #top .quote-updated{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:flex-end;color:var(--muted);min-width:0;max-width:100%}
-#top #cts{flex-basis:auto;overflow-wrap:anywhere;max-width:100%;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+#top #cts{flex-basis:auto;overflow-wrap:anywhere;max-width:100%;font-family:var(--fm);font-variant-numeric:tabular-nums}
 #quote-strip #pb,#quote-strip .quote-metrics,#quote-verified-label,#quote-strip .quote-note{display:none}
 #app:has(#feed-banner[data-state="verified"]) #quote-strip #pb{display:flex}
 #app:has(#feed-banner[data-state="verified"]) #quote-strip .quote-metrics{display:grid}
@@ -30,8 +30,8 @@
 @media(max-width:350px){#top{grid-template-columns:minmax(0,1fr)}#top .cw{grid-column:1;grid-row:auto;justify-self:start;align-items:flex-start;max-width:100%}#top .quote-connection,#top .quote-updated{justify-content:flex-start}#app #quote-strip{padding:16px}#quote-strip .quote-metrics{grid-template-columns:minmax(0,1fr)}#top #cts{text-align:left}}
 
 /* Clarify when a prior completed scan cannot be compared. */
-#quote-strip #quote-change-note{font:14px/1.5 var(--font-ui);color:var(--muted);max-width:30ch}
-#quote-strip #quote-change-note[data-state="unavailable"]{padding:8px 10px;border-left:3px solid var(--gold);border-radius:4px;background:var(--gd3);color:var(--text)}
+#quote-strip #quote-change-note{font:14px/1.5 var(--fh);color:var(--muted);max-width:30ch}
+#quote-strip #quote-change-note[data-state="unavailable"]{padding:8px 10px;border-left:3px solid var(--gold);border-radius:4px;background:color-mix(in srgb,var(--gold) 10%,var(--panel));color:var(--text)}
 
 /* Give the comparison equal readability with the quote metrics. */
-#quote-strip #pc{font:650 16px/1.4 var(--font-mono)}
+#quote-strip #pc{font:650 16px/1.4 var(--fm)}

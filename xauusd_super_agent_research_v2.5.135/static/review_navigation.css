@@ -1,12 +1,12 @@
 /* Review wayfinding only; flow remains opt-in at every viewport. */
 #app .review-jump{margin:0 16px 16px;padding:12px;border:1px solid var(--line2);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;gap:12px;min-width:0}
-#app .review-jump p{font:14px/1.5 var(--font-ui);color:var(--muted);margin:0;overflow-wrap:anywhere}
-#app .review-jump a,#app .review-return a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 12px;border:1px solid var(--blue);border-radius:8px;background:var(--panel);color:var(--blue);font:600 14px/1.5 var(--font-ui);text-decoration:none;white-space:normal;overflow-wrap:anywhere;min-width:0;box-sizing:border-box}
-#app .review-jump a:hover,#app .review-return a:hover{background:var(--b2);text-decoration:underline;text-underline-offset:3px}
+#app .review-jump p{font:14px/1.5 var(--fh);color:var(--muted);margin:0;overflow-wrap:anywhere}
+#app .review-jump a,#app .review-return a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 12px;border:1px solid var(--blue);border-radius:8px;background:var(--panel);color:var(--blue);font:600 14px/1.5 var(--fh);text-decoration:none;white-space:normal;overflow-wrap:anywhere;min-width:0;box-sizing:border-box}
+#app .review-jump a:hover,#app .review-return a:hover{background:color-mix(in srgb,var(--blue) 10%,var(--panel));text-decoration:underline;text-underline-offset:3px}
 #app .review-jump a:focus-visible,#app .review-return a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 #app .review-jump [hidden],#app .review-return [hidden]{display:none!important}
 #app .review-return{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:0}
-#app .review-return>span{font:600 14px/1.5 var(--font-ui);color:var(--muted);margin-bottom:4px}
+#app .review-return>span{font:600 14px/1.5 var(--fh);color:var(--muted);margin-bottom:4px}
 #app .review-return a{border-color:var(--line2);font-weight:500}
 #app #tab-alerts .review-jump{margin:16px 0 0}
 #signal-detail-heading,#signal-list-heading,#session-history-heading{scroll-margin-block:16px}

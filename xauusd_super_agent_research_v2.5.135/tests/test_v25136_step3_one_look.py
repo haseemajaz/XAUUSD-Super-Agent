@@ -33,7 +33,8 @@ class TestCanonicalTokens(unittest.TestCase):
         self.assertNotIn("--bg0:#f4f5f7", css)
         self.assertNotIn("prefers-color-scheme:dark", css.split("*/", 1)[-1]
                          if "*/" in css else css)
-        self.assertIn("--bg0:var(--bg)", css)
+        self.assertIn("background:var(--bg)", css)
+        self.assertNotIn("--bg0:", css)
 
     def test_all_pages_link_tokens_first(self):
         for page in ("dashboard.html", "xau_terminal.html",
@@ -70,7 +71,7 @@ class TestBrowserEditionUnification(unittest.TestCase):
         self.assertNotIn("#204d36", css)
         self.assertIn("--bg:#f3f5f7", css)
         self.assertIn("--bg:#171b21", css)
-        self.assertIn("--green:#155fc4", css)
+        self.assertIn("--accent:#155fc4", css)
 
     def test_browser_chart_colours_match(self):
         js = read(WRAPPER / "browser_edition" / "app.js")

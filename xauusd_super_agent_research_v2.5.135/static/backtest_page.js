@@ -123,7 +123,7 @@ async function loadResults(){
 }
 
 function fR(v){return Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(2)+'R':'—';}
-function col(v,g,y,r){return !Number.isFinite(v)?'var(--muted2)':v>=g?'var(--green)':v>=y?'var(--gold)':'var(--red)';}
+function col(v,g,y,r){return !Number.isFinite(v)?'var(--muted)':v>=g?'var(--green)':v>=y?'var(--gold)':'var(--red)';}
 
 function renderStats(d){
   const wr=d.win_rate;
@@ -164,7 +164,7 @@ function renderMC(mc){
   const note=document.getElementById('mc-note');
   const fmt=v=>Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:6}):'—';
   const horizon=Number.isInteger(mc.display_horizon_trades)?mc.display_horizon_trades:Math.max(0,...curves.map(c=>c.length-1));
-  note.innerHTML='<strong style="color:var(--white)">'+mc.n_simulations+' simulations · '+(Number.isFinite(mc.win_rate_used)?mc.win_rate_used+'%':'unknown')+' assumed win rate · '+mc.n_trades+' hypothetical trades</strong><br>'+
+  note.innerHTML='<strong style="color:var(--text)">'+mc.n_simulations+' simulations · '+(Number.isFinite(mc.win_rate_used)?mc.win_rate_used+'%':'unknown')+' assumed win rate · '+mc.n_trades+' hypothetical trades</strong><br>'+
     '5th percentile: '+fmt(mc.p5)+' · 50th percentile: '+fmt(mc.p50)+' · 95th percentile: '+fmt(mc.p95)+' balance units<br>'+
     'Final balance above start: '+fmt(mc.prob_profit)+'% · Final balance below 50% of start: '+fmt(mc.prob_ruin)+'%<br>'+
     'Displayed: '+curves.length+' selected paths, first '+horizon+' trades; highlighted line is their pointwise sample median, not the full-population median.<br>'+
@@ -242,17 +242,17 @@ function renderStratChart(bs){
 function renderRegime(data){
   const grid=document.getElementById('regime-grid');
   grid.innerHTML='';
-  const cols={TRENDING_UP:'var(--green)',TRENDING_DOWN:'var(--red)',RANGING:'var(--gold)',VOLATILE:'var(--orange)',BREAKOUT:'var(--cyan)',NEUTRAL:'var(--muted2)'};
+  const cols={TRENDING_UP:'var(--green)',TRENDING_DOWN:'var(--red)',RANGING:'var(--gold)',VOLATILE:'var(--orange)',BREAKOUT:'var(--cyan)',NEUTRAL:'var(--muted)'};
   Object.entries(data).forEach(([tf,r])=>{
     const regime=r.regime||r;
     const rname=typeof regime==='string'?regime:(r.regime||'—');
     const rdesc=typeof r==='object'&&r.description?(r.description||'').split('.')[0]+'.':'';
     const rbest=(r.best||[]);
     const ravoid=(r.avoid||[]);
-    const col=cols[rname]||'var(--white)';
+    const col=cols[rname]||'var(--text)';
     const adx=r.adx||r.confidence_adj||'';
-    const bestHtml=rbest.map(s=>`<span class="rpill" style="color:var(--green);border-color:var(--green);background:var(--g3)">${esc(s)}</span>`).join('');
-    const avoidHtml=ravoid.map(s=>`<span class="rpill" style="color:var(--red);border-color:var(--red);background:var(--r3)">${esc(s)}</span>`).join('');
+    const bestHtml=rbest.map(s=>`<span class="rpill" style="color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--panel))">${esc(s)}</span>`).join('');
+    const avoidHtml=ravoid.map(s=>`<span class="rpill" style="color:var(--red);border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--panel))">${esc(s)}</span>`).join('');
     grid.innerHTML+=`<div class="rcard">
       <div class="rtf">${esc(tf)}</div>
       <div class="rname" style="color:${col}">${esc(rname)}</div>
