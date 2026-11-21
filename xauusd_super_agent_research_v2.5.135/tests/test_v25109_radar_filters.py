@@ -9,7 +9,7 @@ class Tags(HTMLParser):
 class RadarFilters(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.html=(ROOT/'radar.html').read_text();cls.js=(ROOT/'static/radar_filters.js').read_text();cls.css=(ROOT/'static/radar_filters.css').read_text();p=Tags();p.feed(cls.html);cls.tags=p.tags
+  cls.html=(ROOT/'radar.html').read_text();cls.js=(ROOT/'static/radar_filters.js').read_text();cls.css=(ROOT/'static/radar_filters.css').read_text();p=Tags();p.feed(cls.html);cls.tags=p.tags;cls.html=cls.html+(ROOT/'static/radar_page.js').read_text()+(ROOT/'static/radar_page.css').read_text()
  def attrs(self,id):return next(a for t,a in self.tags if a.get('id')==id)
  def test_unique_original_controls(self):
   for id in ['tfFilter','sideFilter','gradeFilter']:self.assertEqual(self.html.count('id="'+id+'"'),1)

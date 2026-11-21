@@ -86,7 +86,7 @@ class V23HardeningTests(unittest.TestCase):
     def test_server_exposes_cooperative_backtest_cancellation(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "server.py").read_text(encoding="utf-8")
-        interface = (root / "backtest.html").read_text(encoding="utf-8")
+        interface = (root / "backtest.html").read_text(encoding="utf-8") + (root / "static" / "backtest_page.js").read_text(encoding="utf-8")
         self.assertIn('"/api/backtest/cancel"', source)
         self.assertIn("bt_cancel_event.set()", source)
         self.assertIn("cancel_check=bt_cancel_event.is_set", source)

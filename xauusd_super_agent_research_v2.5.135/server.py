@@ -330,6 +330,10 @@ def add_security_headers(response):
     )
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+    elif request.path.startswith("/static/"):
+        # v2.5.137: static assets are versioned by release, not by URL, so
+        # cache briefly and revalidate — never immutable. CSP unchanged.
+        response.headers["Cache-Control"] = "public, max-age=300, must-revalidate"
     return response
 
 

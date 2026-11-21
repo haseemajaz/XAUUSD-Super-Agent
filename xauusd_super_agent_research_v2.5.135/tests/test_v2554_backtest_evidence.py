@@ -179,7 +179,7 @@ class ReplayPrecisionTests(unittest.TestCase):
 
 class DashboardEvidenceTests(unittest.TestCase):
     def run_js(self,body):
-        source=(ROOT/'backtest.html').read_text()
+        source=(ROOT/'static/backtest_page.js').read_text()
         funcs=source[source.index('function fR('):source.index('function renderEquity')]
         table=source[source.index('function renderStratTable'):source.index('function renderTypeChart')]
         fixture="const elements={};const document={getElementById:id=>elements[id]||(elements[id]={style:{},textContent:'',innerHTML:''})};const esc=v=>v;"
@@ -192,7 +192,7 @@ class DashboardEvidenceTests(unittest.TestCase):
     def test_high_winrate_negative_r_not_profitability_verdict(self):
         self.run_js("renderStratTable({fixture:{win_rate:90,total:10,total_r:-5,avg_r:-.5}});const text=elements['strat-tbody'].innerHTML;if(!text.includes('NEGATIVE R')||text.includes('PROFITABLE'))throw Error('verdict');")
     def test_empty_equity_destroys_prior_chart(self):
-        source=(ROOT/'backtest.html').read_text();code=source[source.index('function renderEquity'):source.index('function renderMC')]
+        source=(ROOT/'static/backtest_page.js').read_text();code=source[source.index('function renderEquity'):source.index('function renderMC')]
         result=subprocess.run(['node','-e',"let destroyed=false;let eqChart={destroy:()=>destroyed=true};"+code+"renderEquity({equity_curve:[]});if(!destroyed||eqChart!==null)throw Error('stale chart');"],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
 
