@@ -972,9 +972,9 @@ def _save_best_setups_to_db(all_signals, session_context=None, as_of=None):
             }, dedup_window=900)
             if row_id is None:
                 continue
-            print(f"[DB] Setup #{row_id}: {direction} {lead['name']} [{tf}] Grade {grade}")
+            log.info(f"[DB] Setup #{row_id}: {direction} {lead['name']} [{tf}] Grade {grade}")
         except Exception as e:
-            print(f"[DB] Save error: {e}")
+            log.error(f"[DB] Save error: {e}")
             raise
 
 
@@ -1131,7 +1131,7 @@ def scanner_loop():
         while not app_stop_event.is_set() and not feed.connect():
             retry_count += 1
             msg = f"MT5 not connected (attempt {retry_count}). Make sure MT5 is open and logged in. Retrying in 15s..."
-            print(f"[Scanner] {msg}")
+            log.warning(f"[Scanner] {msg}")
             _invalidate_live_state(msg)
             with state_lock:
                 state["error"]     = msg
@@ -1151,7 +1151,7 @@ def scanner_loop():
         with state_lock:
             state["error"] = ""
             state["diag"]  = {"mt5_connected": True, "retry_count": retry_count}
-        print(f"[Scanner] MT5 connected after {retry_count} retries.")
+        log.info(f"[Scanner] MT5 connected after {retry_count} retries.")
 
         prev_price  = 0.0
         previous_opportunity_states = {}
@@ -1173,7 +1173,7 @@ def scanner_loop():
                     sym_tried = getattr(feed, "symbol", "XAUUSD")
                     msg = (f"Symbol {sym_tried} not available yet. "
                            f"In MT5: Market Watch → right-click → Show All → find XAUUSD")
-                    print(f"[Scanner] {msg}")
+                    log.warning(f"[Scanner] {msg}")
                     _invalidate_live_state(msg)
                     with state_lock:
                         state["error"]     = msg
@@ -1209,7 +1209,7 @@ def scanner_loop():
                 # ── STEP 2: Fetch full chart data for ALL timeframes ─────
                 # Do this BEFORE any analysis so we have complete datasets
                 def _warn_tf(tf, df):
-                    print(
+                    log.warning(
                         f"[Scanner] WARNING: {tf} only returned "
                         f"{len(df) if df is not None else 0} bars "
                         f"(need {MIN_BARS_REQUIRED}) \u2014 skipping"
@@ -1502,7 +1502,7 @@ def scanner_loop():
             except Exception as e:
                 fib_research_report = {}
                 scan_errors += 1
-                print(f"[Scanner] Error #{scan_errors}: {e}")
+                log.error(f"[Scanner] Error #{scan_errors}: {e}")
                 _invalidate_live_state(e)
                 # MT5Feed handles terminal loss. Preserve a useful traceback instead
                 # of cycling a healthy connection for a data/code/file exception.

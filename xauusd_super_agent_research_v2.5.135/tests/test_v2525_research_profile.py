@@ -301,7 +301,8 @@ class ProfileTests(unittest.TestCase):
 class ServerProfileTests(unittest.TestCase):
     def function(self,name,scope):
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name==name)
-        node.decorator_list=[];exec(compile(ast.Module(body=[node],type_ignores=[]),'<server-test>','exec'),scope)
+        from scope_builder import merge_scope
+        node.decorator_list=[];exec(compile(ast.Module(body=[node],type_ignores=[]),'<server-test>','exec'),merge_scope(scope))
         return scope[name]
 
     def test_database_apis_return_unavailable_for_unverified_scope(self):

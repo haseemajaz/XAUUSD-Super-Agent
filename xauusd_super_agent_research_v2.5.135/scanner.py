@@ -109,6 +109,8 @@ DEFAULT_CONFIG = {
 
 import logging
 
+log = logging.getLogger("xauusd.scanner")
+
 class XAUUSDScanner:
     def _validate_runtime_account(self, account):
         if not isinstance(account, dict):
@@ -461,7 +463,7 @@ class XAUUSDScanner:
                 checker_events = self.checker.check_tick(tick)
                 for trade_id, action in checker_events:
                     if action != "MONITOR":
-                        print(f"[TradeChecker] Trade #{trade_id}: {action}")
+                        log.info(f"[TradeChecker] Trade #{trade_id}: {action}")
                 self._flush_audit_outbox()
 
                 htf_refresh += 1
@@ -742,7 +744,7 @@ class XAUUSDScanner:
                                         f"#{trade_id} for tracking"
                                     )
                                 else:
-                                    print("[TradeLedger] Paper open was not admitted")
+                                    log.warning("[TradeLedger] Paper open was not admitted")
 
                 require_fresh_tick(tick)
                 if self.dash:
@@ -755,7 +757,7 @@ class XAUUSDScanner:
                     health = self.health.snapshot()
                     self.audit.write("health_snapshot", health)
                     if not health["healthy"]:
-                        print(f"[Health] WARNING: {', '.join(health['issues'])}")
+                        log.warning(f"[Health] WARNING: {', '.join(health['issues'])}")
                     self._health_counter = 0
                 (self._wait_for_stop(max(0.5, self.cfg["scan_interval"] - elapsed)) if hasattr(self, "_wait_for_stop") else time.sleep(max(0.5, self.cfg["scan_interval"] - elapsed)))
                 self._scan_errors = 0
@@ -814,11 +816,11 @@ class XAUUSDScanner:
                     diagnostic_failed = True
                 self._scan_errors += 1
                 try:
-                    print(f"[Scanner] Error #{self._scan_errors}: {e}")
+                    log.error(f"[Scanner] Error #{self._scan_errors}: {e}")
                     if fatal_reason:
-                        print(f"[Scanner] FATAL: {fatal_reason}")
+                        log.critical(f"[Scanner] FATAL: {fatal_reason}")
                     elif diagnostic_failed:
-                        print("[Scanner] FATAL: Failure diagnostics unavailable; restart required")
+                        log.critical("[Scanner] FATAL: Failure diagnostics unavailable; restart required")
                     # Ordinary validation/filesystem errors never force SDK reconnect.
                     import traceback
                     traceback.print_exc()

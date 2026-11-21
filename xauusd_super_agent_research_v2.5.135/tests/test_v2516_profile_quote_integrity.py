@@ -224,7 +224,8 @@ def scanner_harness():
     scope={'math':math,'validate_identity_digest':runtime_identity.validate_identity_digest,
         'require_same_account':runtime_identity.require_same_account,'datetime':datetime,'timezone':UTC,
         'time':SimpleNamespace(time=lambda:0.,sleep=lambda _:None)}
-    exec(compile(tree,str(source),'exec'),scope)
+    from scope_builder import merge_scope
+    exec(compile(tree,str(source),'exec'),merge_scope(scope))
     return scope['Harness']()
 
 
@@ -330,7 +331,8 @@ class WebAndDeploymentBoundaryTests(unittest.TestCase):
         scope={'MT5_AVAILABLE':True,'MT5Feed':lambda _:feed,'app_stop_event':stop,
             'state_lock':threading.Lock(),'chart_store_lock':threading.Lock(),'state':state,
             'chart_store':charts,'datetime':datetime,'timezone':UTC,'time':time,'require_same_account':require_same_account,'require_fresh_tick':require_fresh_tick}
-        exec(compile(ast.fix_missing_locations(ast.Module(body=nodes,type_ignores=[])),str(source),'exec'),scope)
+        from scope_builder import merge_scope
+        exec(compile(ast.fix_missing_locations(ast.Module(body=nodes,type_ignores=[])),str(source),'exec'),merge_scope(scope))
         scope['scanner_loop']()
         self.assertFalse(state['connected']);self.assertEqual(state['signals'],[])
         self.assertEqual(charts,{});self.assertNotIn('ohlcv',calls)

@@ -245,3 +245,5 @@ the full suite green between moves.
   gate badge, expandable recent-observations list, tabular numerals.
 - `test_v25137_step3_coverage.py` — Step 3: quote-coverage assessment
   acceptance cases, coverage persistence, cycle-journal crash recovery.
+- Step 4a adds `tests/scope_builder.py` (shared exec-scope builder:
+  logging/log/logger names for the 17 exec-harness files).

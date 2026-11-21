@@ -22,7 +22,8 @@ def node_from(filename, predicate):
     return next(n for n in ast.walk(ast.parse((ROOT/filename).read_text())) if predicate(n))
 
 def run_nodes(nodes, scope):
-    exec(compile(ast.fix_missing_locations(ast.Module(body=nodes,type_ignores=[])),str(ROOT),'exec'),scope)
+    from scope_builder import merge_scope
+    exec(compile(ast.fix_missing_locations(ast.Module(body=nodes,type_ignores=[])),str(ROOT),'exec'),merge_scope(scope))
 
 def sample(direction=Direction.NEUTRAL):
     return Pattern('fixture',PatternType.CANDLE,direction,90,'M5',datetime.now(UTC)-timedelta(seconds=1),100.,99.,102.)

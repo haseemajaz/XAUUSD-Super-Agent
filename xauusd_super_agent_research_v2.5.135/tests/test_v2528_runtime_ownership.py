@@ -20,7 +20,8 @@ def functions(filename, names, scope):
     nodes = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in names]
     for n in nodes:
         n.decorator_list = []
-    exec(compile(ast.Module(body=nodes, type_ignores=[]), filename, 'exec'), scope)
+    from scope_builder import merge_scope
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), filename, 'exec'), merge_scope(scope))
     return scope
 
 
@@ -146,6 +147,7 @@ class ServerLifecycleTests(unittest.TestCase):
             'request_shutdown':stop.set,'init_db':lambda:calls.append('database'),
             'require_research_binding':lambda:calls.append('binding'),'AuditLogger':lambda p:object(),
             'recover_zone_tracker':lambda **kw:calls.append('recovery'), 'PROJECT_ROOT':Path(folder),'os':os,
+            'recover_cycles':lambda:0,'warn_rate_limited':lambda *a,**k:None,
             '_auto_export_loop':lambda:stop.wait(),'scanner_loop':lambda:stop.wait()}
         functions('server.py',['start_runtime','_start_runtime_locked'],scope)
         return scope,calls
