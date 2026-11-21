@@ -91,6 +91,75 @@
    &&!close(d.recent_trades.reduce((n,t)=>n+t.pnl_r,0),d.total_r,.005*d.total_trades+.011))return false;
   return true;
  }
+ // v2.5.139 reconciliation layer 3: the remaining published blocks.
+ // Layer 1/2 reconciled the statistics; these blocks were still taken
+ // on faith even though the dashboard renders them (coverage counts)
+ // or lets them drive UI state (the PRELIMINARY badge reads the
+ // sample gate). Each block is recomputed from fields already
+ // reconciled above. Blocks a packet predates stay accepted as legacy
+ // when absent, matching the curve_order / win_rate_ci95 pattern.
+ const SAMPLE_GATE_MINIMUM=30; // both producers' configured threshold
+ const COVERAGE_STATES=['observed-crossing','insufficient-or-unknown','expiry','error','unknown'];
+ function layer3(d){
+  // Coverage: the producer's summary counts coverage states over
+  // exactly the resolved trades, so the counts must be known states,
+  // non-negative, and sum to total_trades.
+  if(d.coverage!==undefined){
+   if(!record(d.coverage))return false;
+   let sum=0;
+   for(const k of Object.keys(d.coverage)){
+    if(!COVERAGE_STATES.includes(k)||!count(d.coverage[k]))return false;
+    sum+=d.coverage[k];
+   }
+   if(sum!==d.total_trades)return false;
+  }
+  // Sample gate: completed must be the reconciled resolved count, the
+  // minimum the producers' configured threshold, and ready exactly
+  // completed >= minimum. A gate that lies about any of these could
+  // suppress the PRELIMINARY badge, so the packet is rejected whole.
+  if(d.sample_gate!==undefined){
+   const g=d.sample_gate;
+   if(!record(g)||!count(g.minimum_completed)||!count(g.completed)||typeof g.ready!=='boolean')return false;
+   if(g.minimum_completed!==SAMPLE_GATE_MINIMUM)return false;
+   if(g.completed!==d.total_trades)return false;
+   if(g.ready!==(g.completed>=g.minimum_completed))return false;
+   if(g.label!==undefined&&g.label!==(g.ready?'OBSERVATIONAL':'PRELIMINARY'))return false;
+  }
+  // The packet's central honesty claim: only the sampled resolution
+  // model exists; any other value is a mislabelled packet.
+  if(d.resolution_model!==undefined&&d.resolution_model!=='SAMPLED_BID_ASK_BOUNDARIES_NOT_BROKER_FILLS')return false;
+  // Legacy unrevalidated outcomes are a subset of the resolved trades.
+  if(d.legacy_outcomes_unrevalidated!==undefined
+   &&(!count(d.legacy_outcomes_unrevalidated)||d.legacy_outcomes_unrevalidated>d.total_trades))return false;
+  if(d.excursion_unit!==undefined&&d.excursion_unit!=='PRICE_DISTANCE')return false;
+  // Equity-curve magnitudes: layer 2 tied each increment's sign to its
+  // outcome; this ties magnitude to an actual trade. recent_trades
+  // carries the last min(50,total) resolved trades and the curve's
+  // last points are those same trades, so each of the last k curve
+  // increments whose base point is published must pair with a distinct
+  // recent trade of the same outcome whose pnl_r matches within
+  // rounding (curve points 3dp, pnl_r 2dp -> the usual 0.011).
+  // Stated limit: increments older than the recent window (and the
+  // first window increment of a truncated curve, whose base is not
+  // published) stay verified only for sign, endpoint and
+  // drawdown-vs-themselves by layer 2 — they are NOT fully reconciled.
+  const curve=d.equity_curve,recent=d.recent_trades;
+  const k=Math.min(recent.length,curve.length);
+  if(k>0){
+   const pool=recent.map(t=>({outcome:t.outcome,pnl:t.pnl_r,used:false}));
+   for(let j=0;j<k;j++){
+    const i=curve.length-k+j;
+    const base=i>0?curve[i-1].cum_r:(curve.length===d.total_trades?0:null);
+    if(base===null)continue; // base point outside the published window
+    const step=curve[i].cum_r-base;
+    const hit=pool.find(t=>!t.used&&Math.abs(t.pnl-step)<=.011
+     &&(curve[i].outcome!=='win'&&curve[i].outcome!=='loss'||t.outcome===curve[i].outcome));
+    if(!hit)return false;
+    hit.used=true;
+   }
+  }
+  return true;
+ }
  function classify(d,ok){
   const invalid={kind:'unavailable',message:'The saved-results response was incomplete or inconsistent. No statistics are shown.'};
   if(!ok||!record(d)||typeof d.ready!=='boolean'||d.error){
@@ -137,7 +206,7 @@
    // comparable (non-comparable cohorts publish no grade breakdown, so
    // their wins cannot be cross-summed from the packet).
    &&(d.grade_cohorts.length===0||!d.grade_cohorts.every(c=>c.comparable)||d.grade_cohorts.reduce((n,c)=>n+winsOf(c.by_grade),0)===d.wins)
-   &&layer2(d);
+   &&layer2(d)&&layer3(d);
   return valid?{kind:'ready',message:''}:invalid;
  }
  function createLoader({request,view,render,timeoutMs=6000}){

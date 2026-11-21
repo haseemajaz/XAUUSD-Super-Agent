@@ -269,6 +269,23 @@ the full suite green between moves.
   route/error-path tests (pages, ping, state, status, 404/405,
   invalid timeframe).
 
+## v2.5.139 programme bundles
+
+- `test_v25139_bundle_a.py` — Bundle A: stored-outcomes reconciliation
+  layer 3 (coverage block, sample gate, resolution model, curve
+  magnitudes vs recent_trades), dashboard coverage line renders all
+  five states, snapshot restore schema-version check + export
+  preservation.
+- `test_v25139_bundle_b.py` — Bundle B: analytics-cache invalidation
+  scoped to setups/coverage writes (tick/signal writes keep the
+  cache), cycle heartbeat wired into both scan loops (long-cycle
+  lease test).
+- `test_v25139_bundle_c.py` — Bundle C: snapshot CLI surface, MT5
+  reconnect backoff, aria pass floors for backtest/radar/DOCS.
+- `test_v25139_bundle_d.py` — Bundle D: consolidation tranche counts,
+  coverage attribution via production filenames, `.coverage` artifact
+  un-tracked, inline-style caps, theme-aware tok() fallbacks.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

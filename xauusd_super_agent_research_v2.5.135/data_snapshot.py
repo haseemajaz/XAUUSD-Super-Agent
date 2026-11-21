@@ -8,10 +8,14 @@ plus research_export.json when present) into a directory with a
 SHA-256 manifest, and restores it back with hash verification.
 
 Restore is deliberately conservative: the manifest must verify, the
-current database is first preserved as a timestamped pre-restore
-backup next to itself, and files are swapped in atomically. Callers
-must stop the server/scanner before restoring; this module does not
-coordinate with running processes.
+snapshot database's schema version must not be newer than the running
+code supports (checked BEFORE anything is swapped — a newer snapshot
+is refused with the live data untouched; an older one restores and is
+migrated by the normal init path on next open), the current database
+and research export are first preserved as timestamped pre-restore
+copies next to themselves, and files are swapped in atomically.
+Callers must stop the server/scanner before restoring; this module
+does not coordinate with running processes.
 """
 from __future__ import annotations
 
@@ -85,23 +89,51 @@ def _verify_manifest(src: Path) -> dict:
     return manifest
 
 
+def _db_schema_version(db_path: Path) -> int:
+    """PRAGMA user_version of a database file, opened read-only."""
+    with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as conn:
+        return int(conn.execute("PRAGMA user_version").fetchone()[0])
+
+
 def restore_data_dir(src, *, data_dir=None) -> dict:
     """Restore a verified snapshot into the data dir.
 
-    The current database (if any) is preserved as
-    scanner_pre_restore_<stamp>_<uuid>.db beside itself first.
+    The snapshot's database schema is checked before anything is
+    swapped: a snapshot newer than the running code supports is
+    refused (ValueError) with the live data untouched; an older one
+    restores and migrates on next open via init_db. The current
+    database (if any) is preserved as
+    scanner_pre_restore_<stamp>_<uuid>.db beside itself first, and the
+    current research export as research_export_pre_restore_<stamp>_
+    <uuid>.json.
     """
     data_dir = Path(data_dir) if data_dir else DATA_DIR
     src = Path(src)
     manifest = _verify_manifest(src)
+    files = manifest.get("files") or {}
+    if _DB_NAME in files:
+        # Lazy import: database is the schema authority; importing it
+        # at module load would cycle (server imports both).
+        from database import SCHEMA_VERSION
+        version = _db_schema_version(src / _DB_NAME)
+        if version > SCHEMA_VERSION:
+            raise ValueError(
+                f"Snapshot database schema {version} is newer than the "
+                f"supported {SCHEMA_VERSION}; restore refused and the "
+                "live data was not touched. Upgrade the app first.")
     data_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     preserved = None
     current_db = data_dir / _DB_NAME
-    if _DB_NAME in (manifest.get("files") or {}) and current_db.exists():
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    if _DB_NAME in files and current_db.exists():
         preserved = data_dir / f"scanner_pre_restore_{stamp}_{uuid.uuid4().hex}.db"
         _backup_db(current_db, preserved)
-    for name in (manifest.get("files") or {}):
+    preserved_export = None
+    current_export = data_dir / _EXPORT_NAME
+    if _EXPORT_NAME in files and current_export.exists():
+        preserved_export = data_dir / f"research_export_pre_restore_{stamp}_{uuid.uuid4().hex}.json"
+        preserved_export.write_bytes(current_export.read_bytes())
+    for name in files:
         staged = data_dir / f".restore-{name}-{uuid.uuid4().hex}.tmp"
         staged.write_bytes((src / name).read_bytes())
         os.replace(staged, data_dir / name)
@@ -113,6 +145,7 @@ def restore_data_dir(src, *, data_dir=None) -> dict:
                 sidecar = data_dir / f"{name}{suffix}"
                 if sidecar.exists():
                     sidecar.unlink()
-    return {"restored": sorted((manifest.get("files") or {}).keys()),
+    return {"restored": sorted(files.keys()),
             "preserved_current_db": str(preserved) if preserved else None,
+            "preserved_current_export": str(preserved_export) if preserved_export else None,
             "snapshot_created_utc": manifest.get("created_utc")}

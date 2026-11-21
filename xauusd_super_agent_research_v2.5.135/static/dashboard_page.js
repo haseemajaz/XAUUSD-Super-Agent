@@ -1482,11 +1482,18 @@ function btRenderStats(d){
   const den=document.getElementById('bt-denominator');
   if(den){let text='Of '+stored+' stored setups: '+completed+' completed'+share(completed)+', '+pending+' pending'+share(pending)+', '+expired+' expired'+share(expired)+', '+errors+' errors'+share(errors)+'. Win rate is over completed wins/losses only.';
     // v2.5.137 Step 3: quote-coverage states over completed observations.
-    if(d.coverage)text+=' Coverage: '+(d.coverage['observed-crossing']||0)+' observed crossings, '+(d.coverage['insufficient-or-unknown']||0)+' insufficient/unknown, '+(d.coverage['unknown']||0)+' legacy unknown.';
+    // v2.5.139: render all five producer states — expiry and error were
+    // silently dropped from this line before.
+    if(d.coverage)text+=' Coverage: '+(d.coverage['observed-crossing']||0)+' observed crossings, '+(d.coverage['insufficient-or-unknown']||0)+' insufficient/unknown, '+(d.coverage['expiry']||0)+' expiry, '+(d.coverage['error']||0)+' error, '+(d.coverage['unknown']||0)+' legacy unknown.';
     den.textContent=text;}
   const badge=document.getElementById('bt-sample-badge');
   if(badge){
-    if(d.sample_gate&&d.sample_gate.ready===false){badge.hidden=false;badge.textContent='PRELIMINARY — '+completed+' of '+(d.sample_gate.minimum_completed||30)+' completed observations needed for the sample gate';}
+    // v2.5.139: this renderer only runs on packets classify() returned
+    // 'ready' for, and classify (stored_outcomes.js layer 3) recomputes
+    // the gate — completed === total_trades, minimum is the producers'
+    // configured threshold, ready === completed >= minimum. The badge
+    // derives from those validated fields, never the raw ready flag.
+    if(d.sample_gate&&d.sample_gate.completed<d.sample_gate.minimum_completed){badge.hidden=false;badge.textContent='PRELIMINARY — '+completed+' of '+d.sample_gate.minimum_completed+' completed observations needed for the sample gate';}
     else{badge.hidden=true;badge.textContent='';}
   }
   const wr = d.win_rate || 0;

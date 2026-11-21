@@ -151,7 +151,13 @@ function renderStats(d){
   if(den)den.textContent='Of '+all+' backtested records: '+resolved+' resolved'+share(resolved)+' ('+(d.wins||0)+' wins / '+(d.losses||0)+' losses), '+expired+' expired'+share(expired)+'. Win rate is over completed wins/losses only.';
   const badge=document.getElementById('an-sample-badge');
   if(badge){
-    if(d.sample_gate&&d.sample_gate.ready===false){badge.hidden=false;badge.textContent='PRELIMINARY — '+resolved+' of '+(d.sample_gate.minimum_completed||30)+' completed observations needed for the sample gate';}
+    // v2.5.139: the badge is recomputed from the resolved count against
+    // the producers' configured sample-gate minimum (30 completed
+    // win/loss outcomes, the threshold both producers publish in the
+    // packet's sample_gate block). The block itself is metadata — its
+    // ready flag is never trusted for the badge state.
+    const SAMPLE_GATE_MINIMUM=30;
+    if(resolved<SAMPLE_GATE_MINIMUM){badge.hidden=false;badge.textContent='PRELIMINARY — '+resolved+' of '+SAMPLE_GATE_MINIMUM+' completed observations needed for the sample gate';}
     else{badge.hidden=true;badge.textContent='';}
   }
   const wr=d.win_rate;
