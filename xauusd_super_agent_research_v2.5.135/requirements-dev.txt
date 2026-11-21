@@ -1,0 +1,4 @@
+# Development-only tooling pins (v2.5.137 Step 4d). The ruff gate's
+# result depends on the ruff version; pin it so the gate is
+# reproducible. Not installed by the runtime setup.
+ruff==0.17.6

@@ -85,7 +85,7 @@ def main():
         if not args.no_browser:
             try:
                 webbrowser.open(url)
-            except Exception:
+            except (webbrowser.Error, OSError):
                 print('Open the address above manually in your browser.', flush=True)
         try:
             server.serve_forever()

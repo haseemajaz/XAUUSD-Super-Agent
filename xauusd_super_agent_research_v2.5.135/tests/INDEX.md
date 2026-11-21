@@ -247,3 +247,5 @@ the full suite green between moves.
   acceptance cases, coverage persistence, cycle-journal crash recovery.
 - Step 4a adds `tests/scope_builder.py` (shared exec-scope builder:
   logging/log/logger names for the 17 exec-harness files).
+- `test_v25137_step4_platform.py` — Step 4: extraction II, cache
+  policy, token purge, browser --accent, ruff gate, logging counts.

@@ -1,0 +1,5 @@
+# Ruff gate for the browser edition (v2.5.137): same E9,F standard as
+# the desktop project. Run via the desktop project's check_lint.py,
+# which invokes ruff here as a second gate.
+[lint]
+select = ["E9", "F"]
