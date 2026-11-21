@@ -38,3 +38,25 @@ def merge_scope(scope):
     for key, value in base_scope().items():
         scope.setdefault(key, value)
     return scope
+
+
+def compile_production(nodes, production_path):
+    """Compile AST nodes extracted from a production module under that
+    module's real filename (v2.5.139, T6).
+
+    The exec harnesses used to compile under pseudo filenames
+    ('<server-functions>', '<real-routes>', ...), so coverage.py
+    attributed the executed production lines to the pseudo-file and
+    server.py's measured coverage was an artefact of the harness
+    layout. AST nodes keep their original line numbers, so compiling
+    under the production path attributes execution to the file that
+    actually ran — making the coverage figure a true measure.
+    """
+    import ast
+
+    if isinstance(nodes, ast.Module):
+        tree = nodes
+    else:
+        tree = ast.Module(body=list(nodes), type_ignores=[])
+    ast.fix_missing_locations(tree)
+    return compile(tree, str(production_path), "exec")

@@ -18,15 +18,13 @@ from signal_lifecycle import evaluate_signal
 ROOT=Path(__file__).resolve().parents[1]
 UTC=timezone.utc
 
-def node_from(filename, predicate):
-    return next(n for n in ast.walk(ast.parse((ROOT/filename).read_text())) if predicate(n))
+# v2.5.139 (T5): node_from/run_nodes now live in
+# tests/fixtures/server_harness.py and sample in
+# tests/fixtures/signal_builders.py; re-exported here because several
+# suites import them through this module (one patches run_nodes here).
+from fixtures.server_harness import node_from, run_nodes  # noqa: F401
+from fixtures.signal_builders import pattern_sample as sample  # noqa: F401
 
-def run_nodes(nodes, scope):
-    from scope_builder import merge_scope
-    exec(compile(ast.fix_missing_locations(ast.Module(body=nodes,type_ignores=[])),str(ROOT),'exec'),merge_scope(scope))
-
-def sample(direction=Direction.NEUTRAL):
-    return Pattern('fixture',PatternType.CANDLE,direction,90,'M5',datetime.now(UTC)-timedelta(seconds=1),100.,99.,102.)
 
 class RuntimeReproductionTests(unittest.TestCase):
     def test_entire_gui_construction_with_mock_widgets(self):
@@ -66,7 +64,7 @@ class RuntimeReproductionTests(unittest.TestCase):
             'evaluate_signal':evaluate_signal,'datetime':datetime,'timezone':UTC,'all_signals':[],
             'session_context':[],'alligator_context':[],'collect_session_context':lambda *a:[],
             'collect_alligator_context':lambda *a:[], 'warn_rate_limited':lambda *a:None}
-        run_nodes([node],scope)
+        run_nodes([node],scope,'server.py')
         self.assertEqual([s['signal'] for s in scope['all_signals']],['BUY','SELL'])
 
     def test_paper_alert_loop_never_sends_watch_to_directional_gate(self):
@@ -75,12 +73,12 @@ class RuntimeReproductionTests(unittest.TestCase):
         def gate(*args):calls.append(args);return candle_gate(*args)
         scope={'filtered':{'M5':[p]},'getattr':getattr,'self':SimpleNamespace(dedup=SimpleNamespace(should_alert=lambda _:True)),
             'candle_gate':gate,'candle_matrix':SimpleNamespace(coverage_pct=100,frames={},consensus_score=0)}
-        run_nodes([node],scope);self.assertEqual(calls,[])
+        run_nodes([node],scope,'scanner.py');self.assertEqual(calls,[])
 
     def test_web_event_state_is_list_not_envelope(self):
         node=node_from('server.py',lambda n:isinstance(n,ast.Assign) and any(isinstance(t,ast.Subscript) and ast.unparse(t)=="published['fib_fvg_events']" for t in n.targets))
         scope={'published':{},'tracker_snapshot':{'latest_events':{'events':[{'event':'NEW_ZONE'}],'event_count':1}}}
-        run_nodes([node],scope);self.assertEqual(scope['published']['fib_fvg_events'],[{'event':'NEW_ZONE'}])
+        run_nodes([node],scope,'server.py');self.assertEqual(scope['published']['fib_fvg_events'],[{'event':'NEW_ZONE'}])
 
     def test_scanner_banner_uses_build_version(self):
         source=(ROOT/'scanner.py').read_text()
@@ -262,7 +260,7 @@ class WholeCycleIntegrationTests(unittest.TestCase):
                 'BARS_TO_FETCH':60,'BARS_FOR_CHART':30,'MIN_BARS_REQUIRED':50,'SCAN_INTERVAL':1,'DB_AVAILABLE':False,
                 'data_path':lambda name:Path(folder)/name,'scan_all':lambda *a:[sample(),sample(Direction.BULLISH)],'evaluate_signal':evaluate_signal,
                 'build_opportunity_radar':lambda *a,**kw:[],'state_change_events':lambda *a:({},[])}
-            self.scope_packets(scope,folder);run_nodes(nodes,scope);scope['scanner_loop']()
+            self.scope_packets(scope,folder);run_nodes(nodes,scope,'server.py');scope['scanner_loop']()
             self.assertTrue(state['connected']);self.assertEqual(state['scan_count'],1)
             self.assertEqual(len(state['signals']),2)
             self.assertTrue(all(s['signal']=='BUY' for s in state['signals']))

@@ -16,6 +16,7 @@ import gold_intelligence as gold
 from gold_intelligence import GoldContext,load_gold_context,build_gold_intelligence
 from news_gate import NewsGate,NewsEvent
 ROOT=Path(__file__).resolve().parents[1]
+from scope_builder import compile_production
 NOW=datetime(2026,10,8,12,tzinfo=timezone.utc)
 
 
@@ -173,7 +174,7 @@ class GoldPacketTests(unittest.TestCase):
             scope={'b':SimpleNamespace(load_gold_context=Mock(side_effect=exc),build_gold_intelligence=build_gold_intelligence),
                 'frames':{'H1':frame()},'gold_context_path':'fixture.csv','as_of':NOW,
                 'csv':csv,'print':Mock()}
-            exec(compile(ast.Module(body=[error_assign,read_try,build],type_ignores=[]),'scan_engine.py','exec'),scope)
+            exec(compile_production([error_assign,read_try,build],ROOT/'scan_engine.py'),scope)
             self.assertIsNone(scope['gold_context']);packet=scope['gold_intelligence']
             self.assertEqual(packet.context_status,'INVALID');self.assertGreater(packet.technical_score,0)
             self.assertFalse(any('<script>' in text for text in packet.warnings))
@@ -184,7 +185,7 @@ class GoldPacketTests(unittest.TestCase):
         tree=ast.parse((ROOT/'scan_engine.py').read_text())
         read_try=next(n for n in ast.walk(tree) if isinstance(n,ast.Try) and len(n.body)==1 and isinstance(n.body[0],ast.Assign) and isinstance(n.body[0].value,ast.Call) and isinstance(n.body[0].value.func,ast.Attribute) and n.body[0].value.func.attr=='load_gold_context')
         scope={'b':SimpleNamespace(load_gold_context=Mock(side_effect=RuntimeError('program bug'))),'gold_context_path':'fixture.csv','as_of':NOW,'csv':csv,'print':Mock()}
-        with self.assertRaisesRegex(RuntimeError,'program bug'):exec(compile(ast.Module(body=[read_try],type_ignores=[]),'scan_engine.py','exec'),scope)
+        with self.assertRaisesRegex(RuntimeError,'program bug'):exec(compile_production([read_try],ROOT/'scan_engine.py'),scope)
 
 
 class CalendarSourceTests(unittest.TestCase):

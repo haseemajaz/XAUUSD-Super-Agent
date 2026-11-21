@@ -1,6 +1,6 @@
 # Test suite index (v2.5.137)
 
-Generated map of the 192 test modules in this directory to the
+Generated map of the 203 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -298,6 +298,30 @@ consolidation the v2.5.137 note deferred:
   helpers go there, not in test modules.
 - First subsystem merge done: the analytics-contract + history-cohort
   pair is now `test_analytics_contracts.py` (14 tests, none lost).
+
+## Consolidation status (updated v2.5.139, T5)
+
+Second tranche — the cross-test builder imports named in the
+v2.5.139 audit moved into the fixtures package (203 test modules
+remain; no test file was deleted and no assertion was dropped):
+
+- `tests/fixtures/signal_builders.py` (new): `setup` (from
+  test_v2524_web_resolution), `pattern`/`SPEC` (from
+  test_risk_manager), `pattern_sample` (test_v2517's `sample`),
+  `live_sample` (test_v2527's `sample`). Origin modules re-export
+  the historical names; eight leaf importers now import from the
+  fixtures package directly.
+- `tests/fixtures/server_harness.py` (new): `node_from`/`run_nodes`
+  (from test_v2517_startup_hotfix, re-exported there — one suite
+  patches `run_nodes` through that module and depends on call-time
+  module resolution, which the re-export preserves).
+- Remaining cross-test imports, by design: the
+  `PublicationEndpointTests` harness class and `scope_packets`
+  helpers are still imported from their per-release modules, and
+  the merge_scope scope-builder remains the shared exec harness.
+  Incremental plan: move harness CLASSES next (one subsystem at a
+  time, full suite green between moves), then retire the
+  re-export shims once no importer resolves through them.
 - Per-file timing: `tests/timing_report.py` runs every module in a
   subprocess and prints a slowest-first table for targeting the
   remaining merges.

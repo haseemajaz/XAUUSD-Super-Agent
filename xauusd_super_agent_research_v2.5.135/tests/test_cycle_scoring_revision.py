@@ -8,7 +8,7 @@ import database as db
 import server
 from confluence_policy import score, unique_directional_signals
 from session_context import validated_session_metadata
-from test_v2524_web_resolution import setup
+from fixtures.signal_builders import setup
 
 NOW=datetime(2026,11,18,10,30,tzinfo=timezone.utc)
 def row(name, direction='BULLISH', tf='M5', confidence=80, rr=2, typ='INDICATOR'):

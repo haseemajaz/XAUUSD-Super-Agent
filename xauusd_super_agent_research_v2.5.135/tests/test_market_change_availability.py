@@ -5,6 +5,7 @@ import time
 import unittest
 from pathlib import Path
 from live_publication import safe_live_view
+from scope_builder import compile_production
 
 ROOT=Path(__file__).resolve().parents[1]
 TREE=ast.parse((ROOT/'server.py').read_text())
@@ -17,10 +18,10 @@ def raw(**kw):
 
 class MarketChangeTests(unittest.TestCase):
  def test_first_published_scan_has_no_previous_baseline(self):
-    code=compile(ast.fix_missing_locations(ast.Module(body=[assignment('change_baseline_known')],type_ignores=[])),'<baseline>','exec')
+    code=compile_production([assignment('change_baseline_known')],ROOT/'server.py')
     scope={'published':{},'prev_price':0.};exec(code,scope);self.assertIs(scope['published']['change_baseline_known'],False)
  def test_subsequent_published_scan_has_baseline(self):
-    code=compile(ast.fix_missing_locations(ast.Module(body=[assignment('change_baseline_known')],type_ignores=[])),'<baseline>','exec')
+    code=compile_production([assignment('change_baseline_known')],ROOT/'server.py')
     scope={'published':{},'prev_price':100.};exec(code,scope);self.assertIs(scope['published']['change_baseline_known'],True)
  def test_previous_price_is_updated_after_publication_call(self):
     publish=[n.lineno for n in ast.walk(TREE) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_publish_live_cycle']
@@ -32,7 +33,7 @@ class MarketChangeTests(unittest.TestCase):
             view=safe_live_view(raw(change_baseline_known=value,change=0.,change_pct=0.),scan_interval=10);self.assertTrue(view['ready']);self.assertIs(view['change_baseline_known'],value)
  def test_invalidation_resets_availability_and_price(self):
     fn=next(n for n in TREE.body if isinstance(n,ast.FunctionDef) and n.name=='_invalidate_live_state');scope={'state':{'change_baseline_known':True,'price':100.},'state_lock':threading.Lock(),'chart_store_lock':threading.Lock(),'chart_store':{'M1':[1]},'DB_AVAILABLE':False}
-    exec(compile(ast.Module(body=[fn],type_ignores=[]),'<server>','exec'),scope);scope['_invalidate_live_state']('offline');self.assertIs(scope['state']['change_baseline_known'],False);self.assertEqual(scope['state']['price'],0.);self.assertEqual(scope['chart_store'],{})
+    exec(compile_production([fn],ROOT/'server.py'),scope);scope['_invalidate_live_state']('offline');self.assertIs(scope['state']['change_baseline_known'],False);self.assertEqual(scope['state']['price'],0.);self.assertEqual(scope['chart_store'],{})
  def test_unavailable_view_never_returns_old_flag_as_live_data(self):
     view=safe_live_view(raw(change_baseline_known=True,connected=False),scan_interval=10);self.assertFalse(view['ready']);self.assertIsNone(view.get('change_baseline_known'))
 

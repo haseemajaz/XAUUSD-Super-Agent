@@ -21,10 +21,9 @@ from runtime_identity import require_fresh_tick, require_same_account
 UTC=timezone.utc
 
 
-def setup(name='fixture',side='BUY'):
-    return {'name':name,'direction':side,'timeframe':'M5','entry':100.,
-            'sl':99. if side=='BUY' else 101.,'tp':102. if side=='BUY' else 98.,
-            'rr':2.,'confidence':80.}
+# v2.5.139 (T5): setup now lives in tests/fixtures/signal_builders.py;
+# re-exported for existing importers.
+from fixtures.signal_builders import setup  # noqa: F401
 
 
 def dedup_worker(path,ready,start,result):
@@ -173,7 +172,7 @@ class WebDatabaseTests(unittest.TestCase):
         node=next(n for n in ast.walk(source) if isinstance(n,ast.Assign) and isinstance(n.value,ast.Dict)
                   and any(isinstance(t,ast.Name) and t.id=='signal' for t in n.targets)
                   and any(isinstance(k,ast.Constant) and k.value=='direction' for k in n.value.keys))
-        scope={'p':p,'raw_notes':'fixture','ctx_hdr':''};fixtures.run_nodes([node],scope)
+        scope={'p':p,'raw_notes':'fixture','ctx_hdr':''};fixtures.run_nodes([node],scope,'server.py')
         sig=scope['signal'];rid=db.save_all_signal(sig)
         actual=self.sql('SELECT rr FROM all_signals WHERE id=?',(rid,))[0]['rr']
         self.assertAlmostEqual(actual,1.3333)
@@ -298,7 +297,7 @@ class SchemaMigrationTests(unittest.TestCase):
 class WebIntegrationTests(unittest.TestCase):
     def function(self,name,scope):
         node=copy.deepcopy(fixtures.node_from('server.py',lambda n:isinstance(n,ast.FunctionDef) and n.name==name));node.decorator_list=[]
-        fixtures.run_nodes([node],scope);return scope[name]
+        fixtures.run_nodes([node],scope,'server.py');return scope[name]
     def test_db_mutation_failure_has_http_500_not_success(self):
         scope={'DB_AVAILABLE':True,'jsonify':lambda value:value,'export_to_json':MagicMock(side_effect=OSError('disk denied'))}
         body,status=self.function('api_db_export',scope)();self.assertEqual(status,500);self.assertFalse(body['ok'])
@@ -335,7 +334,7 @@ class WebIntegrationTests(unittest.TestCase):
                 '_save_best_setups_to_db':MagicMock(),'resolve_pending_via_ticks':MagicMock(),'warn_rate_limited':MagicMock()}
             fixtures.WholeCycleIntegrationTests().scope_packets(scope,folder)
             source=ast.parse((fixtures.ROOT/'server.py').read_text());nodes=[n for n in source.body if isinstance(n,ast.FunctionDef) and n.name in {'scanner_loop','_invalidate_live_state','_publish_live_cycle'}]
-            fixtures.run_nodes(nodes,scope)
+            fixtures.run_nodes(nodes,scope,'server.py')
             with patch('traceback.print_exc'):scope['scanner_loop']()
             self.assertFalse(state['connected']);self.assertEqual(state['scan_count'],0)
             self.assertIn('persistence failure',state['error']);scope['_save_best_setups_to_db'].assert_not_called()

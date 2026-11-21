@@ -1440,7 +1440,7 @@ function btRenderTF(tfs){
   if(!keys.length){el.textContent='Timeframe breakdown unavailable.';return;}
   el.innerHTML=keys.map(tf=>{
     const d=tfs[tf],wr=d.win_rate||0,wc='var(--muted)';
-    return '<div class="bt-stat"><div class="bt-stat-l">'+esc(tf)+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div style="font-size:11px;color:var(--muted)">'+d.total+' · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
+    return '<div class="bt-stat"><div class="bt-stat-l">'+esc(tf)+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div class="u-fs11-muted">'+d.total+' · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
   }).join('');
 }
 
@@ -1457,9 +1457,9 @@ function btRenderRecentTrades(trades){
     const outcomeLabel=t.outcome==='pending'?'Pending':(t.outcome==='win'?'Win':t.outcome==='loss'?'Loss':esc(t.outcome));
     return '<li><details><summary><span class="bt-strat-row">'+
       '<span style="min-width:18px;font-size:11px;color:'+gc+';font-weight:700">Grade '+esc(t.grade)+'</span>'+
-      '<span class="sbdg '+dc+'" style="font-size:11px;padding:1px 4px">'+esc(t.direction)+'</span>'+
-      '<span style="flex:1;font-size:11px;color:var(--text)">'+esc(t.name)+'</span>'+
-      '<span style="font-size:11px;color:var(--cyan);font-family:var(--fm)">TF '+esc(t.timeframe)+'</span>'+
+      '<span class="sbdg '+dc+' u-tagpad">'+esc(t.direction)+'</span>'+
+      '<span class="u-flex-note">'+esc(t.name)+'</span>'+
+      '<span class="u-tf-note">TF '+esc(t.timeframe)+'</span>'+
       '<span style="font-size:11px;font-weight:700;color:'+oc+';min-width:36px;text-align:right">'+
         outcomeLabel+' · '+(t.pnl_r>=0?'+':'')+esc(t.pnl_r)+'R</span></span></summary>'+
       '<div class="bt-trade-detail">Fired '+esc(t.fired_at||'—')+' · Exit '+(t.exit_ts?esc(t.exit_ts):'—')+
@@ -1583,11 +1583,11 @@ function btRenderMC(mc){
   const curves = mc.sample_curves || [];
   const note = document.getElementById('bt-mc-note');
   note.innerHTML =
-    '<span style="color:var(--green)">Best (95th): $' + Math.round(mc.p95).toLocaleString() + '</span>' +
-    '  <span style="color:var(--gold)">Median: $' + Math.round(mc.p50).toLocaleString() + '</span>' +
-    '  <span style="color:var(--red)">Worst (5th): $' + Math.round(mc.p5).toLocaleString() + '</span><br>' +
-    'Profit probability: <span style="color:var(--cyan)">' + mc.prob_profit + '%</span>' +
-    '  Ruin risk: <span style="color:var(--red)">' + mc.prob_ruin + '%</span>';
+    '<span class="u-green">Best (95th): $' + Math.round(mc.p95).toLocaleString() + '</span>' +
+    '  <span class="u-gold">Median: $' + Math.round(mc.p50).toLocaleString() + '</span>' +
+    '  <span class="u-red">Worst (5th): $' + Math.round(mc.p5).toLocaleString() + '</span><br>' +
+    'Profit probability: <span class="u-cyan">' + mc.prob_profit + '%</span>' +
+    '  Ruin risk: <span class="u-red">' + mc.prob_ruin + '%</span>';
 
   if(!curves.length) return;
   const labels = curves[0].map((_,i) => i);
@@ -1635,9 +1635,9 @@ function btRenderMC(mc){
 function btRenderStrategies(bs){
   const el = document.getElementById('bt-strat-list');
   const entries = Object.entries(bs);
-  if(!entries.length){ el.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:6px 0">No strategy data yet.</div>'; return; }
+  if(!entries.length){ el.innerHTML = '<div class="u-fs11-muted-pad">No strategy data yet.</div>'; return; }
 
-  el.innerHTML = '<div style="background:var(--panel2);border-radius:5px;padding:8px 10px;border:1px solid var(--line);margin-bottom:8px">' +
+  el.innerHTML = '<div class="u-card-sm">' +
     entries.map(([name, s]) => {
       const wr = s.win_rate || 0;
       const wc = 'var(--muted)';
@@ -1662,14 +1662,14 @@ function btRenderRegime(data){
     BREAKOUT:'var(--cyan)', NEUTRAL:'var(--muted)'
   };
   const entries = Object.entries(data);
-  if(!entries.length){ el.innerHTML = '<div style="font-size:11px;color:var(--muted)">No regime data.</div>'; return; }
+  if(!entries.length){ el.innerHTML = '<div class="u-fs11-muted">No regime data.</div>'; return; }
 
   el.innerHTML = entries.map(([tf, r]) => {
     const rname = typeof r === 'string' ? r : (r.regime || '—');
     const rdesc = typeof r === 'object' ? (r.description || '').split('.')[0] + '.' : '';
     const col = cols[rname] || 'var(--text)';
-    const best = (r.best || []).map(s => `<span class="bt-pill" style="color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--panel))">${esc(s)}</span>`).join('');
-    const avoid = (r.avoid || []).map(s => `<span class="bt-pill" style="color:var(--red);border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--panel))">${esc(s)}</span>`).join('');
+    const best = (r.best || []).map(s => `<span class="bt-pill u-tint-green">${esc(s)}</span>`).join('');
+    const avoid = (r.avoid || []).map(s => `<span class="bt-pill u-tint-red">${esc(s)}</span>`).join('');
     return `<div class="bt-regime-card">
       <div class="bt-regime-tf">${esc(tf)}</div>
       <div class="bt-regime-name" style="color:${col}">${esc(rname)}</div>

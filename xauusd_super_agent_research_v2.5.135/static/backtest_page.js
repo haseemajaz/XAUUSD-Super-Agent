@@ -101,7 +101,13 @@ canvas.style.display='none';return false;}
 // v2.5.138 (V5): chart colours are read from the design tokens
 // (getComputedStyle pattern already used for Chart.defaults above);
 // hex literals remain only as fallbacks.
-function tok(name,fallback){try{const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return v||fallback;}catch(e){return fallback;}}
+// v2.5.139 (V3): the call-site fallbacks are dark-theme values; when
+// the token cannot be read, tokFallback resolves the fallback for the
+// ACTIVE theme from this mirror of tokens.css (light first, dark
+// second) so light mode is never painted with dark-theme colours.
+const TOK_FALLBACKS={'--green':['#196b43','#8bd5aa'],'--red':['#b5223d','#ffa0ad'],'--gold':['#8b5900','#f2cc7f'],'--amber':['#8b5900','#f2cc7f'],'--blue':['#155fc4','#8bbdff'],'--line':['#cbd4df','#4a5667'],'--line2':['#b7c3d2','#647389'],'--purple':['#7345ad','#c5a6f3'],'--violet':['#7345ad','#c5a6f3'],'--cyan':['#006c83','#8bd6e5'],'--orange':['#975600','#f5bc83'],'--text':['#202a38','#f1f4f8'],'--muted':['#52627a','#b7c2d1']};
+function tokFallback(name,fallback){const pair=TOK_FALLBACKS[name];if(!pair)return fallback;try{return document.documentElement.dataset.theme==='dark'?pair[1]:pair[0];}catch(e){return fallback;}}
+function tok(name,fallback){try{const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return v||tokFallback(name,fallback);}catch(e){return tokFallback(name,fallback);}}
 function tokRgba(name,alpha,fallback){
   const c=tok(name,fallback);
   const hex=/^#([0-9a-f]{6})$/i.exec(c);

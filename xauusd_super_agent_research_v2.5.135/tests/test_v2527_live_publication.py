@@ -1,7 +1,7 @@
 """Synthetic Python endpoint/publication and real JS function regressions."""
 import ast
+from scope_builder import compile_production
 import copy
-from datetime import datetime,timezone
 import io,json,os,threading,time,subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,22 +12,15 @@ ROOT=Path(__file__).resolve().parents[1]
 A='a'*64
 
 
-def sample(**overrides):
-    now=time.time()
-    result={'connected':True,'error':'','price':100.001234,'bid':100.,'ask':100.002468,'spread':.002468,
-        'last_scan_epoch':now,'last_quote_epoch':now,'scan_count':1,'account_identity_sha256':A,
-        'symbol':'XAUUSDm','account':{'account_identity_sha256':A},'timestamp':'now',
-        'signals':[{'name':'signal'}],'opportunities':[{'id':'candidate'}],'opportunity_events':[],
-        'radar':{'candidates':[{'id':'candidate'}]},'ma_rsi':{},'smc_price_action':{},'fib_fvg':{},
-        'candles':{'M1':[{'t':datetime.now(timezone.utc).isoformat(),'o':100.,'h':101.,'l':99.,'c':100.,'v':1.}]},
-        'ai_export_snapshot':{'internal':'large cached evidence'}}
-    result.update(overrides);return result
+# v2.5.139 (T5): sample now lives in tests/fixtures/signal_builders.py
+# as live_sample; re-exported under its historical name.
+from fixtures.signal_builders import live_sample as sample  # noqa: F401
 
 
 def functions(scope,*names):
     tree=ast.parse((ROOT/'server.py').read_text());nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in names]
     for n in nodes:n.decorator_list=[]
-    exec(compile(ast.Module(body=nodes,type_ignores=[]),'<server-functions>','exec'),scope)
+    exec(compile_production(nodes,ROOT/'server.py'),scope)
     return scope
 
 
@@ -168,7 +161,7 @@ class PublicationEndpointTests(unittest.TestCase):
         tree=ast.parse((ROOT/'server.py').read_text())
         names={'api_state','api_chart','api_terminal_snapshot','api_opportunities_export'}
         nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in names]
-        exec(compile(ast.Module(body=nodes,type_ignores=[]),'<real-routes>','exec'),scope)
+        exec(compile_production(nodes,ROOT/'server.py'),scope)
         with app.test_client() as client:
             for path in ('/api/state','/api/terminal/snapshot'):
                 response=client.get(path);self.assertEqual(response.status_code,200)
@@ -184,7 +177,7 @@ class PublicationEndpointTests(unittest.TestCase):
         from flask import Flask,jsonify,request
         scope=self.scope();app=Flask('synthetic-fresh-test');scope.update(app=app,jsonify=jsonify,request=request)
         nodes=[n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='api_state']
-        exec(compile(ast.Module(body=nodes,type_ignores=[]),'<real-routes>','exec'),scope)
+        exec(compile_production(nodes,ROOT/'server.py'),scope)
         with app.test_client() as client:
             data=client.get('/api/state').json
             self.assertTrue(data['ready']);self.assertEqual(data['price'],100.001234)
@@ -200,7 +193,7 @@ class PublicationEndpointTests(unittest.TestCase):
         node=next(n for n in ast.walk(loop) if isinstance(n,ast.Try) and any('feed.disconnect()' in ast.unparse(x) for x in n.body))
         def fail():raise OSError('synthetic disconnect failure')
         with self.assertRaisesRegex(OSError,'synthetic disconnect failure'):
-            exec(compile(ast.Module(body=[node],type_ignores=[]),'<cleanup>','exec'),{'feed':SimpleNamespace(disconnect=fail),'primary':None})
+            exec(compile_production([node],ROOT/'server.py'),{'feed':SimpleNamespace(disconnect=fail),'primary':None})
 
     def test_concurrent_reader_cannot_pair_new_chart_with_old_quote(self):
         s=self.scope();errors=[];stop=threading.Event()

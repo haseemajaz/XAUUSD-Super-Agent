@@ -1,30 +1,13 @@
 import unittest
 import tempfile
 from pathlib import Path
-from types import SimpleNamespace
 
 from risk_manager import RiskConfig, RiskManager
 
 
-SPEC = {
-    "trade_tick_size": 0.01,
-    "trade_tick_value": 1.0,
-    "trade_tick_value_loss": 1.0,
-    "volume_min": 0.01,
-    "volume_max": 100.0,
-    "volume_step": 0.01,
-}
-
-
-def pattern(side="BUY", grade="A", entry=3000, stop=2990, target=3020):
-    return SimpleNamespace(
-        signal=side,
-        _grade=grade,
-        entry=entry,
-        stop_loss=stop,
-        take_profit=target,
-        rr=abs(target-entry)/abs(entry-stop),
-    )
+# v2.5.139 (T5): SPEC/pattern now live in
+# tests/fixtures/signal_builders.py; re-exported for existing importers.
+from fixtures.signal_builders import SPEC, pattern  # noqa: F401
 
 
 class RiskManagerTests(unittest.TestCase):

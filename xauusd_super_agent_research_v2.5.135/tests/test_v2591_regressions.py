@@ -160,12 +160,13 @@ class EntrypointCleanupTests(unittest.TestCase):
         self.fail('expected failure')
     def main_tail(self,name):
         from test_v2529_resource_failures import ROOT
+        from scope_builder import compile_production
         tree=ast.parse((ROOT/name).read_text())
         main=next(n for n in tree.body if isinstance(n,ast.If) and ast.unparse(n.test)=="__name__ == '__main__'")
         tail=[main.body[-1]]
         if name=='scanner.py' and isinstance(main.body[-2],ast.Expr) and 'atexit.register' in ast.unparse(main.body[-2]):
             tail.insert(0,main.body[-2])
-        return compile(ast.Module(body=tail,type_ignores=[]),name,'exec')
+        return compile_production(tail,ROOT/name)
     def scanner_case(self,primary,secondary,registration=False):
         with tempfile.TemporaryDirectory() as folder:
             lease=RuntimeLease(Path(folder)/'lock');lease.acquire()

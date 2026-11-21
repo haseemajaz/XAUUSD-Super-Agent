@@ -15,9 +15,19 @@
   const min=Math.max(0,low-pad),max=Math.min(Number.MAX_VALUE,high+pad);
   return finite(min)&&finite(max)&&max>min?{min,max}:null;
  }
+ // v2.5.139 (V3): call-site fallbacks are dark-theme values; when the
+ // token itself cannot be read, resolve the fallback for the ACTIVE
+ // theme from this mirror of tokens.css (light first, dark second) so
+ // light mode is never painted with dark-theme colours on the rare
+ // fallback path.
+ const FALLBACKS={'--green':['#196b43','#8bd5aa'],'--red':['#b5223d','#ffa0ad'],'--gold':['#8b5900','#f2cc7f'],'--amber':['#8b5900','#f2cc7f'],'--blue':['#155fc4','#8bbdff'],'--line':['#cbd4df','#4a5667'],'--line2':['#b7c3d2','#647389'],'--purple':['#7345ad','#c5a6f3'],'--violet':['#7345ad','#c5a6f3'],'--cyan':['#006c83','#8bd6e5'],'--orange':['#975600','#f5bc83'],'--text':['#202a38','#f1f4f8'],'--muted':['#52627a','#b7c2d1']};
+ function themedFallback(name,fallback){
+  const pair=FALLBACKS[name];if(!pair)return fallback;
+  try{return document.documentElement.dataset.theme==='dark'?pair[1]:pair[0];}catch(e){return fallback;}
+ }
  function color(name,fallback){
   if(typeof document==='undefined')return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||themedFallback(name,fallback);
  }
  function formatPrice(n){
   if(!finite(n))return '—';
@@ -82,5 +92,5 @@
  if(typeof document!=='undefined'){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enhance,{once:true});else enhance();
  }
- return {candlesValid,priceExtent,color,formatPrice,priceScale,sourceTimeLabel,setStatus};
+ return {candlesValid,priceExtent,color,themedFallback,formatPrice,priceScale,sourceTimeLabel,setStatus};
 });

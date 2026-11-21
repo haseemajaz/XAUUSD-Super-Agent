@@ -10,13 +10,14 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from scope_builder import compile_production
 from unittest.mock import MagicMock, patch
 from datetime import datetime, timedelta, timezone
 
 import app_paths
 import database as db
 import research_snapshot as snapshots
-from test_v2524_web_resolution import setup
+from fixtures.signal_builders import setup
 
 A='a'*64
 ROOT=Path(__file__).resolve().parents[1]
@@ -377,7 +378,7 @@ class SnapshotTests(unittest.TestCase):
 class SnapshotApiTests(unittest.TestCase):
     def function(self,scope):
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='api_db_export_snapshot')
-        node.decorator_list=[];exec(compile(ast.Module(body=[node],type_ignores=[]),'<snapshot-api>','exec'),scope)
+        node.decorator_list=[];exec(compile_production([node],ROOT/'server.py'),scope)
         return scope[node.name]
 
     def test_snapshot_endpoint_distinguishes_scope_missing_stale_and_internal_failures(self):
@@ -413,7 +414,7 @@ class LivePacketTests(unittest.TestCase):
         from live_publication import safe_live_view
         scope['_live_view']=lambda **kw:safe_live_view(state,scan_interval=10,include_ai=kw.get('include_ai',False))
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='_json_packet')
-        exec(compile(ast.Module(body=[node],type_ignores=[]),'<live-packet>','exec'),scope)
+        exec(compile_production([node],ROOT/'server.py'),scope)
         return scope['_json_packet'],state
 
     def test_disconnected_error_or_missing_quote_refuses_saved_file_fallback(self):
@@ -506,7 +507,7 @@ class AiExportConsistencyTests(unittest.TestCase):
 
     def endpoint(self,scope):
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='api_export_ai_analysis')
-        node.decorator_list=[];exec(compile(ast.Module(body=[node],type_ignores=[]),'<ai-endpoint>','exec'),scope)
+        node.decorator_list=[];exec(compile_production([node],ROOT/'server.py'),scope)
         return scope[node.name]
 
     def test_web_ai_endpoint_passes_memory_instead_of_reading_disk(self):

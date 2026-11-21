@@ -10,7 +10,7 @@ from audit_log import AuditLogger
 from news_gate import NewsGate
 from risk_manager import RiskManager, RiskConfig
 from trade_ledger import TradeLedger
-from test_risk_manager import pattern as risk_pattern, SPEC
+from fixtures.signal_builders import pattern as risk_pattern, SPEC
 
 
 def pattern(name='recovery'):

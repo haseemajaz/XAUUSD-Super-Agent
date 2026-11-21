@@ -33,7 +33,8 @@ class AlligatorContextTests(unittest.TestCase):
         view['alligator_context'][0]['name']='changed';self.assertNotEqual(raw['alligator_context'][0]['name'],'changed')
         raw['last_quote_epoch']-=31;view=safe_live_view(raw,scan_interval=10);self.assertFalse(view['ready']);self.assertEqual(view['alligator_context'],[])
     def test_scanner_publication_and_invalidation_with_real_detector(self):
-        from test_v2527_live_publication import PublicationEndpointTests, sample
+        from test_v2527_live_publication import PublicationEndpointTests
+        from fixtures.signal_builders import live_sample as sample
         scope=PublicationEndpointTests().scope();candidate=sample()
         candidate['alligator_context']=collect_alligator_context(frame('flat'),'M5')
         scope['_publish_live_cycle'](candidate,candidate['candles'])

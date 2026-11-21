@@ -15,6 +15,7 @@ import pandas as pd
 from trade_ledger import TradeLedger
 from portfolio_risk import PortfolioRiskGuard, PortfolioRiskConfig
 ROOT=Path(__file__).resolve().parents[1]
+from scope_builder import compile_production
 
 
 def feed_module():
@@ -188,7 +189,7 @@ def scanner_class(folder):
         'AuditLogger':Mock(),'recover_zone_tracker':Mock(),'RegimeRouter':Mock(),'NewsGate':SimpleNamespace(from_csv=Mock()),
         'TradeChecker':Mock(),'DriftMonitor':Mock(),'PortfolioRiskGuard':PortfolioRiskGuard,'PortfolioRiskConfig':PortfolioRiskConfig,
         'HealthMonitor':Mock(),'time':__import__('time'),'VERSION':'2.5.29'}
-    exec(compile(ast.Module(body=[cls],type_ignores=[]),'scanner.py','exec'),scope)
+    exec(compile_production([cls],ROOT/'scanner.py'),scope)
     return scope,feed,ledger,dash,signals,handlers
 
 

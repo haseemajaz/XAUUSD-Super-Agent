@@ -7,3 +7,8 @@ venv/
 *.log
 .python_runtime_ok
 node_modules/
+
+# coverage.py data files (v2.5.139: project .coverage was committed by accident in v2.5.138;
+# the project .gitignore is hash-pinned by the baseline manifest, so the rule lives here)
+.coverage
+.coverage.*

@@ -19,7 +19,7 @@
 <div id="topbar">
   <div class="logo">XAU/<span>USD</span></div>
   <a class="back-link" href="/">← Live Scanner</a>
-  <span style="font-size:14px;color:var(--muted)">Backtest & Analytics</span>
+  <span class="u-sub">Backtest & Analytics</span>
   <button id="run-btn" disabled title="Live MT5 history fetching is disabled for connection safety">Live run disabled</button>
   <button id="cancel-btn" onclick="cancelBacktest()">Cancel</button>
   <button class="back-link" onclick="loadResults()">Refresh saved results</button><span id="top-status" role="status">Historical results only — use saved-history offline backtesting</span>
@@ -71,7 +71,7 @@
     </div>
 
     <!-- Charts row -->
-    <div class="cg g2" style="margin-bottom:20px">
+    <div class="cg g2 u-mb20">
       <div class="cc"><h3>Input-order cumulative R</h3><div class="cw"><canvas id="eq-chart" role="img" aria-label="Equity curve: input-order cumulative R"></canvas></div></div>
       <div class="cc">
         <h3>Monte Carlo — hypothetical balance scenarios</h3>
@@ -107,30 +107,30 @@
     </div>
 
     <!-- Confluence + Regime side by side -->
-    <div class="cg g2" style="margin-bottom:20px">
+    <div class="cg g2 u-mb20">
 
-      <div class="section" style="margin:0">
+      <div class="section u-m0">
         <h2>Live Confluence Score</h2>
         <p class="confluence-scope">Heuristic name/type matches across current eligible signals, using the same exclusive-matching-v2 category policy as Overview. Each unique observation contributes at most one category. Matches are not independent confirmations or a win probability. Overview groups by timeframe; Analytics combines them.</p>
         <div class="confgrid">
           <div class="confcard">
-            <div class="confdir" style="color:var(--green)">▲ BUY</div>
-            <div class="confgrade" id="cg-buy" style="color:var(--gold)">—</div>
+            <div class="confdir u-green">▲ BUY</div>
+            <div class="confgrade u-gold" id="cg-buy">—</div>
             <div class="confact" id="ca-buy">—</div>
-            <div id="cr-buy" style="margin-top:8px"></div>
+            <div id="cr-buy" class="u-mt8"></div>
           </div>
           <div class="confcard">
-            <div class="confdir" style="color:var(--red)">▼ SELL</div>
-            <div class="confgrade" id="cg-sell" style="color:var(--gold)">—</div>
+            <div class="confdir u-red">▼ SELL</div>
+            <div class="confgrade u-gold" id="cg-sell">—</div>
             <div class="confact" id="ca-sell">—</div>
-            <div id="cr-sell" style="margin-top:8px"></div>
+            <div id="cr-sell" class="u-mt8"></div>
           </div>
         </div>
       </div>
 
-      <div class="section" style="margin:0">
+      <div class="section u-m0">
         <h2>Win Rate by Pattern Type</h2>
-        <div class="cc" style="padding:12px"><div class="cw2"><canvas id="type-chart" role="img" aria-label="Win rate by pattern type"></canvas></div></div>
+        <div class="cc u-p12"><div class="cw2"><canvas id="type-chart" role="img" aria-label="Win rate by pattern type"></canvas></div></div>
       </div>
 
     </div>
@@ -144,7 +144,7 @@
     <!-- Win rate bar chart -->
     <div class="cc">
       <h3>Win Rate by Strategy (top 10)</h3>
-      <div style="position:relative;height:240px"><canvas id="strat-chart" role="img" aria-label="Win rate by strategy"></canvas></div>
+      <div class="u-chart-240"><canvas id="strat-chart" role="img" aria-label="Win rate by strategy"></canvas></div>
     </div>
 
   </div><!-- /results -->

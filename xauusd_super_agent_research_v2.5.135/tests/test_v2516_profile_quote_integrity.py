@@ -9,7 +9,7 @@ from unittest.mock import patch
 from trade_ledger import TradeLedger
 from trade_checker import TradeChecker
 from risk_manager import RiskManager
-from test_risk_manager import pattern as risk_pattern, SPEC
+from fixtures.signal_builders import pattern as risk_pattern, SPEC
 import test_v2513_operational_boundaries as legacy_fixtures
 
 UTC=timezone.utc

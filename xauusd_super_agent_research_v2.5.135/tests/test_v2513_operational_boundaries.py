@@ -249,7 +249,7 @@ time.sleep(60)
 class DailyRiskStateBoundaryTests(unittest.TestCase):
     def test_corrupt_saved_anchor_blocks_without_overwriting_evidence(self):
         from risk_manager import RiskManager
-        from test_risk_manager import pattern, SPEC
+        from fixtures.signal_builders import pattern, SPEC
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'state.json'
             original='{"day":"2026-10-07","day_start_equity":0}'

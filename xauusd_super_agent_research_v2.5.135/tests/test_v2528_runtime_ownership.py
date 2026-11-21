@@ -20,8 +20,8 @@ def functions(filename, names, scope):
     nodes = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in names]
     for n in nodes:
         n.decorator_list = []
-    from scope_builder import merge_scope
-    exec(compile(ast.Module(body=nodes, type_ignores=[]), filename, 'exec'), merge_scope(scope))
+    from scope_builder import compile_production, merge_scope
+    exec(compile_production(nodes, ROOT / filename), merge_scope(scope))
     return scope
 
 

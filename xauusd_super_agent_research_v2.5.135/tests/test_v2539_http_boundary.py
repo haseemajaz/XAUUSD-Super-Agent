@@ -9,6 +9,7 @@ from http_safety import same_origin, remote_write_allowed
 from runtime_workers import RuntimeWorkers
 
 ROOT=Path(__file__).resolve().parents[1]
+from scope_builder import compile_production
 
 
 class OriginAndTokenTests(unittest.TestCase):
@@ -68,7 +69,7 @@ class FlaskMutationBoundaryTests(unittest.TestCase):
         names={'protect_mutating_routes','api_db_clear','request_too_large','reserve_runtime_request','release_runtime_request'}
         nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in names]
         for node in nodes:node.decorator_list=[]
-        exec(compile(ast.Module(body=nodes,type_ignores=[]),'<server-boundary>', 'exec'),scope)
+        exec(compile_production(nodes,ROOT/'server.py'),scope)
         self.app.before_request(scope['reserve_runtime_request']);self.app.teardown_request(scope['release_runtime_request'])
         self.app.before_request(scope['protect_mutating_routes'])
         self.app.add_url_rule('/api/db/clear',view_func=scope['api_db_clear'],methods=['POST'])

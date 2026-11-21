@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pandas as pd
 from flask import Flask,jsonify
 import backtest
+from scope_builder import compile_production
 from patterns import Pattern,PatternType,Direction
 from backtest_artifact import validate_trade_record,validate_backtest_results,load_backtest_results
 from build_info import provenance
@@ -182,7 +183,7 @@ class EndpointChecks(unittest.TestCase):
                         validate_backtest_results=validate_backtest_results,load_backtest_results=load_backtest_results)
         source=Path(backtest.__file__).with_name('server.py').read_text()
         node=next(x for x in ast.parse(source).body if isinstance(x,ast.FunctionDef) and x.name=='api_bt_results');node.decorator_list=[]
-        exec(compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),'timed-endpoint-probe','exec'),self.scope)
+        exec(compile_production([node],Path(backtest.__file__).with_name('server.py')),self.scope)
         self.app.add_url_rule('/result',view_func=self.scope['api_bt_results']);self.client=self.app.test_client()
 
     def test_saved_timed_contradiction_http422_and_file_unchanged(self):

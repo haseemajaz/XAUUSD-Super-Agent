@@ -182,7 +182,7 @@ class AlertPublicationTests(unittest.TestCase):
         node=previous.node_from('scanner.py',lambda n:isinstance(n,ast.For) and isinstance(n.iter,ast.Call) and ast.unparse(n.iter)=='filtered.items()')
         scope={'filtered':{'M5':[p]},'self':SimpleNamespace(dedup=d,audit=SimpleNamespace(write=lambda *a:None)),
             'candle_gate':lambda *a:(False,'blocked'),'candle_matrix':SimpleNamespace(to_dict=lambda:{})}
-        previous.run_nodes([node],scope)
+        previous.run_nodes([node],scope,'scanner.py')
         self.assertTrue(d.should_alert(p))
 
     def test_scanner_logs_only_through_fire_alert(self):
@@ -249,7 +249,7 @@ class ExtendedRecoveryTests(unittest.TestCase):
 
     def test_htf_collection_cannot_persist_before_account_recheck(self):
         node=previous.node_from('scanner.py',lambda n:isinstance(n,ast.FunctionDef) and n.name=='_fetch_htf_data')
-        scope={};previous.run_nodes([node],scope)
+        scope={};previous.run_nodes([node],scope,'scanner.py')
         harness=SimpleNamespace(cfg={'htf_timeframes':['H1']},feed=SimpleNamespace(get_ohlcv=lambda *a,**kw:frame()),_record_latest_candle=MagicMock())
         self.assertIsNotNone(scope['_fetch_htf_data'](harness)['H1'])
         harness._record_latest_candle.assert_not_called()
@@ -371,8 +371,8 @@ class AdmissionPublicationTests(unittest.TestCase):
             'format_signal_report':lambda *a:'fixture','format_trade_plan':lambda *a:'fixture',
             'fire_alert':lambda *a,**kw:calls.append('alert')}
         if fail_flush:
-            with self.assertRaisesRegex(RuntimeError,'publication failed'):previous.run_nodes([node],scope)
-        else:previous.run_nodes([node],scope)
+            with self.assertRaisesRegex(RuntimeError,'publication failed'):previous.run_nodes([node],scope,'scanner.py')
+        else:previous.run_nodes([node],scope,'scanner.py')
         return calls,dedup,p
 
     def test_denied_plan_does_not_reserve_cooldown(self):

@@ -183,7 +183,7 @@ class ScannerBoundaryTests(unittest.TestCase):
             export=MagicMock();scope['save_export_snapshot']=export
             source=ast.parse((fixtures.ROOT/'server.py').read_text())
             nodes=[n for n in source.body if isinstance(n,ast.FunctionDef) and n.name in {'scanner_loop','_invalidate_live_state','_publish_live_cycle'}]
-            fixtures.run_nodes(nodes,scope)
+            fixtures.run_nodes(nodes,scope,'server.py')
             with patch('traceback.print_exc'):scope['scanner_loop']()
             return state,scope,scan,export
     def test_web_stale_candles_block_before_pattern_scan(self):
@@ -204,12 +204,12 @@ class ScannerBoundaryTests(unittest.TestCase):
     def check_admission_expiry(self, fail_at):
         import test_v2518_integration_integrity as admission_fixtures
         captured=[];original=fixtures.run_nodes
-        def execute(nodes, scope):
+        def execute(nodes, scope, filename=None):
             captured.append(scope)
             scope['self'].ledger.admit_paper_trade=MagicMock(return_value=SimpleNamespace(trade_id=1))
             scope['self'].ledger.record_signal=MagicMock(return_value=1)
             scope['fire_alert']=MagicMock()
-            return original(nodes,scope)
+            return original(nodes,scope,filename)
         results=[NOW]*(fail_at-1)+[ValueError('quote expired before publication')]
         with patch.object(fixtures,'run_nodes',side_effect=execute), patch('runtime_identity.require_fresh_tick',side_effect=results):
             with self.assertRaisesRegex(ValueError,'quote expired'):

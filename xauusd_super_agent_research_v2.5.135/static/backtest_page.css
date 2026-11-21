@@ -78,3 +78,15 @@ h2{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:2px;color
 #error-panel{display:none;background:color-mix(in srgb,var(--red) 10%,var(--panel));border:1px solid var(--red);border-radius:6px;padding:14px 18px;color:var(--red);font-size:11px;margin-bottom:16px;line-height:1.6}
 .warning{background:rgba(240,180,41,.07);border:1px solid rgba(240,180,41,.3);border-radius:5px;padding:10px 14px;font-size:11px;color:var(--gold);line-height:1.6;margin-bottom:18px}
 .mc-note{font-size:14px;color:var(--muted);line-height:1.7;padding:10px 12px;background:var(--raised);border-radius:4px;border:1px solid var(--line);margin-top:10px}
+
+/* v2.5.139 (V5): utilities migrated from static inline style=
+   attributes in backtest.html. */
+.u-sub{font-size:14px;color:var(--muted)}
+.u-mb20{margin-bottom:20px}
+.u-m0{margin:0}
+.u-mt8{margin-top:8px}
+.u-p12{padding:12px}
+.u-green{color:var(--green)}
+.u-red{color:var(--red)}
+.u-gold{color:var(--gold)}
+.u-chart-240{position:relative;height:240px}

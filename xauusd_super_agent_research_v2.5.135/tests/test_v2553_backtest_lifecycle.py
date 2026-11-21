@@ -8,6 +8,7 @@ import io
 import json
 import tempfile
 import unittest
+from scope_builder import compile_production
 from unittest.mock import Mock, patch
 import numpy as np
 import pandas as pd
@@ -164,7 +165,7 @@ class ReplayBoundaryTests(unittest.TestCase):
     def test_live_server_backtest_api_stays_disabled(self):
         source=(Path(module.__file__).parent/'server.py').read_text();tree=ast.parse(source)
         func=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='api_bt_run');func.decorator_list=[]
-        scope={'jsonify':lambda obj:obj};exec(compile(ast.fix_missing_locations(ast.Module(body=[func],type_ignores=[])),'fixture','exec'),scope)
+        scope={'jsonify':lambda obj:obj};exec(compile_production([func],Path(module.__file__).parent/'server.py'),scope)
         result,status=scope['api_bt_run']();self.assertEqual(status,409);self.assertIn('offline',result['error'])
 
 if __name__=='__main__':unittest.main()

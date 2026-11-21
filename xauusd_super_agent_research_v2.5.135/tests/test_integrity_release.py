@@ -39,7 +39,7 @@ class WebCycleCoverage(unittest.TestCase):
                 'BARS_TO_FETCH':60,'BARS_FOR_CHART':30,'MIN_BARS_REQUIRED':50,'SCAN_INTERVAL':1,'DB_AVAILABLE':False,
                 'data_path':lambda name:Path(folder)/name,'scan_all':scan,'evaluate_signal':evaluate_signal,
                 'build_opportunity_radar':lambda *a,**kw:[],'state_change_events':lambda *a:({},[])}
-            self.scope_packets(scope,folder);run_nodes(nodes,scope);scope['scanner_loop']()
+            self.scope_packets(scope,folder);run_nodes(nodes,scope,'server.py');scope['scanner_loop']()
             return copy.deepcopy(state),copy.deepcopy(scope['chart_store'])
     def test_missing_timeframe_withholds_cycle(self):
         state,charts=self.run_cycle(missing='H1');self.assertFalse(state['connected']);self.assertIn('H1',state['error']);self.assertEqual(charts,{})
@@ -78,7 +78,7 @@ class PublicationRetryIntegration(unittest.TestCase):
                 'data_path':lambda name:Path(folder)/name,'scan_all':lambda *a:[],'evaluate_signal':evaluate_signal,
                 'build_opportunity_radar':lambda *a,**kw:[{'id':'test','state':'TRIGGERED','timeframe':'M5','direction':'BUY','thesis':'Synthetic','score':80}],
                 'state_change_events':state_change_events}
-            fixture.scope_packets(scope,folder);run_nodes(nodes,scope)
+            fixture.scope_packets(scope,folder);run_nodes(nodes,scope,'server.py')
             publish=scope['_publish_live_cycle'];attempts=[]
             def failing_once(*args):
                 attempts.append(1)

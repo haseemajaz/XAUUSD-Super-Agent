@@ -8,13 +8,14 @@ from unittest.mock import patch
 from flask import Flask, jsonify, Response
 
 ROOT=Path(__file__).resolve().parents[1]
+from scope_builder import compile_production
 
 def client_for(view):
     app=Flask('opportunity-export-integrity')
     scope={'app':app,'_live_view':lambda:view,'jsonify':jsonify,'Response':Response,'csv':csv,'io':io}
     tree=ast.parse((ROOT/'server.py').read_text())
     nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ('api_opportunities_export','api_opportunities_summary')]
-    exec(compile(ast.Module(body=nodes,type_ignores=[]),'<real-route>','exec'),scope)
+    exec(compile_production(nodes,ROOT/'server.py'),scope)
     return app.test_client()
 
 def view(items,ready=True):

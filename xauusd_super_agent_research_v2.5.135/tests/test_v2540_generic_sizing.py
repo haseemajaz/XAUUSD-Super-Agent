@@ -10,6 +10,7 @@ from unittest.mock import patch
 from flask import Flask,request,jsonify
 
 ROOT=Path(__file__).resolve().parents[1]
+from scope_builder import compile_production
 
 
 class GenericSizingEndpointTests(unittest.TestCase):
@@ -17,7 +18,7 @@ class GenericSizingEndpointTests(unittest.TestCase):
         app=Flask('generic-sizing');app.logger.disabled=True
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='api_position_size');node.decorator_list=[]
         scope={'request':request,'jsonify':jsonify,'math':math}
-        exec(compile(ast.Module(body=[node],type_ignores=[]),'<sizing-api>','exec'),scope)
+        exec(compile_production([node],ROOT/'server.py'),scope)
         app.add_url_rule('/api/position-size',view_func=scope['api_position_size'])
         self.client=app.test_client()
 

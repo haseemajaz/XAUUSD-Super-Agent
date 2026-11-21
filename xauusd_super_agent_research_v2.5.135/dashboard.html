@@ -54,7 +54,7 @@
   <section id="quote-strip" aria-labelledby="market-snapshot-heading">
     <div class="quote-heading"><h2 id="market-snapshot-heading">Market snapshot</h2><span id="quote-verified-label">Feed checks passed</span></div>
     <p id="quote-unavailable">Waiting for verified market data. Missing quotes are not zero prices.</p>
-    <div id="pb"><span id="quote-price-label">Mid price · USD</span><div id="pv" aria-labelledby="quote-price-label">—</div><div class="quote-change"><span>Since prior scan</span><span id="pc" style="color:var(--muted)">—</span><span id="quote-change-note">Previous completed scan or change unavailable.</span></div></div>
+    <div id="pb"><span id="quote-price-label">Mid price · USD</span><div id="pv" aria-labelledby="quote-price-label">—</div><div class="quote-change"><span>Since prior scan</span><span id="pc" class="u-muted">—</span><span id="quote-change-note">Previous completed scan or change unavailable.</span></div></div>
     <dl class="quote-metrics">
       <div class="ts"><dt class="tsl">Bid · USD</dt><dd class="tsv" id="bv">—</dd></div>
       <div class="ts"><dt class="tsl">Ask · USD</dt><dd class="tsv" id="av">—</dd></div>
@@ -86,7 +86,7 @@
   <button class="stab" onclick="fS('BW',this)">Bill Williams</button>
   <button class="stab vol" onclick="fS('VOL',this)">Volume Intel</button>
   <div class="sdiv"></div>
-  <button class="stab" style="" onclick="fS('KZ',this)">Killzones</button>
+  <button class="stab" onclick="fS('KZ',this)">Killzones</button>
   <button class="stab" onclick="fS('FIB',this)">Fibonacci</button>
   <button class="stab" onclick="fS('PROB',this)">Directional score</button>
   <div id="ssct"></div>
@@ -175,17 +175,17 @@
       </div>
       <div class="bias-timeframe-heading"><h4 id="bias-timeframe-heading">Open chart timeframe</h4><p id="bias-scope">Counts use the full verified signal snapshot, not list filters. This is context, not trade approval.</p></div>
       <div id="tfgrid" role="group" aria-labelledby="bias-timeframe-heading" aria-describedby="bias-scope">
-        <button type="button" class="tfc" data-bias-tf="M1" onclick="selTF('M1')" aria-pressed="true"><span class="tfcl">M1</span><span class="tfcs" id="tsg-M1" style="color:var(--muted)">—</span><span class="tfcount"><span class="tfcc" id="tcnt-M1">—</span><span class="tfcount-unit">signals</span></span></button>
-        <button type="button" class="tfc" data-bias-tf="M5" onclick="selTF('M5')" aria-pressed="false"><span class="tfcl">M5</span><span class="tfcs" id="tsg-M5" style="color:var(--muted)">—</span><span class="tfcount"><span class="tfcc" id="tcnt-M5">—</span><span class="tfcount-unit">signals</span></span></button>
-        <button type="button" class="tfc" data-bias-tf="M15" onclick="selTF('M15')" aria-pressed="false"><span class="tfcl">M15</span><span class="tfcs" id="tsg-M15" style="color:var(--muted)">—</span><span class="tfcount"><span class="tfcc" id="tcnt-M15">—</span><span class="tfcount-unit">signals</span></span></button>
-        <button type="button" class="tfc" data-bias-tf="H1" onclick="selTF('H1')" aria-pressed="false"><span class="tfcl">H1</span><span class="tfcs" id="tsg-H1" style="color:var(--muted)">—</span><span class="tfcount"><span class="tfcc" id="tcnt-H1">—</span><span class="tfcount-unit">signals</span></span></button>
+        <button type="button" class="tfc" data-bias-tf="M1" onclick="selTF('M1')" aria-pressed="true"><span class="tfcl">M1</span><span class="tfcs u-muted" id="tsg-M1">—</span><span class="tfcount"><span class="tfcc" id="tcnt-M1">—</span><span class="tfcount-unit">signals</span></span></button>
+        <button type="button" class="tfc" data-bias-tf="M5" onclick="selTF('M5')" aria-pressed="false"><span class="tfcl">M5</span><span class="tfcs u-muted" id="tsg-M5">—</span><span class="tfcount"><span class="tfcc" id="tcnt-M5">—</span><span class="tfcount-unit">signals</span></span></button>
+        <button type="button" class="tfc" data-bias-tf="M15" onclick="selTF('M15')" aria-pressed="false"><span class="tfcl">M15</span><span class="tfcs u-muted" id="tsg-M15">—</span><span class="tfcount"><span class="tfcc" id="tcnt-M15">—</span><span class="tfcount-unit">signals</span></span></button>
+        <button type="button" class="tfc" data-bias-tf="H1" onclick="selTF('H1')" aria-pressed="false"><span class="tfcl">H1</span><span class="tfcs u-muted" id="tsg-H1">—</span><span class="tfcount"><span class="tfcc" id="tcnt-H1">—</span><span class="tfcount-unit">signals</span></span></button>
       </div>
     </section>
     <section id="btcard" aria-labelledby="signal-detail-heading">
       <h3 tabindex="-1" id="signal-detail-heading">Signal detail</h3>
       <div id="signal-detail-state" hidden><strong id="signal-detail-state-title"></strong><p id="signal-detail-state-copy"></p></div>
       <div id="signal-detail-body">
-        <div class="brow"><div id="bpill" class="spill watch">—</div><div id="bstrat" style="background:var(--raised);color:var(--muted)">—</div><h4 id="bname">Waiting...</h4></div>
+        <div class="brow"><div id="bpill" class="spill watch">—</div><div id="bstrat" class="u-chip">—</div><h4 id="bname">Waiting...</h4></div>
         <dl class="lgrid">
           <div class="lcell fw"><dt class="llbl">Entry · USD</dt><dd class="lval o" id="lv-e">—</dd></div>
           <div class="lcell"><dt class="llbl">Stop loss · USD</dt><dd class="lval r" id="lv-s">—</dd></div>
@@ -193,7 +193,7 @@
           <div class="lcell"><dt class="llbl">Risk / reward</dt><dd class="lval o" id="lv-r">1:—</dd></div>
           <div class="lcell"><dt class="llbl">Timeframe</dt><dd class="lval" id="lv-f">—</dd></div>
         </dl>
-        <div class="cw2"><div class="crow"><span>Confidence score</span><span id="cnfp" style="color:var(--green)">—</span></div><div class="ctrack" id="confidence-track" aria-hidden="true"><div class="cfill" id="cnfb" style="width:0%;background:var(--green)"></div></div><p class="signal-score-note">Research score, not a calibrated win probability.</p></div>
+        <div class="cw2"><div class="crow"><span>Confidence score</span><span id="cnfp" class="u-green">—</span></div><div class="ctrack" id="confidence-track" aria-hidden="true"><div class="cfill" id="cnfb" style="width:0%;background:var(--green)"></div></div><p class="signal-score-note">Research score, not a calibrated win probability.</p></div>
         <div id="bnotes"></div>
         <div id="bcontext" style="display:none"></div>
         <details id="signal-full-context" hidden><summary>Full research context</summary><p id="signal-full-context-text"></p></details>
@@ -235,10 +235,10 @@
       </div>
       <p id="accountCurrencyStatus" class="account-currency-status" role="status">Account amounts unavailable. Waiting for a verified snapshot.</p>
       <dl class="agrid" id="accountAmounts">
-        <div class="acell"><dt class="albl">Balance</dt><dd class="aval" id="ac-b" style="color:var(--text)">—</dd></div>
-        <div class="acell"><dt class="albl">Equity</dt><dd class="aval" id="ac-e" style="color:var(--text)">—</dd></div>
+        <div class="acell"><dt class="albl">Balance</dt><dd class="aval u-text" id="ac-b">—</dd></div>
+        <div class="acell"><dt class="albl">Equity</dt><dd class="aval u-text" id="ac-e">—</dd></div>
         <div class="acell"><dt class="albl">P &amp; L</dt><dd class="aval" id="ac-p">—</dd></div>
-        <div class="acell"><dt class="albl">Free margin</dt><dd class="aval" id="ac-f" style="color:var(--cyan)">—</dd></div>
+        <div class="acell"><dt class="albl">Free margin</dt><dd class="aval u-cyan" id="ac-f">—</dd></div>
       </dl>
       <p id="accountPrivacyNote" role="status" hidden>Amounts hidden on this screen. Show to reveal them. This resets on reload.</p>
     </section>
@@ -267,7 +267,7 @@
     </div>
 
     <!-- TAB 0: Developing Opportunity Radar -->
-    <div class="rpanel-content active" id="tab-radar" role="tabpanel" aria-labelledby="overview-tab-radar" tabindex="0" style="flex-direction:column;overflow:hidden">
+    <div class="rpanel-content active u-panel-col" id="tab-radar" role="tabpanel" aria-labelledby="overview-tab-radar" tabindex="0">
       <section class="radar-summary" aria-labelledby="overview-radar-heading">
         <h3 id="overview-radar-heading">Opportunity Radar</h3>
         <p class="overview-radar-scope">Closed-candle research scenarios, not orders. Scores are not win probabilities. Execution disabled.</p>
@@ -296,7 +296,7 @@
     </div>
 
     <!-- TAB 1: Best Upcoming Setups -->
-    <div class="rpanel-content" id="tab-setups" role="tabpanel" aria-labelledby="overview-tab-setups" tabindex="0" hidden style="flex-direction:column;overflow:hidden">
+    <div class="rpanel-content u-panel-col" id="tab-setups" role="tabpanel" aria-labelledby="overview-tab-setups" tabindex="0" hidden>
       <div class="noise-notice" id="noise-notice">
         <strong>Research setup rules</strong> — At least three matched categories and the enabled filters are required. Risk/reward must be a valid finite number. Categories use name/type heuristics; each unique observation contributes at most one category. Matches are not independent confirmation. Scores are not trade approval; execution is disabled.
       </div>
@@ -319,13 +319,13 @@
       <details class="setup-help"><summary>How the session filter works</summary><p id="setup-session-help">When on, this filter hides setups unless a recognized, unflagged session label is present in that setup’s timeframe. Missing, conflicting or time-inconsistent labels are unavailable. Labels reflect the latest closed candle’s decision time for that timeframe, not the current clock. This is a research heuristic, not session verification.</p></details>
       <section id="setup-session-status" aria-labelledby="setup-session-heading" aria-live="polite"><h4 id="setup-session-heading">Session filter status</h4><p id="setup-session-mode">Waiting for verified research data.</p><ul id="setup-session-timeframes"></ul></section>
       <section id="setup-data-quality" aria-labelledby="setup-data-quality-title" aria-live="polite" hidden><h4 id="setup-data-quality-title">Setup data unavailable</h4><p id="setup-data-quality-message"></p><ul id="setup-data-quality-frames"></ul><p id="setup-data-quality-h1"></p></section>
-      <div id="setups-list" style="flex:1;overflow-y:auto">
+      <div id="setups-list" class="u-scroll-flex">
         <div class="setup-empty"><strong>Waiting for verified research data</strong><p>Setups appear after a verified scanner snapshot. Unavailable data is not a confirmed empty result.</p></div>
       </div>
     </div>
 
     <!-- TAB BACKTEST: Mini Backtest for Best Setups -->
-    <div class="rpanel-content" id="tab-backtest" role="tabpanel" aria-labelledby="overview-tab-backtest" tabindex="0" hidden style="flex-direction:column;overflow:hidden">
+    <div class="rpanel-content u-panel-col" id="tab-backtest" role="tabpanel" aria-labelledby="overview-tab-backtest" tabindex="0" hidden>
       <header id="bt-header">
         <div class="bt-heading-row"><h3 id="stored-outcomes-heading">Stored research outcomes</h3><button type="button" id="bt-run-btn" onclick="btLoadResults()" aria-controls="bt-results">Refresh</button></div>
         <p>Reads saved Best Setup observations. Stored setups use separate rules; the current Setups filters do not control this history. Refresh does not start a live MT5 backtest.</p>
@@ -336,11 +336,11 @@
       <div id="bt-db-stats" hidden></div>
       <!-- Progress -->
       <div id="bt-prog-wrap" style="display:none;padding:8px 12px;border-bottom:1px solid var(--line);flex-shrink:0">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-          <div style="flex:1;height:3px;background:var(--line);border-radius:2px"><div id="bt-prog-fill" style="height:100%;border-radius:2px;background:var(--green);width:0%;transition:width .4s"></div></div>
-          <span id="bt-prog-pct" style="font-size:11px;color:var(--green);font-family:var(--fm);min-width:28px">0%</span>
+        <div class="u-row">
+          <div class="u-track"><div id="bt-prog-fill" style="height:100%;border-radius:2px;background:var(--green);width:0%;transition:width .4s"></div></div>
+          <span id="bt-prog-pct" class="u-pct">0%</span>
         </div>
-        <div id="bt-prog-msg" style="font-size:11px;color:var(--muted)">Starting...</div>
+        <div id="bt-prog-msg" class="u-fs11-muted">Starting...</div>
       </div>
       <!-- Results area -->
       <div id="bt-results" aria-labelledby="stored-outcomes-heading" aria-busy="false">
@@ -378,53 +378,53 @@
           <div class="bt-extra-grid">
             <div class="bt-stat"><div class="bt-stat-l">Completed</div><div class="bt-stat-v" id="btv-tot">—</div></div>
             <div class="bt-stat"><div class="bt-stat-l">Average win · R</div><div class="bt-stat-v" id="btv-aw">—</div><div class="bt-stat-sub" id="bts-aw"></div></div>
-            <div class="bt-stat"><div class="bt-stat-l">Max decline · firing order · R</div><div class="bt-stat-v" style="color:var(--red)" id="btv-dd">—</div></div>
+            <div class="bt-stat"><div class="bt-stat-l">Max decline · firing order · R</div><div class="bt-stat-v u-red" id="btv-dd">—</div></div>
           </div>
           <!-- Equity curve mini chart -->
-          <div style="background:var(--panel2);border-radius:5px;padding:10px;border:1px solid var(--line);margin-bottom:10px">
+          <div class="u-card">
             <div class="bt-curve-heading">Cumulative observed R · firing order</div>
-            <p id="bt-curve-summary" class="bt-curve-summary">The curve is not account equity.</p><div style="position:relative;height:150px"><canvas id="bt-eq-canvas" aria-hidden="true"></canvas></div><details class="bt-curve-table"><summary>View cumulative R values</summary><ol id="bt-curve-values"></ol></details>
+            <p id="bt-curve-summary" class="bt-curve-summary">The curve is not account equity.</p><div class="u-chart-150"><canvas id="bt-eq-canvas" aria-hidden="true"></canvas></div><details class="bt-curve-table"><summary>View cumulative R values</summary><ol id="bt-curve-values"></ol></details>
           </div>
           <!-- Monte Carlo mini -->
-          <div id="bt-mc-block" hidden style="background:var(--panel2);border-radius:5px;padding:10px;border:1px solid var(--line);margin-bottom:10px">
-            <div style="font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Monte Carlo — 200 simulations</div>
-            <div style="position:relative;height:80px"><canvas id="bt-mc-canvas"></canvas></div>
-            <div id="bt-mc-note" style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5"></div>
+          <div id="bt-mc-block" hidden class="u-card">
+            <div class="u-label">Monte Carlo — 200 simulations</div>
+            <div class="u-chart-80"><canvas id="bt-mc-canvas"></canvas></div>
+            <div id="bt-mc-note" class="u-hint"></div>
           </div>
           <!-- Strategy breakdown -->
           <h4 class="bt-section-heading">By strategy</h4>
           <div id="bt-strat-list"></div>
           <h4 class="bt-section-heading">Grades by scoring policy and outcome method</h4><p class="bt-cohort-note">Cohorts are separate; unknown or legacy rules are not compared. These observations are not trading performance.</p>
-          <div id="bt-grade-section" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px"></div>
+          <div id="bt-grade-section" class="u-grid3"></div>
           <h4 class="bt-section-heading">By timeframe</h4>
-          <div id="bt-tf-section" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px"></div>
+          <div id="bt-tf-section" class="u-grid4"></div>
           <h4 class="bt-section-heading">Recent completed observations</h4>
-          <div style="background:var(--panel2);border-radius:5px;padding:8px 10px;border:1px solid var(--line);margin-bottom:8px"><div id="bt-trades-list"></div></div>
+          <div class="u-card-sm"><div id="bt-trades-list"></div></div>
           <div id="bt-export-msg" style="display:none;font-size:11px;padding:3px 7px;border-radius:3px;background:color-mix(in srgb,var(--green) 10%,var(--panel));margin-bottom:4px"></div>
           <!-- Regime -->
           <h4 class="bt-section-heading">Stored regime context</h4>
           <div id="bt-regime-list"></div>
-          <div style="margin-top:10px;padding:8px;background:color-mix(in srgb,var(--gold) 10%,var(--panel));border:1px solid rgba(240,180,41,.2);border-radius:4px;font-size:11px;color:var(--muted);line-height:1.5">
-            <span style="color:var(--gold)">⚠ Reminder:</span> Backtest results show historical performance only. Past patterns do not guarantee future results.
+          <div class="u-note">
+            <span class="u-gold">⚠ Reminder:</span> Backtest results show historical performance only. Past patterns do not guarantee future results.
           </div>
         </div>
       </div>
     </div>
 
     <!-- TAB 2: Active Playbook Setups -->
-    <div class="rpanel-content" id="tab-active" role="tabpanel" aria-labelledby="overview-tab-active" tabindex="0" hidden style="flex-direction:column;overflow:hidden">
+    <div class="rpanel-content u-panel-col" id="tab-active" role="tabpanel" aria-labelledby="overview-tab-active" tabindex="0" hidden>
       <nav class="review-jump active-review" aria-label="Active observation selection">
         <p id="active-review-selection" role="status" aria-live="polite" aria-atomic="true">Select a current observation to review its detail.</p>
         <a href="#signal-detail-heading" data-review-target="detail" hidden>Go to selected detail <span aria-hidden="true">↑</span></a>
       </nav>
-      <div id="strat-panel" style="max-height:9999px;flex:1;overflow-y:auto">
+      <div id="strat-panel" class="u-strat-scroll">
         <p class="active-empty">Waiting for a verified feed.</p>
       </div>
       <section id="cl-blk" aria-labelledby="cl-title"><h3 id="cl-title">Research checklist</h3><p class="active-disclaimer">Heuristics for the selected observation, not trade approval. Context uses recognized observations in the selected timeframe; missing or conflicting context is unavailable. Alligator “matched” means not sleeping, not directional alignment. Decision times are nominal candle closes, not a live session clock.</p><div id="cl-items"><p class="active-empty">Select a current observation to view its checklist.</p></div></section>
     </div>
 
     <!-- TAB 3: Alert History -->
-    <div class="rpanel-content" id="tab-alerts" role="tabpanel" aria-labelledby="overview-tab-alerts" tabindex="0" hidden style="flex-direction:column;overflow:hidden">
+    <div class="rpanel-content u-panel-col" id="tab-alerts" role="tabpanel" aria-labelledby="overview-tab-alerts" tabindex="0" hidden>
       <header class="history-head"><h3 tabindex="-1" id="session-history-heading">Session signal history</h3><p id="session-history-scope">Signals observed on this page, not executed trades. Reload clears this history. Up to 80 recent entries are kept. This is a subset: eligible cycles record a top observation, at most one per name and timeframe while retained—not every scanner signal.</p><p id="session-history-count"></p><p id="session-history-status"></p>
         <nav class="review-jump" aria-label="History selection">
           <p id="history-review-selection">Select a current history entry to view its detail.</p>
@@ -440,7 +440,7 @@
         <p id="history-filter-results" role="status" aria-live="polite" hidden></p>
         <p id="history-filter-empty" hidden>No retained entries match these filters. Clear the filters to see all retained history.</p>
       </section>
-      <div id="alog" style="flex:1" aria-labelledby="session-history-heading" aria-describedby="session-history-scope session-history-status"><div class="empty">No alerts yet...</div></div>
+      <div id="alog" class="u-flex1" aria-labelledby="session-history-heading" aria-describedby="session-history-scope session-history-status"><div class="empty">No alerts yet...</div></div>
     </div>
 
   </div><!-- /right -->
@@ -448,7 +448,7 @@
 <div id="sbar2">
   <span id="smsg">● Connecting to MT5...</span><div class="sbv"></div>
   <span id="sbias">Bias: —</span><div class="sbv"></div><span id="sday">—</span><div class="sbv"></div>
-  <span id="emsg"></span><span style="margin-left:auto" id="slp">Logs: logs/signals_YYYYMMDD.log</span>
+  <span id="emsg"></span><span class="u-ml-auto" id="slp">Logs: logs/signals_YYYYMMDD.log</span>
 </div>
 </div>
 

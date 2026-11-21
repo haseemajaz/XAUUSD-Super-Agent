@@ -3,9 +3,14 @@
 # setup so the number is reproducible:
 #   coverage run -m unittest discover -s tests -p "test_*.py"
 #   coverage report
-# Known attribution caveat: exec-scope harnesses run production
-# function bodies as strings, which coverage.py attributes to the
-# harness, so server.py's figure is a lower bound.
+# Attribution (v2.5.139, T6 — fixed): the exec-scope harnesses now
+# compile extracted AST nodes under the production file's real path
+# (tests/scope_builder.compile_production), so executed production
+# lines attribute to the file that ran. Measured after the fix:
+# server.py 41% -> 75%, scanner.py 75% -> 82%, TOTAL 86% -> 89%.
+# Residual caveat: scope_builder's own string execs of whole-module
+# sources still attribute to '<string>', so figures remain a slight
+# lower bound.
 [run]
 branch = False
 omit =

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from flask import Flask,jsonify
 import backtest
+from scope_builder import compile_production
 from build_info import provenance
 from simulation_contract import simulate,percentile,validate_declared
 from backtest_artifact import _monte_carlo,validate_backtest_results,load_backtest_results
@@ -205,7 +206,7 @@ class EndpointChecks(unittest.TestCase):
         self.app=Flask('simulation-evidence-checks');self.scope=dict(jsonify=jsonify,bt_lock=threading.Lock(),bt_state={'results':None},RESULTS_FILE=self.path,
             validate_backtest_results=validate_backtest_results,load_backtest_results=load_backtest_results)
         source=Path(backtest.__file__).with_name('server.py').read_text();node=next(x for x in ast.parse(source).body if isinstance(x,ast.FunctionDef) and x.name=='api_bt_results');node.decorator_list=[]
-        exec(compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),'simulation-http-probe','exec'),self.scope)
+        exec(compile_production([node],Path(backtest.__file__).with_name('server.py')),self.scope)
         self.app.add_url_rule('/result',view_func=self.scope['api_bt_results']);self.client=self.app.test_client()
 
     def test_bad_memory_summary_not_hidden_by_valid_saved_file(self):

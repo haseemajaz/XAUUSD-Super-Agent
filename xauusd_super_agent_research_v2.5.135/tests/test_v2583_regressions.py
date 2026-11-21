@@ -18,7 +18,7 @@ from live_publication import safe_live_view
 from risk_manager import RiskManager
 from trade_ledger import TradeLedger
 from test_v2516_profile_quote_integrity import scanner_harness
-from test_v2527_live_publication import sample
+from fixtures.signal_builders import live_sample as sample
 import test_v2527_live_publication as publication_fixtures
 from test_v2529_resource_failures import feed_module
 A='a'*64

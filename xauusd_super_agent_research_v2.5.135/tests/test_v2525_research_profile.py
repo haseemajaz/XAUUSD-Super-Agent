@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import database as db
-from test_v2524_web_resolution import setup
+from fixtures.signal_builders import setup
 
 A = 'a'*64
 B = 'b'*64
@@ -185,7 +185,7 @@ class ProfileTests(unittest.TestCase):
             'resolve_pending_via_ticks':MagicMock(),'warn_rate_limited':MagicMock()}
         nodes=[n for n in ast.parse((ROOT/'server.py').read_text()).body
                if isinstance(n,ast.FunctionDef) and n.name in {'scanner_loop','_invalidate_live_state','_publish_live_cycle'}]
-        fixtures.run_nodes(nodes,scope)
+        fixtures.run_nodes(nodes,scope,'server.py')
         with patch('traceback.print_exc'):scope['scanner_loop']()
         fetch.assert_not_called();scope['save_tick'].assert_not_called();scope['save_all_signal'].assert_not_called()
         self.assertEqual(state['scan_count'],0);self.assertFalse(state['connected']);self.assertEqual(scope['chart_store'],{})
@@ -301,8 +301,8 @@ class ProfileTests(unittest.TestCase):
 class ServerProfileTests(unittest.TestCase):
     def function(self,name,scope):
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name==name)
-        from scope_builder import merge_scope
-        node.decorator_list=[];exec(compile(ast.Module(body=[node],type_ignores=[]),'<server-test>','exec'),merge_scope(scope))
+        from scope_builder import compile_production, merge_scope
+        node.decorator_list=[];exec(compile_production([node],ROOT/'server.py'),merge_scope(scope))
         return scope[name]
 
     def test_database_apis_return_unavailable_for_unverified_scope(self):

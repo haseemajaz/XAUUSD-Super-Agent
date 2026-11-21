@@ -16,6 +16,7 @@ from backtest import BacktestTrade, analyze_results
 from build_info import provenance
 
 ROOT=Path(backtest.__file__).parent
+from scope_builder import compile_production
 
 def trade(value=2.,outcome=None,ident=1,**kw):
     item=BacktestTrade(ident,'fixture','CHART','BUY','M5',100.,99.,102.,2.,80.,ident,'2026-01-01T00:00:00Z',outcome=outcome or ('win' if value>0 else 'loss'),pnl_r=value)
@@ -82,7 +83,7 @@ class ResultEndpointTests(unittest.TestCase):
             scope.update(validate_backtest_results=backtest_artifact.validate_backtest_results,load_backtest_results=backtest_artifact.load_backtest_results)
         except ImportError:pass
         node=next(n for n in ast.parse((ROOT/'server.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='api_bt_results');node.decorator_list=[]
-        exec(compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),'fixture-api','exec'),scope)
+        exec(compile_production([node],ROOT/'server.py'),scope)
         self.scope=scope;self.app.add_url_rule('/api/backtest/results',view_func=scope['api_bt_results']);self.client=self.app.test_client()
     def write(self,payload):self.path.write_text(json.dumps(payload),encoding='utf-8')
     def rejects(self):
