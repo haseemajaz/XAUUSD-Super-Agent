@@ -922,14 +922,39 @@ def _save_best_setups_to_db(all_signals, session_context=None, as_of=None):
         else: continue
         score, cats = _score_conf(tfs, direction)
         if score < 3: continue
+        # v2.5.137 deterministic lead policy (documented in CHANGELOG):
+        # order by confidence desc, then validated identity — name, candle
+        # decision time, entry, sl, tp — so the saved lead never depends on
+        # input order. If two pool members share confidence AND identity
+        # (name + decision time) but carry different levels, the lead is
+        # ambiguous and is withheld for this timeframe rather than picked
+        # arbitrarily.
+        def _lead_key(x):
+            return (
+                -(confidence_value(x["confidence"]) or 0),
+                str(x.get("name", "")),
+                str(x.get("decision_time_utc") or x.get("time") or ""),
+                float(x.get("entry") or 0), float(x.get("sl") or 0), float(x.get("tp") or 0),
+            )
         candidates = sorted(
             [s for s in tfs if s["direction"]==dir_key and _ratio(s.get("rr")) is not None and _ratio(s.get("rr"))>=1.5],
-            key=lambda x: confidence_value(x["confidence"]), reverse=True
+            key=_lead_key
         )
         if not candidates: continue
-        lead = next((s for s in candidates if any(k in s["name"] for k in
+        preferred = [s for s in candidates if any(k in s["name"] for k in
             ["Resistance-Flip","Support-Flip","Consolidation Breakout","EMA Trend Pullback","Stop-Hunt Reversal"]
-        )), candidates[0])
+        )]
+        pool = preferred or candidates
+        lead = pool[0]
+        lead_identity = (str(lead.get("name", "")), str(lead.get("decision_time_utc") or lead.get("time") or ""))
+        lead_levels = (float(lead.get("entry") or 0), float(lead.get("sl") or 0), float(lead.get("tp") or 0))
+        ambiguous = any(
+            (confidence_value(o["confidence"]) == confidence_value(lead["confidence"])
+             and (str(o.get("name", "")), str(o.get("decision_time_utc") or o.get("time") or "")) == lead_identity
+             and (float(o.get("entry") or 0), float(o.get("sl") or 0), float(o.get("tp") or 0)) != lead_levels)
+            for o in pool[1:]
+        )
+        if ambiguous: continue
         grade = "A" if score>=6 and confidence_value(lead["confidence"])>=82 else "B" if score>=4 and confidence_value(lead["confidence"])>=75 else "C"
         sess = validated_session_metadata(session_context, tf, as_of)
         try:

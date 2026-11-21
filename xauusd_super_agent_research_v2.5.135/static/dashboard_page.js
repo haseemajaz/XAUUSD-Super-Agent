@@ -533,7 +533,10 @@ function buildSetups(signals){
   setups.sort((a,b)=>{
     const gv = {A:3,B:2,C:1};
     if(gv[b.grade]!==gv[a.grade]) return gv[b.grade]-gv[a.grade];
-    return b.confluence.score - a.confluence.score;
+    if(b.confluence.score!==a.confluence.score) return b.confluence.score - a.confluence.score;
+    // v2.5.137: deterministic display order, same policy as the server's
+    // saved-lead tie-break (name, timeframe, entry) — never input order.
+    return String(a.name).localeCompare(String(b.name))||String(a.timeframe).localeCompare(String(b.timeframe))||((a.entry||0)-(b.entry||0));
   });
 
   // Fire Grade A alerts for new setups
@@ -1059,7 +1062,9 @@ function rOps(data){
   if(window.XauDashboardView)window.XauDashboardView.setStatus(window.XauLiveSafety.isFresh(data),data.error||undefined);
   if(window.XauTrustOverview)window.XauTrustOverview.render(data,window.XauLiveSafety.isFresh(data));
   const stale=!window.XauLiveSafety.isFresh(data),now=Date.now()/1000;
-  const stamp=data.last_scan_epoch;
+  // v2.5.137: scan age comes from the validated nested publication record
+  // (the canonical record isFresh checks), never the top-level copy.
+  const stamp=data.publication?data.publication.last_scan_epoch:undefined;
   // Diagnostics are presentation only; never infer a zero or a current value from missing/stale data.
   const age=!stale&&typeof stamp==="number"&&Number.isFinite(stamp)&&stamp>0&&stamp<=now?now-stamp:null;
   const health=!stale?"HEALTHY":data.error&&data.error!=="No verified completed live scanner cycle"?"DEGRADED":"WAITING";

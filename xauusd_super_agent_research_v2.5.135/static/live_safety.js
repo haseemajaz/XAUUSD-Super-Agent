@@ -4,12 +4,21 @@
  const finite=n=>typeof n==='number'&&Number.isFinite(n);
  function publicationFresh(p,now=Date.now()/1000){
   if(!p||!finite(now)||!finite(p.last_scan_epoch)||!finite(p.last_quote_epoch)||!finite(p.max_scan_age_seconds)||p.max_scan_age_seconds<=0)return false;
+  // v2.5.137: a publication without a valid ID is not a publication —
+  // publicationKey already required it; the freshness gate now does too.
+  if(typeof p.publication_id!=='string'||!/^[0-9a-f]{32}$/.test(p.publication_id))return false;
   const a=now-p.last_scan_epoch,q=now-p.last_quote_epoch;
   return a>=-1&&a<=p.max_scan_age_seconds&&q>=-1&&q<=30&&typeof p.account_identity_sha256==='string'&&/^[0-9a-f]{64}$/.test(p.account_identity_sha256)&&typeof p.symbol==='string'&&p.symbol.trim()===p.symbol&&p.symbol.length>0&&Number.isSafeInteger(p.scan_count)&&p.scan_count>0;
  }
  function isFresh(s,now=Date.now()/1000){
   if(!s||s.connected!==true||s.ready!==true||s.stale!==false||!publicationFresh(s.publication,now))return false;
   if(s.symbol!==s.publication.symbol||s.account_identity_sha256!==s.publication.account_identity_sha256)return false;
+  // v2.5.137: fail closed on top-level/nested contradiction. The server
+  // publishes one canonical record (s.publication); top-level duplicates
+  // are display copies and must agree with it when present.
+  if(s.scan_count!=null&&s.scan_count!==s.publication.scan_count)return false;
+  if(s.last_scan_epoch!=null&&s.last_scan_epoch!==s.publication.last_scan_epoch)return false;
+  if(s.last_quote_epoch!=null&&s.last_quote_epoch!==s.publication.last_quote_epoch)return false;
   const {price,bid,ask,spread}=s;
   if(![price,bid,ask,spread].every(finite)||Math.min(price,bid,ask)<=0||ask<bid||price<bid||price>ask||spread<0)return false;
   // Avoid overflow in the midpoint and the tolerance calculation. Relative

@@ -40,7 +40,25 @@
    &&new Set(d.grade_cohorts.map(c=>JSON.stringify([c.scoring_policy,c.resolution_method]))).size===d.grade_cohorts.length
    &&Array.isArray(d.recent_trades)&&d.recent_trades.length===Math.min(50,d.total_trades)&&d.recent_trades.every(observation)
    &&d.recent_trades.filter(x=>x.outcome==='win').length<=d.wins&&d.recent_trades.filter(x=>x.outcome==='loss').length<=d.losses
-   &&Array.isArray(d.equity_curve)&&d.equity_curve.length===Math.min(200,d.total_trades)&&d.equity_curve.every(p=>record(p)&&finite(p.cum_r));
+   &&Array.isArray(d.equity_curve)&&d.equity_curve.length===Math.min(200,d.total_trades)&&d.equity_curve.every(p=>record(p)&&finite(p.cum_r))
+   // v2.5.137 numerical reconciliation (bounded, rounding-aware). The
+   // producer rounds total_r to 2dp, expectancy to 3dp and curve points to
+   // 3dp, so 0.011 covers one rounding step on each side of a comparison.
+   // A packet that fails any of these is contradictory: classify() hides
+   // its statistics instead of displaying them.
+   &&close(d.expectancy,d.total_r/d.total_trades,.011)
+   &&(d.equity_curve.length===0||close(d.equity_curve[d.equity_curve.length-1].cum_r,d.total_r,.011))
+   // curve_order: the chart is labelled "firing order"; any other ordering
+   // value is a mislabelled packet. Packets that predate the field (no
+   // curve_order at all) remain accepted as legacy.
+   &&(d.curve_order===undefined||d.curve_order==='setup_firing_time')
+   // by_grade is published only for a single comparable cohort; when it is
+   // present and non-empty it must reconcile with the global totals.
+   &&(Object.keys(d.by_grade).length===0||(totalOf(d.by_grade)===d.total_trades&&winsOf(d.by_grade)===d.wins))
+   // Cohort wins cross-sum: only meaningful when every cohort is
+   // comparable (non-comparable cohorts publish no grade breakdown, so
+   // their wins cannot be cross-summed from the packet).
+   &&(d.grade_cohorts.length===0||!d.grade_cohorts.every(c=>c.comparable)||d.grade_cohorts.reduce((n,c)=>n+winsOf(c.by_grade),0)===d.wins);
   return valid?{kind:'ready',message:''}:invalid;
  }
  function createLoader({request,view,render,timeoutMs=6000}){

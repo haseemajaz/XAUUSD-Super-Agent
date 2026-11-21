@@ -236,3 +236,8 @@ the full suite green between moves.
 - `test_integrity_release.py`
 - `test_research_integrity_next.py`
 - `test_trust_overview_scope.py`
+
+## v2.5.137 programme steps
+
+- `test_v25137_step1_contracts.py` — Step 1: analytics-contract mutation
+  probes, isFresh fail-closed probes, saved-lead determinism/withholding.
