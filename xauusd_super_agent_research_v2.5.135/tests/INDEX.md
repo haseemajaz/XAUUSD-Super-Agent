@@ -243,3 +243,5 @@ the full suite green between moves.
   probes, isFresh fail-closed probes, saved-lead determinism/withholding.
 - `test_v25137_step2_history.py` — Step 2: history denominator, sample
   gate badge, expandable recent-observations list, tabular numerals.
+- `test_v25137_step3_coverage.py` — Step 3: quote-coverage assessment
+  acceptance cases, coverage persistence, cycle-journal crash recovery.

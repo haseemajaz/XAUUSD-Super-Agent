@@ -134,7 +134,7 @@ class GenericSizingBrowserTests(unittest.TestCase):
         const elements=new Map(['ps-risk','ps-pv','ps-lot','ps-sl','ps-usd'].map(id=>[id,{value:'1',textContent:'old size'}]));
         const document={getElementById:id=>elements.get(id)||null};
         const n=Date.now()/1000;
-        const state={connected:true,ready:true,stale:false,price:100,bid:99.9,ask:100.1,spread:.2,symbol:'XAUUSDm',account_identity_sha256:'a'.repeat(64),account:{balance:1000},publication:{last_scan_epoch:n,last_quote_epoch:n,max_scan_age_seconds:30,account_identity_sha256:'a'.repeat(64),symbol:'XAUUSDm',scan_count:1}};
+        const state={connected:true,ready:true,stale:false,price:100,bid:99.9,ask:100.1,spread:.2,symbol:'XAUUSDm',account_identity_sha256:'a'.repeat(64),account:{balance:1000},publication:{publication_id:'c'.repeat(32),last_scan_epoch:n,last_quote_epoch:n,max_scan_age_seconds:30,account_identity_sha256:'a'.repeat(64),symbol:'XAUUSDm',scan_count:1}};
         const G={sel:{entry:100,sl:99},state};
         const context={G,document,URLSearchParams,window:{XauLiveSafety:require('./static/live_safety.js')}};
         vm.createContext(context);vm.runInContext(section,context);
