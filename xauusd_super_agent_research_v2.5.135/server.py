@@ -1158,7 +1158,7 @@ def scanner_loop():
                     "mt5_connected": False,
                     "retry_count":   retry_count,
                     "last_attempt":  datetime.now().strftime("%H:%M:%S"),
-                    "fix": "1. Open MT5  2. Log in  3. XAUUSD in Market Watch  4. Tools>Options>Expert Advisors>Allow algorithmic trading"
+                    "fix": "1. Open MT5  2. Log in  3. Add XAUUSD to Market Watch. Do not enable algorithmic trading for this research dashboard."
                 }
             if app_stop_event.wait(15):
                 return

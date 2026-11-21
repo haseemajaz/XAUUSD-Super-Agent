@@ -1016,6 +1016,7 @@ function addLog(s){
 
 function rOps(data){
   if(window.XauDashboardView)window.XauDashboardView.setStatus(window.XauLiveSafety.isFresh(data),data.error||undefined);
+  if(window.XauTrustOverview)window.XauTrustOverview.render(data,window.XauLiveSafety.isFresh(data));
   const stale=!window.XauLiveSafety.isFresh(data),now=Date.now()/1000;
   const stamp=data.last_scan_epoch;
   // Diagnostics are presentation only; never infer a zero or a current value from missing/stale data.

@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="/static/connection_help.css">
 <script src="/static/connection_help.js" defer></script>
 <link rel="stylesheet" href="/static/stored_outcomes.css">
+<link rel="stylesheet" href="/static/trust_overview.css">
 <link rel="stylesheet" href="/static/active_observations.css">
 <link rel="stylesheet" href="/static/setup_cards.css">
 </head>
@@ -92,7 +93,14 @@
   <div id="ssct"></div>
 </div>
 </section>
-<section id="feed-banner" data-state="waiting" role="status" aria-live="polite"><div><strong id="feed-status">Feed unavailable</strong><span id="feed-detail">Waiting for a verified completed scanner cycle.</span></div><div class="feed-actions"><button type="button" id="connectionHelpOpen" onclick="document.getElementById('diag-panel').showModal()" aria-haspopup="dialog" aria-controls="diag-panel">Connection help</button><span class="research-only">Research only · Execution disabled</span></div></section>
+<section class="trust-overview" aria-label="Research data checks">
+  <div class="trust-intro"><span>BEFORE YOU REVIEW</span><strong>Check the evidence first</strong><p>Feed checks describe freshness and consistency, not source authentication or trade approval.</p></div>
+  <div class="trust-content">
+    <section id="feed-banner" data-state="waiting" role="status" aria-live="polite"><div><strong id="feed-status">Feed unavailable</strong><span id="feed-detail">Waiting for a completed fresh scanner cycle.</span></div><div class="feed-actions"><button type="button" id="connectionHelpOpen" onclick="document.getElementById('diag-panel').showModal()" aria-haspopup="dialog" aria-controls="diag-panel">Connection help</button><span class="research-only">Research only · Execution disabled</span></div></section>
+    <div class="trust-times" aria-label="Publication times"><div><span>Quote observation · UTC</span><strong id="trust-quote-time">Unavailable</strong></div><div><span>Completed scan · UTC</span><strong id="trust-scan-time">Unavailable</strong></div></div>
+    <div class="calendar-warning"><strong>Economic calendar: not checked by this dashboard</strong><p>The web dashboard scanner does not apply the standalone scanner’s news gate. Its signals and radar may appear around news events, even if a calendar file exists. Check news independently.</p></div>
+  </div>
+</section>
 <div id="main" role="main" tabindex="-1">
   <!-- LEFT: signal list -->
   <div id="mid" role="region" aria-label="Verified candle chart"><div class="panel-heading"><div><h2>Market overview</h2><p>Closed candles · Hollow up, solid down</p><div class="chart-key" aria-label="Moving average legend"><span class="ema21">EMA 21 · solid</span><span class="ema50">EMA 50 · dashed</span><span class="ema100">EMA 100 · dotted</span></div></div></div>
@@ -489,6 +497,7 @@
 <div id="eb"></div>
 
 <script src="/static/stored_outcomes.js"></script>
+<script src="/static/trust_overview.js"></script>
 <script src="/static/live_safety.js"></script>
 <script src="/static/dashboard_view.js"></script>
 <script src="/static/dashboard_page.js"></script>
