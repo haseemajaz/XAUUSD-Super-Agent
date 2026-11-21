@@ -13,6 +13,13 @@ Release: v2.5.138 · Machine: __________ · MT5 build: ______ · Date: ______
 - [ ] `SETUP_WINDOWS.bat` completes; the pip-audit step reports no known
       vulnerabilities (warnings reviewed if any).
 - [ ] `python -m unittest discover -s tests` passes on Windows too.
+- [ ] MetaTrader5 package version check (v2.5.139): record
+      `pip show MetaTrader5` and the MT5 terminal build. The pin in
+      requirements.txt (5.0.45) deliberately lags PyPI (5.0.6231 at
+      audit time) because it can only be verified against a real
+      terminal here. If you bump it, re-run this whole checklist and
+      note the new version + terminal build in the test record —
+      never bump it from a non-Windows environment.
 
 ## MT5 connection (DEMO account only)
 - [ ] MT5 terminal open, logged into a DEMO account, XAUUSD (or the broker's

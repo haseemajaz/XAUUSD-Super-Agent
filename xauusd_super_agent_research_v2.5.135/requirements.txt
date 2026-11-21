@@ -2,6 +2,12 @@
 # scipy 1.18 majors landed behind the full suite — 4,278 tests green
 # under this set, pip-audit clean). Bump deliberately, re-run the
 # suite, and re-run pip-audit before release.
+# MetaTrader5 is pinned DELIBERATELY at 5.0.45 (v2.5.139 note): PyPI
+# publishes a newer build (5.0.6231 at audit time), but the package is
+# Windows-only and this project's suite stubs it, so a bump cannot be
+# verified against a real terminal from CI/Linux. Bump only during a
+# Windows smoke pass (see WINDOWS_MT5_SMOKE.md, Setup) after checking
+# the installed terminal build, and re-run the smoke checklist.
 MetaTrader5==5.0.45; sys_platform == "win32"
 pandas==3.1.1
 numpy==2.5.5

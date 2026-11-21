@@ -4,8 +4,9 @@
 # has never executed. To enable it: add a GitHub remote and push —
 #   git remote add origin <url> && git push -u origin main
 # The jobs mirror the local gates exactly (Python suite, ruff gate,
-# pip-audit, Node headless suites, coverage) so a green CI run means
-# the same thing as a green local verification.
+# pip-audit, Node headless suites, coverage, release packaging —
+# build_release step added v2.5.139) so a green CI run means the
+# same thing as a green local verification.
 name: ci
 
 on:
@@ -38,6 +39,8 @@ jobs:
       - name: Browser-edition Python tests
         working-directory: browser_edition
         run: python -m unittest discover -s tests -p "test_*.py"
+      - name: Release packaging (slim zip + manifest verification)
+        run: python build_release.py --skip-tests --output "$RUNNER_TEMP/xauusd-release.zip"
 
   node:
     runs-on: ubuntu-latest
