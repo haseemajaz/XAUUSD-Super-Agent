@@ -233,7 +233,7 @@ class BrowserSafetyTests(unittest.TestCase):
 
     def test_shared_js_freshness_geometry_scope_and_crossing_rules(self):
         self.run_js('''const assert=require('assert'),f=require('./static/live_safety.js');const n=Date.now()/1000;
-        const pub={last_scan_epoch:n,last_quote_epoch:n,max_scan_age_seconds:30,account_identity_sha256:'a'.repeat(64),symbol:'XAUUSDm',scan_count:1};
+        const pub={publication_id:'c'.repeat(32),last_scan_epoch:n,last_quote_epoch:n,max_scan_age_seconds:30,account_identity_sha256:'a'.repeat(64),symbol:'XAUUSDm',scan_count:1};
         const s={connected:true,ready:true,stale:false,price:100,bid:99.9,ask:100.1,spread:.2,symbol:'XAUUSDm',account_identity_sha256:'a'.repeat(64),publication:pub};
         assert(f.isFresh(s));assert(!f.isFresh({...s,connected:false}));assert(!f.isFresh({...s,price:Infinity}));
         assert(!f.isFresh({...s,symbol:'OTHER'}));assert(!f.isFresh({...s,publication:{...pub,last_quote_epoch:n-31}}));
