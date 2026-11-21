@@ -30,11 +30,11 @@ See [START_HERE_SESSION_INTEGRITY.md](START_HERE_SESSION_INTEGRITY.md) for the l
 
 **Earlier bundle revision:** see `START_HERE_ACCOUNT_CURRENCY.md` for the main web dashboard’s account-currency correction and remaining legacy-interface limitation.
 
-**Current complete bundle:** see `START_HERE_DESKTOP_HISTORY.md` for this bundle’s desktop session-history enhancement and `START_HERE_v2.5.136.md` for setup.
+**Current complete bundle:** see `START_HERE_DESKTOP_HISTORY.md` for this bundle’s desktop session-history enhancement and `START_HERE_v2.5.137.md` for setup.
 
-## Current delivery — v2.5.136
+## Current delivery — v2.5.137
 
-Open [START_HERE_v2.5.136.md](START_HERE_v2.5.136.md) for the complete app, setup and validation limits. Earlier release guides, checksums and audits are historical. Execution remains disabled.
+Open [START_HERE_v2.5.137.md](START_HERE_v2.5.137.md) for the complete app, setup and validation limits. Earlier release guides, checksums and audits are historical. Execution remains disabled.
 
 ---
 
@@ -52,7 +52,7 @@ From the package root (the folder containing this project and
 The runner starts the browser edition server on 127.0.0.1:8766 itself,
 honours `CHROMIUM_PATH`, and reports suites that need historical
 positional arguments as SKIPPED-ARGS instead of failing them.
-**Status in v2.5.136: set up but NOT run** — the Chromium download was not
+**Status in v2.5.137: set up but NOT run** — the Chromium download was not
 approved in the build environment, so these suites remain a manual gate
 alongside `WINDOWS_MT5_SMOKE.md`.
 

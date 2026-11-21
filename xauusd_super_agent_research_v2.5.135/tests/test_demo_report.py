@@ -85,7 +85,7 @@ class DemoReportTests(unittest.TestCase):
             logger = AuditLogger(path)
             logger.write("test", {"value": 1})
             record = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(record["rule_version"], "super-agent-2.5.136")
+            self.assertEqual(record["rule_version"], "super-agent-2.5.137")
             self.assertEqual(len(record["event_hash"]), 64)
 
     def test_statistical_helpers_reject_invalid_inputs(self):

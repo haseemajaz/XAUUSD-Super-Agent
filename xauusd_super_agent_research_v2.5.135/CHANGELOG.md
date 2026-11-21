@@ -4,6 +4,54 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.137
+
+The v2.5.137 programme (Steps 0–5 of the combined improvement audit):
+the Analytics Integrity line merged in, its contracts finished, and
+the platform work completed. Research-only safety boundary unchanged:
+execution remains disabled everywhere; no execution path added.
+
+- Step 0 (merge): the C line ported stage by stage — trust overview,
+  research completeness, cycle scoring + DB schema v5, history
+  cohorts, H1 scoring, analytics contract — re-applied onto the
+  extracted dashboard assets and canonical tokens (no third palette);
+  C's DOCS content re-skinned onto desktop tokens; checklists merged.
+- Step 1 (contracts & determinism): stored-outcomes classifier now
+  reconciles expectancy, final cumulative R, curve_order and cohort
+  wins (rounding-aware); contradictory packets hide statistics.
+  `live_safety.js` requires a publication_id and fails closed on
+  top-level/nested contradiction; the dashboard scan age reads the
+  validated nested record. Saved-lead selection is deterministic
+  (confidence, name, decision time, levels); ambiguous same-identity
+  conflicting levels are withheld, never picked by input order.
+- Step 2 (history clarity): full denominator (completed / pending /
+  expired / errors with shares) beside the headline, backend
+  sample_gate shown as a PRELIMINARY badge, recent observations as an
+  accessible expandable list with full timestamps, tabular numerals.
+- Step 3 (coverage & recovery): DB schema v6 (backup-guarded) adds a
+  versioned per-observation quote-coverage record — first/last quote,
+  sample count, max gap, interruptions, window completeness; states
+  observed-crossing / insufficient-or-unknown / expiry / error;
+  legacy rows are `unknown`, never retroactively reliable; thresholds
+  configurable and provisional (not validated against a real feed).
+  Scan-cycle journal with staged/committed markers and idempotent
+  crash recovery; history is annotated, never rewritten.
+- Step 4 (platform finish): shared test scope-builder + scan-loop
+  logging (server prints 24→17, scanner 28→22; banners/UI kept);
+  backtest/radar/terminal inline assets extracted to `static/` with a
+  static cache policy; token aliases purged (605 uses) and the
+  tokens.css fallback fixed; browser-edition `--green` renamed to
+  `--accent`; ruff pinned and the gate extended to the browser
+  edition; dependencies modernised to pandas 3.1.1 / numpy 2.5.5 /
+  scipy 1.18.1 behind the full suite (pip-audit clean); benchmarks
+  recorded in the implementation report.
+- Step 5 (verification depth II): `patterns.py` split into the
+  `patterns/` package by detector family (`import patterns`
+  compatible, scan_all verified identical); bounded test
+  consolidation (scope-builder + documented remainder); Playwright
+  harness ready but the Chromium download approval timed out, so the
+  browser suites remain not run, as in v2.5.135/v2.5.136.
+
 ## v2.5.136
 
 The v2.5.136 improvement programme (Steps 0–5 of the independent

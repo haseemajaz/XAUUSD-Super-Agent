@@ -1,6 +1,6 @@
 # Windows + MT5 smoke checklist — the one remaining manual gate
 
-Everything else in v2.5.136 is verified by the automated suites (Python
+Everything else in v2.5.137 is verified by the automated suites (Python
 unittest, Node headless, ruff, release manifests). The checks below need a
 real Windows machine with MetaTrader 5 and cannot be automated from the
 build sandbox. Run them once per release, on a **DEMO** account, and record
