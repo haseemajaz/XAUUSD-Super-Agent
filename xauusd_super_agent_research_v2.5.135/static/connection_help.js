@@ -16,7 +16,7 @@
       if (message.textContent !== text) message.textContent = text;
       const verified = document.getElementById('feed-banner')?.dataset.state === 'verified';
       const extra = verified
-        ? 'The dashboard currently reports a verified feed. Feed health is not setup approval.'
+        ? 'The dashboard reports that its feed checks passed. This does not authenticate the source or approve a setup.'
         : 'Data is not currently verified. Keep the launcher console open for the actual error and retry status.';
       if (note.textContent !== extra) note.textContent = extra;
     }

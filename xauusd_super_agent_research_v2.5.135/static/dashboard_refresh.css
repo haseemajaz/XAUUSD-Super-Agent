@@ -60,3 +60,7 @@ button,input,select{font:inherit;min-height:44px}input,select{background:var(--b
  #app .rpanel-tab,#app .rpanel-tab:nth-child(n+4){grid-column:auto}
 }
 #app #bt-idle{overflow-wrap:anywhere}
+
+/* The persistent workspace navigation already links to these three tools. */
+#app #top .workspace-links{display:none}
+#app #top{grid-template-columns:minmax(0,1fr) auto}

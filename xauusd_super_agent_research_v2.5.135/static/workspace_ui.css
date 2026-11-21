@@ -318,3 +318,8 @@ body[data-workspace-page=terminal] .study-methods summary:focus-visible{outline:
 body[data-workspace-page=terminal] .quote-display-note{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 body[data-workspace-page=terminal] .quote-display-note[data-state=warning]{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:6px;color:var(--text)}
 body[data-workspace-page=terminal] #pane-market .metric .v{overflow-wrap:anywhere}
+
+/* Persistent scope notice for live research screens; not an execution gate. */
+.workspace-calendar-notice{padding:10px 24px;background:var(--gd3);color:var(--text);border-bottom:1px solid var(--line);border-left:4px solid var(--gold);line-height:1.5}
+.workspace-calendar-notice strong{color:var(--text)}
+@media(max-width:650px){.workspace-calendar-notice{padding:10px 16px}}

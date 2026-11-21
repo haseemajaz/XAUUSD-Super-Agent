@@ -27,3 +27,13 @@
 #tab-setups{overflow-y:auto!important;overflow-x:hidden!important}
 #tab-setups #setups-list{flex:0 0 auto!important;overflow:visible!important;min-height:160px}
 #tab-setups .setup-hdr{flex-shrink:0}
+
+/* Compact explanations without hiding current availability or filter state. */
+#tab-setups .setup-help{grid-column:1/-1;color:var(--text);margin:0 16px 12px}
+#tab-setups .expiry-slider-wrap .setup-help{margin:0}
+#tab-setups .setup-help summary{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:600 14px/1.5 var(--font-ui);cursor:pointer}
+#tab-setups .setup-help summary::after{content:'+';margin-left:auto;font-size:18px;color:var(--muted)}
+#tab-setups .setup-help[open] summary::after{content:'−'}
+#tab-setups .setup-help summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#tab-setups .setup-help #setup-expiry-help,#tab-setups .setup-help #setup-h1-help{padding:12px;margin:0}
+#app #tab-setups .setup-help #setup-session-help{margin:8px 0 0}

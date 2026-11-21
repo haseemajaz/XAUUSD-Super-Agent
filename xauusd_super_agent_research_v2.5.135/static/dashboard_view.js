@@ -58,8 +58,11 @@
  function setStatus(fresh,message){
   const banner=document.getElementById('feed-banner');if(!banner)return;
   banner.dataset.state=fresh?'verified':'waiting';
-  document.getElementById('feed-status').textContent=fresh?'Verified feed':'Feed unavailable';
-  document.getElementById('feed-detail').textContent=message||(fresh?'Fresh broker quote and completed scanner cycle.':'Waiting for a verified completed scanner cycle.');
+  const analysisError=typeof message==='string'&&/^(Analysis incomplete:|Pattern analysis failed on )/.test(message);
+  const status=fresh?'Feed checks passed':analysisError?'Research cycle unavailable':'Feed unavailable';
+  if(document.getElementById('feed-status').textContent!==status)document.getElementById('feed-status').textContent=status;
+  const detail=message||(fresh?'Quote and completed scanner cycle passed freshness and consistency checks.':'Waiting for a completed fresh scanner cycle.');
+  if(document.getElementById('feed-detail').textContent!==detail)document.getElementById('feed-detail').textContent=detail;
  }
  function enhance(){
   const activate=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click();}};

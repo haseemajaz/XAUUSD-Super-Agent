@@ -58,3 +58,6 @@
 #app #setup-data-quality p,#app #setup-data-quality ul{font:400 14px/1.55 var(--font-ui);margin:0;color:var(--text)}
 #app #setup-data-quality ul:not(:empty){padding-left:20px;margin:8px 0}
 #app #setup-data-quality ul:empty{display:none}
+
+#app .setup-level-heading{margin:16px 0 0;color:var(--text);font:650 14px/1.5 var(--font-ui)}
+#app .setup-level-heading + .setup-card-levels{margin-top:8px}
