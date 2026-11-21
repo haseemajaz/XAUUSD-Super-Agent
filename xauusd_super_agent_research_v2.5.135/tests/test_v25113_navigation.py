@@ -23,4 +23,4 @@ class NavigationReadabilityContracts(unittest.TestCase):
  def test_overview_main_focus_target(self):self.assertIn('<div id="main" role="main" tabindex="-1">',self.pages['dashboard.html']);self.assertEqual(self.pages['dashboard.html'].count('role="main"'),1)
  def test_privacy_disclosure_expanded_state(self):self.assertIn('aria-controls="accountAmounts" aria-expanded="true"',self.pages['dashboard.html']);self.assertIn("button.setAttribute('aria-expanded',String(!masked))",self.js)
  def test_privacy_no_pressed_action_ambiguity(self):self.assertNotIn('aria-pressed',self.js);self.assertIn('[aria-expanded=false]',self.accountcss)
- def test_account_heading_override(self):self.assertIn('font:700 16px/1.5 var(--font-ui)!important',self.accountcss)
+ def test_account_heading_override(self):self.assertIn('font:700 16px/1.5 var(--fh)!important',self.accountcss)

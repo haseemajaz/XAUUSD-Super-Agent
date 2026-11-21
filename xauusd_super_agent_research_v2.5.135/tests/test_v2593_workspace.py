@@ -39,7 +39,7 @@ class WorkspaceTests(unittest.TestCase):
    s=(ROOT/name).read_text();self.assertIn('aria-label="Research workspace"',s);self.assertIn('/static/workspace_ui.css',s);self.assertIn('/static/workspace_ui.js',s)
  def test_backtest_viewport(self):self.assertIn('name="viewport"',(ROOT/'backtest.html').read_text())
  def test_radar_requires_coherent_publication(self):
-  s=(ROOT/'radar.html').read_text();self.assertIn("packet.ready!==true",s);self.assertIn('publication.publication_id',s);self.assertIn('clearRadar',s)
+  s=(ROOT/'radar.html').read_text()+(ROOT/'static/radar_page.js').read_text();self.assertIn("packet.ready!==true",s);self.assertIn('publication.publication_id',s);self.assertIn('clearRadar',s)
  def test_no_automatic_notification_prompt(self):self.assertNotIn('Notification.requestPermission()', ((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text()))
  def test_keyboard_excludes_editable_fields(self):self.assertIn("e.target.closest('input,textarea,select,[contenteditable=\"true\"]')",((ROOT/'xau_terminal.html').read_text()+(ROOT/'static/terminal_page.js').read_text()))
  def test_local_assets_exist(self):

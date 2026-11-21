@@ -222,7 +222,7 @@ class EndpointChecks(unittest.TestCase):
 class DashboardMedianChecks(unittest.TestCase):
     def check_pairs(self,pairs):
         import subprocess
-        text=Path(backtest.__file__).with_name('backtest.html').read_text()
+        text=(Path(backtest.__file__).parent/'static'/'backtest_page.js').read_text()
         code=text[text.index('function chartAvailable'):text.index('async function loadResults')]+text[text.index('function renderMC'):text.index('function renderStratTable')]
         setup="let cfg;let mcChart=null;const note={innerHTML:'',textContent:''};const document={getElementById:id=>id==='mc-note'?note:{getContext:()=>({})}};function Chart(ctx,c){cfg=c;this.destroy=()=>{};}"
         examples=[[a,b,float((Fraction.from_float(a)+Fraction.from_float(b))/2)] for a,b in pairs]

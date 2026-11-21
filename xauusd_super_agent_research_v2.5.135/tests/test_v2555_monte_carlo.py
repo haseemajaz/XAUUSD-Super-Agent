@@ -98,7 +98,7 @@ class ReaderTests(unittest.TestCase):
 
 class DashboardTests(unittest.TestCase):
     def js(self,mc,assertions):
-        text=(ROOT/'backtest.html').read_text();code=text[text.index('function chartAvailable'):text.index('async function loadResults')]+text[text.index('function renderMC'):text.index('function renderStratTable')]
+        text=(ROOT/'static/backtest_page.js').read_text();code=text[text.index('function chartAvailable'):text.index('async function loadResults')]+text[text.index('function renderMC'):text.index('function renderStratTable')]
         setup="let cfg;let mcChart=null;const note={innerHTML:'',textContent:''};const document={getElementById:id=>id==='mc-note'?note:{getContext:()=>({})}};function Chart(ctx,c){cfg=c;this.destroy=()=>{};}"
         result=subprocess.run(['node','-e',setup+code+'renderMC('+json.dumps(mc)+');'+assertions],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)
