@@ -14,6 +14,7 @@ from research_statistics import finite_number
 from numbers import Real
 import time
 import math
+import random
 import traceback
 from app_paths import _note_cleanup_failure
 
@@ -70,6 +71,17 @@ XAUUSD_ALIASES = [
 
 
 class MT5Feed:
+    # v2.5.139 (T8): bounded exponential backoff between connect()
+    # calls. A dead terminal used to be retried on every tick — each
+    # ensure_connected() ran a full burst of attempts with fixed 2 s
+    # sleeps, indefinitely, logging every attempt. Now a failed
+    # connect() starts a cooldown that doubles per consecutive failure
+    # (2 s base, 60 s cap, ±20% jitter); connect() during the cooldown
+    # returns False immediately, one log line is printed per backoff
+    # step, and a successful connect resets the schedule.
+    BACKOFF_BASE_SECONDS = 2.0
+    BACKOFF_MAX_SECONDS = 60.0
+
     def __init__(self, symbol: str = "XAUUSD", retries: int = 5):
         if not isinstance(symbol, str) or not symbol.strip():
             raise ValueError("Symbol must be a nonempty string")
@@ -80,9 +92,13 @@ class MT5Feed:
         self._initialized = False
         self._connected  = False
         self._symbol_ok  = False
+        self._backoff_delay = self.BACKOFF_BASE_SECONDS
+        self._backoff_until = 0.0
 
     # ── Connection ───────────────────────────────────────────
     def connect(self) -> bool:
+        if time.monotonic() < self._backoff_until:
+            return False  # reconnect cooldown; the step was logged when set
         # A failed native shutdown leaves ownership uncertain. Retry cleanup
         # before any new initialization; never reuse old readiness flags.
         if self._initialized:
@@ -131,6 +147,8 @@ class MT5Feed:
                     print("[MT5] FIX      : In MT5 → Market Watch → right-click → Show All → find XAUUSD")
                     print("[MT5] Scanning will start as soon as the symbol becomes available")
 
+                self._backoff_delay = self.BACKOFF_BASE_SECONDS
+                self._backoff_until = 0.0
                 return True  # Connected to terminal — symbol retry happens in loop
 
         except BaseException as primary:
@@ -144,7 +162,12 @@ class MT5Feed:
                     _note_cleanup_failure(primary, diagnostic, context='MT5 cleanup traceback')
             raise
 
-        print(f"[MT5] Could not connect after {self.retries} attempts")
+        delay = self._backoff_delay
+        wait = delay * random.uniform(0.8, 1.2)
+        self._backoff_until = time.monotonic() + wait
+        self._backoff_delay = min(self.BACKOFF_MAX_SECONDS, delay * 2)
+        print(f"[MT5] Could not connect after {self.retries} attempts; "
+              f"reconnect backoff {wait:.0f}s (next step {self._backoff_delay:.0f}s)")
         return False
 
     def _resolve_symbol(self) -> str | None:

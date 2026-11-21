@@ -1,0 +1,115 @@
+"""Create, list and restore data-dir snapshots (v2.5.139, Bundle C).
+
+User-facing surface for data_snapshot.py. A snapshot captures the
+research database (via the SQLite backup API, safe while the app is
+running) plus research_export.json, with a SHA-256 manifest.
+
+    python snapshot_cli.py create [--name NAME]
+    python snapshot_cli.py list
+    python snapshot_cli.py restore NAME_OR_PATH
+
+Snapshots live in <data-dir>/snapshots/. Restore is deliberately
+strict: it refuses while a server or scanner holds the runtime lease
+for the data directory (stop START.bat / START_SCANNER.bat first —
+there is no override, because swapping the database under a running
+process would corrupt its view of history), and data_snapshot refuses
+snapshots whose database schema is newer than this build supports
+before anything is swapped. The current database and export are
+preserved beside themselves on every restore. See DOCS.html
+("Backups & snapshots") for the user guide.
+"""
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app_paths import DATA_DIR
+from data_snapshot import _db_schema_version, restore_data_dir, snapshot_data_dir
+from runtime_lease import RuntimeLease
+
+_SNAPSHOTS = "snapshots"
+_LEASE_NAME = ".scanner_runtime.lock"
+
+
+def _snapshots_dir(data_dir):
+    return Path(data_dir) / _SNAPSHOTS
+
+
+def _resolve_snapshot(data_dir, name_or_path):
+    candidate = Path(name_or_path)
+    if candidate.exists():
+        return candidate
+    return _snapshots_dir(data_dir) / name_or_path
+
+
+def cmd_create(args):
+    data_dir = Path(args.data_dir)
+    name = args.name or "snapshot-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    dest = _snapshots_dir(data_dir) / name
+    manifest = snapshot_data_dir(dest, data_dir=data_dir)
+    return {"created": str(dest), "name": name,
+            "created_utc": manifest["created_utc"], "files": sorted(manifest["files"])}
+
+
+def cmd_list(args):
+    data_dir = Path(args.data_dir)
+    entries = []
+    root = _snapshots_dir(data_dir)
+    if root.exists():
+        for child in sorted(root.iterdir()):
+            manifest_path = child / "manifest.json"
+            if not manifest_path.exists():
+                continue
+            manifest = json.loads(manifest_path.read_text())
+            entry = {"name": child.name, "path": str(child),
+                     "created_utc": manifest.get("created_utc"),
+                     "files": sorted((manifest.get("files") or {}).keys())}
+            dbfile = child / "scanner.db"
+            if dbfile.exists():
+                entry["schema_version"] = _db_schema_version(dbfile)
+            entries.append(entry)
+    return {"snapshots": entries}
+
+
+def cmd_restore(args):
+    data_dir = Path(args.data_dir)
+    src = _resolve_snapshot(data_dir, args.snapshot)
+    if not src.exists():
+        raise SystemExit(f"No such snapshot: {args.snapshot}")
+    # Refuse while a server/scanner owns the data directory. The OS
+    # lock is released when the owning process exits, so holding it
+    # here proves a live process; acquiring it proves none is running.
+    lease = RuntimeLease(data_dir / _LEASE_NAME)
+    try:
+        lease.acquire()
+    except RuntimeError:
+        raise SystemExit(
+            "A server or scanner is running on this data directory. "
+            "Stop it (START.bat / START_SCANNER.bat) before restoring; "
+            "restoring under a running process is refused.")
+    lease.close()
+    return restore_data_dir(src, data_dir=data_dir)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--data-dir", default=str(DATA_DIR),
+                        help="data directory (default: the app data dir)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    create = sub.add_parser("create", help="snapshot the current data dir")
+    create.add_argument("--name", help="snapshot name (default: UTC timestamp)")
+    create.set_defaults(fn=cmd_create)
+    listing = sub.add_parser("list", help="list snapshots")
+    listing.set_defaults(fn=cmd_list)
+    restore = sub.add_parser("restore", help="restore a snapshot (app must be stopped)")
+    restore.add_argument("snapshot", help="snapshot name or path")
+    restore.set_defaults(fn=cmd_restore)
+    args = parser.parse_args(argv)
+    result = args.fn(args)
+    print(json.dumps(result, indent=2, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
