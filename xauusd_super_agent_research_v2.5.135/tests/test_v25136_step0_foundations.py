@@ -64,6 +64,7 @@ class TestBaselineManifest(unittest.TestCase):
             "backtest.py",
             "build_info.py",
             "database.py",
+            "detectors.py",
             "session_context.py",
             "build_release.py",
             "calibration.py",
@@ -112,7 +113,9 @@ class TestBaselineManifest(unittest.TestCase):
         self.assertGreater(checked, 50)
         # Spot-check two large modules the v2.5.137 merge did not touch.
         # (database.py was in this list until the merge adopted C's
-        # schema-v5 revision; it is now in changed_by_programme above.)
+        # schema-v5 revision; it is now in changed_by_programme above.
+        # detectors.py joined the changed set in Step 5a: its docstring
+        # now points at the patterns package instead of patterns.py.)
         for rel in ("data_manager.py", "trade_ledger.py"):
             actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, entries[rel], rel)
