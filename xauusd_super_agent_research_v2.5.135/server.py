@@ -214,6 +214,7 @@ def _invalidate_live_state(message):
         for key in ('price','bid','ask','spread','change','change_pct','last_quote_epoch'):
             state[key]=0.
         state['change_baseline_known']=False
+        state['h1_bias_context']={'status':'UNAVAILABLE','direction':None,'decision_time_utc':None,'reason':'Research cycle unavailable'}
         state['account']={};state['account_identity_sha256']=None;state['symbol']='';state['timestamp']=''
         for key in ('signals','research_context','alligator_context','opportunities','opportunity_events','fib_fvg_events'):
             state[key]=[]
@@ -609,6 +610,7 @@ def api_system_status():
         "age_seconds": age_seconds,
         "scan_duration_ms": int(snapshot.get("scan_duration_ms") or 0),
         "timeframes_ready": int(snapshot.get("timeframes_ready") or 0),
+        "timeframes_requested": len(TIMEFRAMES),
         "signals_visible": len(snapshot.get("signals") or []),
         "opportunities_visible": len(snapshot.get("opportunities") or []),
         "operations": {
@@ -624,33 +626,17 @@ def api_system_status():
             "cross_origin_enabled": bool(_cors_origins),
             "remote_writes_require_token": True,
         },
+        # This is a scoped description of the web scanner, not a claim that
+        # the standalone scanner's entire risk pipeline ran on this cycle.
         "protections": [
-            "Closed-candle analysis",
-            "Point-in-time multi-timeframe research",
-            "Independent evidence-group voting",
-            "Spread, geometry and minimum R:R gates",
-            "Daily and portfolio risk limits",
-            "News and regime safety gates",
-            "Support/resistance Opportunity Radar",
-            "EMA100 slope and normalized tick-volume context",
-            "Session, volatility and multi-timeframe context",
-            "Transparent release-readiness gates and blockers",
-            "Eight-timeframe closed-candle matrix",
-            "Fibonacci, OTE, FVG, IFVG, BPR and liquidity-delivery maps",
-            "Persistent FVG lifecycle and point-in-time outcome research",
-            "Confirmed SMC structure, BOS/CHOCH and order-block maps",
-            "EMA ribbon and RSI momentum/divergence engine",
-            "Adaptive HMA, VWMA and KAMA trend confirmation",
-            "RSI percentile, z-score, impulse phase and ribbon squeeze release",
-            "Cooperative scanner shutdown and backtest cancellation",
-            "Schema-versioned SQLite startup checks and bounded backup retention",
-            "Configuration fingerprints on research exports",
-            "Equal-high/low shelves, liquidity raids and dealing ranges",
-            "Session range maps, anchored VWAP and tick-volume profile",
-            "Advanced watchlist radar and portable AI evidence export",
-            "Optional verified DXY, yield, futures, COT and options context",
-            "Persistent audit and paper-trade ledger",
-            "No automatic order execution",
+            "Research mode; automatic execution disabled",
+            "Fresh quote and completed-cycle checks",
+            "Closed-candle, eight-timeframe publication requirement",
+        ],
+        "scope_limitations": [
+            "Web scanner does not apply the standalone scanner's economic-news gate",
+            "Standalone portfolio risk and independent voting gates are not asserted for web scanner output",
+            "Feed checks do not authenticate the source or approve trades",
         ],
         "disclaimer": "Research and paper-trading software; not financial advice.",
     })
@@ -864,42 +850,26 @@ def _bt_cancelled():
 # ── Confluence API ────────────────────────────────────────────
 @app.route("/api/confluence")
 def api_confluence():
-    sigs=_live_view()["signals"]
+    view = _live_view()
+    if not view.get("ready"):
+        return jsonify({"error": "Live confluence unavailable: no fresh completed research cycle."}), 503
+    sigs = view["signals"]
     if not sigs:
-        return jsonify({
-            "buy":  {"score":0,"max_score":10,"grade":"F","action":"No live signals yet","reasons":[]},
-            "sell": {"score":0,"max_score":10,"grade":"F","action":"No live signals yet","reasons":[]},
-        })
+        empty = {"score": None, "max_score": 13, "grade": None,
+                 "action": "No current signals", "reasons": []}
+        return jsonify({"buy": empty, "sell": dict(empty)})
     try:
-        from backtest import confluence_score
-        from patterns import Direction, PatternType
-        from dataclasses import dataclass, field
-        from datetime import datetime as dt
-
-        @dataclass
-        class FP:
-            name:str; ptype:object; direction:object; confidence:float
-            timeframe:str; timestamp:object; entry:float
-            stop_loss:float; take_profit:float
-            notes:str=""; key_levels:list=field(default_factory=list)
-
-        patterns = []
-        for s in sigs:
-            try:
-                d  = Direction.BULLISH if s["direction"]=="BULLISH" else Direction.BEARISH if s["direction"]=="BEARISH" else Direction.NEUTRAL
-                pt = PatternType(s["type"]) if s["type"] in [e.value for e in PatternType] else PatternType.CHART
-                patterns.append(FP(name=s["name"],ptype=pt,direction=d,confidence=s["confidence"],
-                                   timeframe=s["timeframe"],timestamp=dt.now(),
-                                   entry=s["entry"],stop_loss=s["sl"],take_profit=s["tp"],notes=s["notes"]))
-            except (KeyError, TypeError, ValueError) as exc:
-                warn_rate_limited(
-                    "api_confluence_signal",
-                    f"Skipped malformed confluence signal: {exc}",
-                )
-
-        return jsonify({"buy": confluence_score(patterns,"BUY"), "sell": confluence_score(patterns,"SELL")})
-    except Exception as e:
-        return jsonify({"error": str(e)})
+        from confluence_policy import score
+        result={}
+        for side in ("BUY", "SELL"):
+            item=score(sigs,side)
+            item["grade"]=None
+            item["action"]="Heuristic matches; not independent evidence or trade approval"
+            item["reasons"]=[f"{key}: {name}" for key,name in item["categories"].items()]
+            result[side.lower()]=item
+        return jsonify(result)
+    except Exception:
+        return jsonify({"error": "Confluence unavailable: analysis could not be completed."}), 503
 
 
 # ── Regime API ────────────────────────────────────────────────
@@ -925,43 +895,25 @@ def api_regime():
 
 
 
-# ── Confluence categories ─────────────────────────────────────
-_CONF_CATS = {
-    "strategy":      lambda s: any(k in s["name"] for k in ["Resistance-Flip","Support-Flip","Consolidation Breakout","EMA Trend Pullback","Stop-Hunt Reversal"]),
-    "trend_ema":     lambda s: any(k in s["name"] for k in ["EMA Stack","EMA Bullish","EMA Bearish","EMA 8/21","Price Above EMA","Price Below EMA"]),
-    "momentum":      lambda s: any(k in s["name"] for k in ["RSI","MACD","Stoch","CCI","ADX","Parabolic"]),
-    "structure":     lambda s: any(k in s["name"] for k in ["CHoCH","BOS","Market Structure","Bullish Market","Bearish Market"]),
-    "candle":        lambda s: s.get("type") == "CANDLE",
-    "sr_level":      lambda s: s.get("type") == "SR" or "Round Number" in s["name"],
-    "volume":        lambda s: any(k in s["name"] for k in ["OBV","VWAP","Volume Spike","MFI"]),
-    "session":       lambda s: s.get("type") == "SESSION" and not any(k in s["name"] for k in ["Dead","Avoid","Asian"]),
-    "ote_fvg_ob":    lambda s: any(k in s["name"] for k in ["OTE Zone","Order Block","FVG","Fair Value"]),
-    "bill_williams": lambda s: any(k in s["name"] for k in ["Alligator EATING","AO Zero Line"]),
-    "killzone":      lambda s: s.get("type") in ("KILLZONE",) or "Killzone" in s["name"] or "KZ" in s["name"],
-    "fibonacci":     lambda s: s.get("type") == "FIBONACCI" or "Fib" in s["name"] or "Fibonacci" in s["name"],
-    "htf_bias":      lambda s: s.get("type") == "HTF_BIAS" or "HTF Bias" in s["name"],
-    "probability":   lambda s: s.get("type") == "PROBABILITY" or "Directional Score" in s["name"] or "Win Probability" in s["name"],
-}
-
+# ── Shared web confluence policy ────────────────────────────
 def _score_conf(signals, direction):
-    dir_key = "BULLISH" if direction == "BUY" else "BEARISH"
-    matched = [s for s in signals if s["direction"] == dir_key and float(s.get("rr",0)) >= 1.5]
-    hit = {}; cats = []
-    for cat, fn in _CONF_CATS.items():
-        for s in matched:
-            if cat not in hit:
-                try:
-                    if fn(s): hit[cat]=True; cats.append(cat); break
-                except Exception: pass
-    return len(hit), cats
+    from confluence_policy import score
+    result = score(signals, direction)
+    return result["score"], list(result["categories"])
 
-def _save_best_setups_to_db(all_signals):
+def _save_best_setups_to_db(all_signals, session_context=None, as_of=None):
+    from session_context import validated_session_metadata
+    from confluence_policy import unique_directional_signals, confidence_value, _ratio, POLICY_VERSION
     if not DB_AVAILABLE: return
     for tf in ["M1","M5","M15","H1"]:
         tfs = [s for s in all_signals if s["timeframe"] == tf]
         if not tfs: continue
-        bull_c = sum(s["confidence"] for s in tfs if s["direction"]=="BULLISH")
-        bear_c = sum(s["confidence"] for s in tfs if s["direction"]=="BEARISH")
+        # Match the dashboard: invalid directional confidence withholds this timeframe.
+        if any(s.get("direction") in ("BULLISH", "BEARISH") and confidence_value(s.get("confidence")) is None for s in tfs):
+            continue
+        unique = unique_directional_signals(tfs)
+        bull_c = sum(float(s["confidence"]) for s in unique if s["direction"]=="BULLISH")
+        bear_c = sum(float(s["confidence"]) for s in unique if s["direction"]=="BEARISH")
         total  = bull_c + bear_c
         if not total: continue
         bp = bull_c / total
@@ -971,15 +923,15 @@ def _save_best_setups_to_db(all_signals):
         score, cats = _score_conf(tfs, direction)
         if score < 3: continue
         candidates = sorted(
-            [s for s in tfs if s["direction"]==dir_key and float(s.get("rr",0))>=1.5],
-            key=lambda x: x["confidence"], reverse=True
+            [s for s in tfs if s["direction"]==dir_key and _ratio(s.get("rr")) is not None and _ratio(s.get("rr"))>=1.5],
+            key=lambda x: confidence_value(x["confidence"]), reverse=True
         )
         if not candidates: continue
         lead = next((s for s in candidates if any(k in s["name"] for k in
             ["Resistance-Flip","Support-Flip","Consolidation Breakout","EMA Trend Pullback","Stop-Hunt Reversal"]
         )), candidates[0])
-        grade = "A" if score>=6 and lead["confidence"]>=82 else "B" if score>=4 and lead["confidence"]>=75 else "C"
-        sess = next((s["name"] for s in all_signals if s.get("type")=="SESSION"), "")
+        grade = "A" if score>=6 and confidence_value(lead["confidence"])>=82 else "B" if score>=4 and confidence_value(lead["confidence"])>=75 else "C"
+        sess = validated_session_metadata(session_context, tf, as_of)
         try:
             row_id = save_setup({
                 "name": lead["name"], "pattern_type": lead.get("type",""),
@@ -988,7 +940,9 @@ def _save_best_setups_to_db(all_signals):
                 "tp": float(lead["tp"]), "rr": float(lead.get("rr",0)),
                 "confidence": float(lead["confidence"]), "grade": grade,
                 "confluence_score": score, "confluence_cats": cats,
-                "session_name": sess[:60], "notes": lead.get("notes","")[:200],
+                "session_name": sess["name"], "session_status": sess["status"],
+                "session_decision_utc": sess["decision_time_utc"], "scoring_policy": POLICY_VERSION,
+                "notes": lead.get("notes","")[:200],
             }, dedup_window=900)
             if row_id is None:
                 continue
@@ -1132,6 +1086,8 @@ def scanner_loop():
         save_shared_export_snapshot,
     )
     engine_builders = builders_from_globals(globals())
+    from detector_health import strict_detector_failures, DetectorFailure
+    from h1_context import collect_h1_context
     if not MT5_AVAILABLE:
         with state_lock:
             state["error"] = "MetaTrader5 not installed. Run: pip install MetaTrader5"
@@ -1239,13 +1195,12 @@ def scanner_loop():
                 )
                 fetch_ok = len(chart_data)
 
-                # If we couldn't fetch at least 2 timeframes, skip this cycle
-                if fetch_ok < 2:
-                    print(f"[Scanner] Not enough data ({fetch_ok}/{len(TIMEFRAMES)} TFs) — retrying in 5s")
-                    _invalidate_live_state("Not enough warmed, closed-candle timeframes for a live research cycle")
-                    if app_stop_event.wait(5):
-                        break
-                    continue
+                # A full signal set needs every requested timeframe. Do not call
+                # partial evidence a complete research cycle. This conservative
+                # policy also withholds the quote and chart until recovery.
+                missing = [tf for tf in TIMEFRAMES if tf not in chart_data]
+                if missing:
+                    raise ValueError("Analysis incomplete: missing closed-candle data for " + ", ".join(missing))
                 require_same_account(account, feed.get_account())
 
                 # ── STEP 3: Build chart candles for the browser ──────────
@@ -1305,15 +1260,21 @@ def scanner_loop():
                 fib_research_report = packets.fib_research_report
                 radar = packets.radar
 
+                # Independent H1 context is not filtered as a trade signal.
+                h1_bias_context = collect_h1_context(chart_data.get("H1"))
                 for tf, df in chart_data.items():
                     try:
-                        patterns = scan_all(df, tf)
+                        with strict_detector_failures():
+                            patterns = scan_all(df, tf)
+                    except DetectorFailure as e:
+                        raise RuntimeError(f"Pattern analysis failed on {tf}: {e.component} detector; research cycle withheld") from e
                     except Exception as e:
-                        print(f"[Scanner] Pattern error on {tf}: {e}")
-                        continue
+                        # An exception is not evidence of zero patterns.
+                        raise RuntimeError(f"Pattern analysis failed on {tf}; research cycle withheld") from e
 
                     try:
-                        session_context.extend(collect_session_context(df, tf))
+                        with strict_detector_failures():
+                            session_context.extend(collect_session_context(df, tf))
                     except Exception as exc:
                         # Missing context remains unavailable for this timeframe.
                         warn_rate_limited(f"session_context:{tf}", f"Session context unavailable for {tf}: {exc}")
@@ -1421,7 +1382,7 @@ def scanner_loop():
                     spread=float(tick.get("spread", 0) or 0),
                     as_of=tick.get("time") or datetime.now(timezone.utc),
                 )
-                previous_opportunity_states, opportunity_events = state_change_events(
+                next_opportunity_states, opportunity_events = state_change_events(
                     previous_opportunity_states,
                     opportunities,
                     datetime.now().strftime("%H:%M:%S"),
@@ -1438,7 +1399,7 @@ def scanner_loop():
                         for sig in all_signals:
                             save_all_signal(sig)
                         save_tick(cur, tick.get("bid",0), tick.get("ask",0), observed_at=tick["time"])
-                        _save_best_setups_to_db(all_signals)
+                        _save_best_setups_to_db(all_signals, session_context, tick["time"])
                         resolve_pending_via_ticks(feed)
                     except Exception as exc:
                         warn_rate_limited(
@@ -1461,8 +1422,9 @@ def scanner_loop():
                 published["change"]     = round(change, 2)
                 published["change_pct"] = round(chg_pct, 3)
                 published["timestamp"]  = datetime.now().strftime("%H:%M:%S")
-                published["signals"]    = all_signals[:40]
+                published["signals"]    = all_signals  # Complete set used by aggregate calculations.
                 published["research_context"] = session_context
+                published["h1_bias_context"] = h1_bias_context
                 published["alligator_context"] = alligator_context
                 published["opportunities"] = opportunities
                 published["opportunity_events"] = opportunity_events
@@ -1487,8 +1449,10 @@ def scanner_loop():
                     (time.perf_counter() - cycle_started) * 1000
                 )
                 published["timeframes_ready"] = fetch_ok
+                published["timeframes_requested"] = len(TIMEFRAMES)
                 published["error"]      = ""
                 _publish_live_cycle(published,terminal_candles)
+                previous_opportunity_states = next_opportunity_states
 
                 prev_price  = cur
                 scan_errors = 0

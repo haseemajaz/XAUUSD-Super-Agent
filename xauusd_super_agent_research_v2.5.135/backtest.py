@@ -253,9 +253,9 @@ def detect_regime(df: pd.DataFrame) -> dict:
 
 def confluence_score(signals: list, direction: str) -> dict:
     """
-    Score how many INDEPENDENT signals confirm a direction.
-    More independent sources = higher real confidence.
-    Returns score 0-10 and breakdown.
+    Count heuristic category matches for a direction, from 0 to 10.
+    One observation can match multiple categories; independence is not established.
+    This legacy analytics score differs from the dashboard setup score.
     """
     # Categories of confirmation (each category counts ONCE max — prevents double-counting same indicator type)
     categories = {

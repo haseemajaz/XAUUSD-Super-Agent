@@ -91,6 +91,7 @@ h2{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:2px;color
 <link rel="stylesheet" href="/static/navigation_readability.css">
 </head>
 <body data-workspace-page="backtest"><a class="ws-skip" href="#workspace-content">Skip to workspace</a><nav class="ws-nav" aria-label="Research workspace"><a class="ws-brand" href="/">AU <strong>Research workspace</strong></a><div class="ws-links"><a href="/">Overview</a><a href="/terminal" aria-label="Chart studio"><span class="ws-link-full">Chart studio</span><span class="ws-link-compact" hidden aria-hidden="true">Chart</span></a><a href="/backtest" aria-current="page">Analytics</a><a href="/radar" aria-label="Radar lab"><span class="ws-link-full">Radar lab</span><span class="ws-link-compact" hidden aria-hidden="true">Radar</span></a></div><label class="ws-theme"><span class="ws-theme-label">Appearance</span> <select id="workspaceTheme" aria-label="Appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><span class="ws-safety">Research only · Execution disabled</span></nav>
+<aside class="workspace-calendar-notice" aria-label="Economic calendar limitation"><strong>Economic calendar not checked by the web scanner.</strong> Live signals and radar may appear around news events; check news independently.</aside>
 
 <div id="topbar">
   <div class="logo">XAU/<span>USD</span></div>
@@ -185,6 +186,7 @@ h2{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:2px;color
 
       <div class="section" style="margin:0">
         <h2>Live Confluence Score</h2>
+        <p class="confluence-scope">Heuristic name/type matches across current eligible signals, using the same exclusive-matching-v2 category policy as Overview. Each unique observation contributes at most one category. Matches are not independent confirmations or a win probability. Overview groups by timeframe; Analytics combines them.</p>
         <div class="confgrid">
           <div class="confcard">
             <div class="confdir" style="color:var(--green)">▲ BUY</div>
@@ -500,9 +502,12 @@ async function loadConfluence(){
       const gc=document.getElementById('cg-'+dir);
       const ca=document.getElementById('ca-'+dir);
       const cr=document.getElementById('cr-'+dir);
-      const sc=dd.score||0;
-      gc.textContent=(dd.grade||'—')+' ('+sc+'/'+(dd.max_score||10)+')';
-      gc.style.color=sc>=7?'var(--green)':sc>=5?'var(--gold)':'var(--red)';
+      const sc=dd.score;
+      if(typeof sc !== 'number' || !Number.isFinite(sc)){
+        gc.textContent='—';gc.style.color='var(--muted)';ca.textContent=dd.action||'Live context unavailable';cr.textContent='';return;
+      }
+      gc.textContent=sc+' / '+dd.max_score;
+      gc.style.color='var(--text)';
       ca.textContent=dd.action||'—';
       cr.innerHTML=(dd.reasons||[]).slice(0,6).map(r=>`<div class="confreason">${esc(r)}</div>`).join('');
     });

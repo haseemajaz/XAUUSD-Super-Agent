@@ -49,7 +49,7 @@ def _warn_optional_publication(key, message, *, error=None):
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH  = DATA_DIR / "scanner.db"
 _lock    = threading.Lock()
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DEFAULT_BACKUP_RETENTION = 10
 
 SCHEMA = """
@@ -64,6 +64,9 @@ CREATE TABLE IF NOT EXISTS setups (
     confluence_score INTEGER NOT NULL DEFAULT 0,
     confluence_cats TEXT NOT NULL DEFAULT '[]',
     session_name    TEXT NOT NULL DEFAULT '',
+    session_status TEXT NOT NULL DEFAULT 'unknown',
+    session_decision_utc TEXT NOT NULL DEFAULT '',
+    scoring_policy TEXT NOT NULL DEFAULT 'unknown',
     notes           TEXT NOT NULL DEFAULT '',
     outcome         TEXT NOT NULL DEFAULT 'pending',
     exit_price      REAL NOT NULL DEFAULT 0,
@@ -301,6 +304,9 @@ def init_db():
             for statement in SCHEMA.split(';'):
                 if statement.strip():
                     conn.execute(statement)
+            setup_columns = {row["name"] for row in conn.execute("PRAGMA table_info(setups)")}
+            for name, kind in {"session_status":"TEXT NOT NULL DEFAULT 'unknown'", "session_decision_utc":"TEXT NOT NULL DEFAULT ''", "scoring_policy":"TEXT NOT NULL DEFAULT 'unknown'"}.items():
+                if name not in setup_columns: conn.execute(f'ALTER TABLE setups ADD COLUMN "{name}" {kind}')
             columns = {row["name"] for row in conn.execute("PRAGMA table_info(price_ticks)")}
             additions = {"received_ts": "REAL NOT NULL DEFAULT 0",
                          "observed_utc": "TEXT NOT NULL DEFAULT ''",
@@ -404,6 +410,19 @@ def _validated_setup(s):
 
 def save_setup(s: dict, *, dedup_window=None) -> int | None:
     direction, entry, sl, tp, rr, confidence = _validated_setup(s)
+    status=s.get("session_status", "unknown")
+    policy=s.get("scoring_policy", "unknown")
+    name=s.get("session_name", "")
+    session_time=s.get("session_decision_utc", "")
+    if status not in ("unknown", "unavailable", "available") or not isinstance(policy,str) or not policy or len(policy)>100:
+        raise ValueError("Invalid stored research metadata")
+    if not isinstance(name,str) or not isinstance(session_time,str):raise ValueError("Invalid session metadata")
+    if status=="unavailable" and (name or session_time):raise ValueError("Unavailable session cannot carry a label or decision time")
+    if status=="available":
+        from session_context import validated_session_metadata
+        evidence={'type':'SESSION','direction':'NEUTRAL','timeframe':s.get('timeframe'),'name':name,'decision_time_utc':session_time}
+        if validated_session_metadata([evidence],s.get('timeframe'),datetime.now(timezone.utc))['status']!='available':
+            raise ValueError("Stored session metadata failed validation")
     window = None if dedup_window is None else _finite_number(dedup_window, "dedup window")
     if window is not None and window <= 0:
         raise ValueError("dedup window must be positive")
@@ -416,12 +435,13 @@ def save_setup(s: dict, *, dedup_window=None) -> int | None:
             return None
         cur = conn.execute("""INSERT INTO setups
             (fired_at,fired_ts,name,pattern_type,direction,timeframe,entry,stop_loss,
-             take_profit,rr,confidence,grade,confluence_score,confluence_cats,session_name,notes)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+             take_profit,rr,confidence,grade,confluence_score,confluence_cats,session_name,session_status,session_decision_utc,scoring_policy,notes)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (now.isoformat(), now.timestamp(), s["name"], s.get("pattern_type", ""),
              direction, s["timeframe"], entry, sl, tp, rr, confidence, s.get("grade", "C"),
              s.get("confluence_score", 0), json.dumps(s.get("confluence_cats", []), allow_nan=False),
-             s.get("session_name", ""), str(s.get("notes", ""))[:200]))
+             s.get("session_name", ""), s.get("session_status", "unknown"),
+             s.get("session_decision_utc", ""), s.get("scoring_policy", "unknown"), str(s.get("notes", ""))[:200]))
         return cur.lastrowid
 
 
@@ -601,14 +621,17 @@ def resolve_pending_via_ticks(feed=None):
 def get_backtest_analytics():
     with _read_connection() as conn:
         profile = _guard_profile(conn)
+        history = _export_state(conn)
         trades = [dict(r) for r in conn.execute("SELECT * FROM setups ORDER BY fired_ts ASC,id ASC").fetchall()]
-    return _analytics_from_trades(trades, profile)
+    result = _analytics_from_trades(trades, profile)
+    result["research_state"] = history
+    return result
 
 
 def _analytics_from_trades(trades, profile, *, generated_at=None):
     trades = sorted(trades, key=lambda t: (t['fired_ts'], t['id']))
     total = len(trades)
-    if not total: return {"research_profile":profile,"ready":False,"total":0,"message":"No setups stored yet. Setups are saved automatically as the scanner runs."}
+    if not total: return {"analytics_contract":"stored-outcomes-v1","research_profile":profile,"ready":False,"total":0,"message":"No setups stored yet. Setups are saved automatically as the scanner runs."}
     # Expiry means the observation window ended without either boundary being
     # hit.  It is censored, not a loss, and must not dilute win rate or
     # expectancy.
@@ -620,18 +643,18 @@ def _analytics_from_trades(trades, profile, *, generated_at=None):
     errors = [t for t in trades if t["outcome"]=="error"]
     if not resolved:
         return {
-            "research_profile":profile,"ready":False, "total":total, "pending":len(pending),
+            "analytics_contract":"stored-outcomes-v1","research_profile":profile,"ready":False, "total":total, "pending":len(pending),
             "expired":len(expired), "errors":len(errors),
             "message":f"{total} setups stored; no completed win/loss outcomes yet."
         }
     wr  = len(wins)/len(resolved)*100
     tr  = sum(t["pnl_r"] for t in resolved)
-    awr = sum(t["pnl_r"] for t in wins)/max(len(wins),1)
-    alr = sum(t["pnl_r"] for t in losses)/max(len(losses),1)
+    awr = sum(t["pnl_r"] for t in wins)/len(wins) if wins else None
+    alr = sum(t["pnl_r"] for t in losses)/len(losses) if losses else None
     gw  = sum(t["pnl_r"] for t in wins)
     gl  = abs(sum(t["pnl_r"] for t in losses))
     pf  = gw/gl if gl else None
-    exp = (wr/100*awr)+((1-wr/100)*alr)
+    exp = tr / len(resolved)
     # Wilson score interval remains well behaved for small samples and makes
     # the uncertainty around a headline win rate explicit.
     z = 1.959963984540054
@@ -659,13 +682,28 @@ def _analytics_from_trades(trades, profile, *, generated_at=None):
     for n,s in sorted(strats.items(),key=lambda x:x[1]["total"],reverse=True):
         wr2=s["wins"]/s["total"]*100 if s["total"] else 0
         so[n]={"total":s["total"],"wins":s["wins"],"losses":s["losses"],"win_rate":round(wr2,1),"total_r":round(s["total_r"],2),"avg_r":round(s["total_r"]/s["total"],2) if s["total"] else 0}
-    grades={}
+    # Never mix unknown or changed scoring policies or outcome methods into
+    # an apparently comparable grade breakdown. Preserve rows; expose cohorts.
+    grouped={}
     for t in resolved:
-        g=t.get("grade","C")
-        if g not in grades: grades[g]={"total":0,"wins":0,"total_r":0.0}
-        grades[g]["total"]+=1; grades[g]["total_r"]+=t["pnl_r"]
-        if t["outcome"]=="win": grades[g]["wins"]+=1
-    go={g:{"total":d["total"],"wins":d["wins"],"win_rate":round(d["wins"]/d["total"]*100,1),"total_r":round(d["total_r"],2)} for g,d in grades.items()}
+        policy=t.get("scoring_policy") or "unknown"
+        method=t.get("resolution_method") or "unknown"
+        key=(policy,method)
+        if key not in grouped: grouped[key]=[]
+        grouped[key].append(t)
+    cohorts=[]
+    for (policy,method), cohort in sorted(grouped.items()):
+        comparable=(policy == "exclusive-matching-v2" and method == "sampled_bid_ask")
+        grades={}
+        if comparable:
+            for t in cohort:
+                grade=t.get("grade","C")
+                if grade not in grades: grades[grade]={"total":0,"wins":0,"total_r":0.0}
+                grades[grade]["total"]+=1;grades[grade]["total_r"]+=t["pnl_r"]
+                if t["outcome"]=="win": grades[grade]["wins"]+=1
+        grade_stats={g:{"total":d["total"],"wins":d["wins"],"win_rate":round(d["wins"]/d["total"]*100,1),"total_r":round(d["total_r"],2)} for g,d in grades.items()}
+        cohorts.append({"scoring_policy":policy,"resolution_method":method,"total":len(cohort),"comparable":comparable,"by_grade":grade_stats})
+    go=cohorts[0]["by_grade"] if len(cohorts)==1 and cohorts[0]["comparable"] else {}
     tf_stats={}
     for t in resolved:
         tf=t["timeframe"]
@@ -680,13 +718,13 @@ def _analytics_from_trades(trades, profile, *, generated_at=None):
              "pnl_r":round(t["pnl_r"],2),"fired_at":t["fired_at"][:16],
              "exit_ts":t["exit_ts"][:16] if t["exit_ts"] else "","method":t["resolution_method"]}
             for t in sorted(resolved,key=lambda x:x["fired_ts"],reverse=True)[:50]]
-    return {"research_profile":profile,"ready":True,"generated":generated_at or datetime.now(timezone.utc).isoformat(),
+    return {"analytics_contract":"stored-outcomes-v1","research_profile":profile,"ready":True,"generated":generated_at or datetime.now(timezone.utc).isoformat(),
             "total_trades":len(resolved),"pending":len(pending),"wins":len(wins),
             "losses":len(losses),"expired":len(expired),"errors":len(errors),
             "resolution_model":"SAMPLED_BID_ASK_BOUNDARIES_NOT_BROKER_FILLS",
             "legacy_outcomes_unrevalidated":sum(t["resolution_method"]!='sampled_bid_ask' for t in resolved),
             "excursion_unit":"PRICE_DISTANCE","win_rate":round(wr,1),
-            "total_r":round(tr,2),"avg_win_r":round(awr,2),"avg_loss_r":round(alr,2),
+            "total_r":round(tr,2),"avg_win_r":round(awr,2) if awr is not None else None,"avg_loss_r":round(alr,2) if alr is not None else None,
             "profit_factor":round(pf,2) if pf is not None else None,"expectancy":round(exp,3),
             "win_rate_ci95":win_rate_ci95,
             "sample_gate":{
@@ -695,7 +733,8 @@ def _analytics_from_trades(trades, profile, *, generated_at=None):
                 "ready":len(resolved)>=30,
                 "label":"PRELIMINARY" if len(resolved)<30 else "OBSERVATIONAL",
             },
-            "max_drawdown_r":round(mdd,2),"by_strategy":so,"by_grade":go,
+            "max_drawdown_r":round(mdd,2),"curve_order":"setup_firing_time",
+            "grade_cohorts":cohorts,"by_strategy":so,"by_grade":go,
             "by_timeframe":tf_stats,"equity_curve":curve[-200:],"recent_trades":recent}
 
 def _sn(name):

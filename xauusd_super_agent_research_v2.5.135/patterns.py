@@ -14,6 +14,7 @@ from research_statistics import finite_mean
 import pandas as pd
 import math
 from operational_log import warn_rate_limited
+from detector_health import nested_failure
 from session_clock import decision_time as _decision_time_utc, session_bars, asian_bars
 try:
     from scipy.signal import argrelextrema
@@ -814,7 +815,8 @@ def detect_indicators(df, tf):
                 f"ADX={adx:.0f}>25. {'BULL' if dip_v>din_v else 'BEAR'} trend confirmed. +DI={dip_v:.0f} -DI={din_v:.0f}. Trade WITH trend."))
         elif adx<20:
             results.append(mk("ADX Weak/Ranging", Direction.NEUTRAL, 55, f"ADX={adx:.0f}<20. No trend. Use S/R, avoid breakout trades."))
-    except Exception: pass
+    except Exception as exc:
+        nested_failure("ADX", exc)
 
     # Ichimoku
     if len(c)>=52:
@@ -845,7 +847,8 @@ def detect_indicators(df, tf):
         results.append(mk("Parabolic SAR", pd_dir, 67,
             f"SAR {'below' if is_up else 'above'} price = {'UPTREND' if is_up else 'DOWNTREND'}. "
             f"Use SAR ${sar:.2f} as trailing stop reference."))
-    except Exception: pass
+    except Exception as exc:
+        nested_failure("Parabolic SAR", exc)
 
     return results
 
@@ -1126,7 +1129,8 @@ def detect_session_and_gold(df, tf):
             else:
                 results.append(mk(f"Inside Asian Range ({al:.0f}–{ah:.0f})", Direction.NEUTRAL, 58,
                     f"Price inside Asian range. Day's liquidity targets: HIGH {ah:.2f} | LOW {al:.2f}. Price will hunt one of these."))
-    except Exception: pass
+    except Exception as exc:
+        nested_failure("Asian session", exc)
 
     # Gold daily range context
     try:
@@ -1137,7 +1141,8 @@ def detect_session_and_gold(df, tf):
         elif dr > 120:
             results.append(mk("Gold High Volatility — Widen SL", Direction.NEUTRAL, 53,
                 f"Daily range ${dr:.0f} — above normal. Possible news catalyst. Widen SL to 100+ pips or sit out."))
-    except Exception: pass
+    except Exception as exc:
+        nested_failure("Gold range", exc)
 
     # Gold minimum SL reminder
     a_val = _atr(df)
@@ -1224,7 +1229,8 @@ def detect_killzones(df, tf):
                             f"then reverse DOWN. Wait for the sweep — do NOT sell yet.",
                             sl_m=1.5, tp_m=3.0
                         ))
-        except Exception:
+        except Exception as exc:
+            nested_failure("London killzone", exc)
             results.append(mk(
                 f"London Killzone Active ({urgency})",
                 Direction.NEUTRAL, 70,
@@ -1283,7 +1289,8 @@ def detect_killzones(df, tf):
                         "Wait for strong confirmation candle before entry. High R:R if confirmed.",
                         sl_m=1.5, tp_m=3.5
                     ))
-        except Exception:
+        except Exception as exc:
+            nested_failure("New York killzone", exc)
             results.append(mk(
                 f"New York Killzone Active ({urgency})",
                 Direction.NEUTRAL, 73,
@@ -1592,11 +1599,11 @@ def detect_probability_score(df, tf, all_patterns: list):
             f"Directional Score: LONG {bull_pct}% (Grade {prob_grade})",
             Direction.BULLISH,
             min(92, 65 + bull_score * 2),
-            f"{'HIGH' if prob_grade=='A' else 'GOOD'} PROBABILITY LONG setup. "
+            f"Heuristic directional score for LONG (grade {prob_grade}); not an estimated win probability. "
             f"Bull score: {bull_score} | Bear score: {bear_score}. "
             f"Key factors: {' · '.join(bull_reasons[:4])}. "
-            f"{'In killzone — run confirmation and risk gates' if in_killzone else 'Wait for a qualified entry window'}. "
-            f"RSI={rsi:.0f}. Only enter with ≥2 confirmation signals."
+            f"{'Within a named killzone' if in_killzone else 'Outside a named killzone'}. "
+            f"RSI={rsi:.0f}. These factors may be correlated; this is research context only."
         ))
     elif bear_score >= 6 and bear_score > bull_score + 3:
         prob_grade = "A" if bear_score >= 10 else "B"
@@ -1604,11 +1611,11 @@ def detect_probability_score(df, tf, all_patterns: list):
             f"Directional Score: SHORT {bear_pct}% (Grade {prob_grade})",
             Direction.BEARISH,
             min(92, 65 + bear_score * 2),
-            f"{'HIGH' if prob_grade=='A' else 'GOOD'} PROBABILITY SHORT setup. "
+            f"Heuristic directional score for SHORT (grade {prob_grade}); not an estimated win probability. "
             f"Bear score: {bear_score} | Bull score: {bull_score}. "
             f"Key factors: {' · '.join(bear_reasons[:4])}. "
-            f"{'In killzone — run confirmation and risk gates' if in_killzone else 'Wait for a qualified entry window'}. "
-            f"RSI={rsi:.0f}. Only enter with ≥2 confirmation signals."
+            f"{'Within a named killzone' if in_killzone else 'Outside a named killzone'}. "
+            f"RSI={rsi:.0f}. These factors may be correlated; this is research context only."
         ))
     elif abs(bull_score - bear_score) <= 2:
         results.append(mk(
