@@ -34,7 +34,7 @@ class H1Tests(unittest.TestCase):
 
 class DetectorTests(unittest.TestCase):
     def test_strict_adx_error_propagates_and_legacy_fallback(self):
-        with patch('patterns.adx_components',side_effect=ValueError('synthetic')):
+        with patch('patterns.indicators.adx_components',side_effect=ValueError('synthetic')):
             with strict_detector_failures():
                 with self.assertRaises(DetectorFailure) as caught:patterns.detect_indicators(frame(),'H1')
             self.assertEqual(caught.exception.component,'ADX')

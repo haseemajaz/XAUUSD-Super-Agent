@@ -1,6 +1,6 @@
 """Modular detector registry.
 
-The legacy implementations remain in patterns.py for compatibility.  New code
+The legacy implementations remain in the patterns package for compatibility.  New code
 should use this registry so detector groups can be tested and replaced
 independently without changing the scanner or backtester.
 """

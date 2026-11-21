@@ -61,16 +61,16 @@ class PeerConsumerCoverage(unittest.TestCase):
     def test_playbook_uses_shared_price_emas(self):self.check(playbook_strategies,lambda:playbook_strategies.detect_trend_pullback(frame(),'H1'),[20,50,200])
     def test_trade_radar_uses_shared_price_emas(self):
         f=frame();matrix=candle_matrix.build_candle_matrix({'H1':f},['H1']);self.check(trade_radar,lambda:trade_radar.scan_trade_radar({'H1':f},matrix),[20,50])
-    def test_pattern_indicators_use_shared_price_emas(self):self.check(patterns,lambda:patterns.detect_indicators(frame(),'H1'),[8,21,50,200,12,26])
-    def test_pattern_htf_uses_shared_price_emas(self):self.check(patterns,lambda:patterns.detect_htf_bias(frame(),'H1'),[20,50,200])
-    def test_probability_score_uses_shared_price_emas(self):self.check(patterns,lambda:patterns.detect_probability_score(frame(),'H1',[]),[21,50])
-    def test_market_context_uses_shared_price_emas(self):self.check(patterns,lambda:patterns.build_market_context(frame(),'H1'),[21,50,200])
-    def test_ema_pullback_uses_shared_price_emas(self):self.check(patterns,lambda:patterns.detect_ema_pullback(frame(),'H1'),[21,50,100])
-    def test_triple_confluence_uses_shared_price_ema(self):self.check(patterns,lambda:patterns.detect_triple_confluence(frame(),'H1'),[10])
+    def test_pattern_indicators_use_shared_price_emas(self):self.check(patterns.indicators,lambda:patterns.detect_indicators(frame(),'H1'),[8,21,50,200,12,26])
+    def test_pattern_htf_uses_shared_price_emas(self):self.check(patterns.context_detectors,lambda:patterns.detect_htf_bias(frame(),'H1'),[20,50,200])
+    def test_probability_score_uses_shared_price_emas(self):self.check(patterns.context_detectors,lambda:patterns.detect_probability_score(frame(),'H1',[]),[21,50])
+    def test_market_context_uses_shared_price_emas(self):self.check(patterns.confluence,lambda:patterns.build_market_context(frame(),'H1'),[21,50,200])
+    def test_ema_pullback_uses_shared_price_emas(self):self.check(patterns.strategies,lambda:patterns.detect_ema_pullback(frame(),'H1'),[21,50,100])
+    def test_triple_confluence_uses_shared_price_ema(self):self.check(patterns.strategies,lambda:patterns.detect_triple_confluence(frame(),'H1'),[10])
     def test_signed_macd_signal_uses_signed_helper(self):
         calls=[]
         def wrapped(values,span):calls.append((span,values.copy()));return signed(values,span)
-        with patch.object(patterns,'signed_ema_series',side_effect=wrapped,create=True):patterns.detect_indicators(frame(bull=False),'H1')
+        with patch.object(patterns.indicators,'signed_ema_series',side_effect=wrapped,create=True):patterns.detect_indicators(frame(bull=False),'H1')
         self.assertEqual(len(calls),1);self.assertEqual(calls[0][0],9);self.assertLess(calls[0][1].min(),0.)
     def test_no_direct_span_ewm_remains_in_production(self):
         for p in Path(im.__file__).parent.glob('*.py'):
