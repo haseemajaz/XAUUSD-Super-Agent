@@ -1,0 +1,20 @@
+# Coverage configuration (v2.5.138, T10). The v2.5.138 audit measured
+# 84% overall with no config in the repo; this file pins the measured
+# setup so the number is reproducible:
+#   coverage run -m unittest discover -s tests -p "test_*.py"
+#   coverage report
+# Known attribution caveat: exec-scope harnesses run production
+# function bodies as strings, which coverage.py attributes to the
+# harness, so server.py's figure is a lower bound.
+[run]
+branch = False
+source = .
+omit =
+    */tests/*
+    */archive/*
+    */HELPING_DOCS/*
+    */docs/*
+
+[report]
+skip_empty = True
+sort = Cover

@@ -9,9 +9,6 @@ import json
 import sys
 import traceback
 import logging
-import csv
-import io
-import math
 import os
 import atexit
 from pathlib import Path
@@ -82,13 +79,13 @@ from gold_intelligence import (
 
 try:
     from database import (
-        init_db, save_setup, save_all_signal, setup_already_fired,
+        init_db, save_setup, save_all_signal,
         resolve_pending_via_ticks, save_tick,
         get_backtest_analytics, get_db_stats,
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, recover_cycles,
-        SCHEMA_VERSION as DB_SCHEMA_VERSION
+        SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
     )
     DB_IMPORTED = True
     DB_AVAILABLE = False  # Enabled only after runtime ownership is acquired.
@@ -499,8 +496,6 @@ def api_opportunities_export():
 def _json_packet(path, empty):
     """Live endpoints must not fall back to partially saved or prior-session files."""
     import copy
-    import math
-    from runtime_identity import validate_identity_digest
     keys={
         'latest_radar.json':'radar', 'latest_candle_matrix.json':'candle_matrix',
         'latest_fib_fvg.json':'fib_fvg', 'latest_fib_fvg_events.json':'fib_fvg_events',
@@ -1105,8 +1100,41 @@ BARS_TO_FETCH   = 500   # enough for EMA200 + full pattern context
 BARS_FOR_CHART  = 120   # candles sent to the browser chart
 MIN_BARS_REQUIRED = 250 # do not publish under-warmed EMA200 research
 
+from scan_engine import PacketBuilders as _PacketBuilders
+from live_readiness import (
+    require_live_frames as _require_live_frames,
+    research_for_frames as _research_for_frames,
+)
+# v2.5.138 (T5b): explicit packet-builder registry. The loops
+# resolve builders through this object; exec-scope test
+# harnesses that run a loop body without module globals fall
+# back to scan_engine.builders_from_globals(scope).
+ENGINE_BUILDERS = _PacketBuilders(
+    build_candle_matrix=build_candle_matrix,
+    save_candle_matrix=save_candle_matrix,
+    build_fib_fvg_analysis=build_fib_fvg_analysis,
+    save_fib_fvg=save_fib_fvg,
+    build_smc_price_action=build_smc_price_action,
+    save_smc_price_action=save_smc_price_action,
+    build_ma_rsi_analysis=build_ma_rsi_analysis,
+    save_ma_rsi=save_ma_rsi,
+    load_gold_context=load_gold_context,
+    build_gold_intelligence=build_gold_intelligence,
+    save_gold_intelligence=save_gold_intelligence,
+    update_zone_tracker=update_zone_tracker,
+    research_for_frames=_research_for_frames,
+    build_fib_fvg_research=build_fib_fvg_research,
+    save_fib_fvg_research=save_fib_fvg_research,
+    scan_trade_radar=scan_trade_radar,
+    save_radar=save_radar,
+    build_export_snapshot=build_export_snapshot,
+    save_export_snapshot=save_export_snapshot,
+    require_live_frames=_require_live_frames,
+)
+
+
 def scanner_loop():
-    from live_readiness import require_live_frames, research_for_frames
+    from live_readiness import require_live_frames
     from scan_engine import (
         build_research_packets,
         build_shared_export_snapshot,
@@ -1115,7 +1143,7 @@ def scanner_loop():
         fetch_frames,
         save_shared_export_snapshot,
     )
-    engine_builders = builders_from_globals(globals())
+    engine_builders = globals().get("ENGINE_BUILDERS") or builders_from_globals(globals())
     from detector_health import strict_detector_failures, DetectorFailure
     from h1_context import collect_h1_context
     if not MT5_AVAILABLE:

@@ -5,12 +5,10 @@ exclude = ["archive", "HELPING_DOCS", "docs", "logs", "data"]
 [lint]
 select = ["E9", "F"]
 
-# server.py / scanner.py import surface is a deliberate dependency seam:
-# scan_engine.builders_from_globals() reads their module globals, and the
-# exec-scope test harnesses assemble scopes from these imports. Trimming
-# "unused" F401 imports there breaks the engine seam (proven in Step 4).
-# server.py also re-imports names locally inside exec-extracted functions
-# (F811) because those functions run without module globals under test.
-[lint.per-file-ignores]
-"server.py" = ["F401", "F811"]
-"scanner.py" = ["F401"]
+# v2.5.138 (T5b): the former server.py/scanner.py per-file ignores are
+# GONE. The scan loops now build an explicit scan_engine.PacketBuilders
+# registry from their module imports instead of
+# builders_from_globals(globals()), and the remaining dead imports were
+# removed, so both hosts pass the gate unsuppressed. One targeted noqa
+# remains in server.py: DB_SCHEMA_VERSION is read via globals().get()
+# in the status payload, which static analysis cannot see.

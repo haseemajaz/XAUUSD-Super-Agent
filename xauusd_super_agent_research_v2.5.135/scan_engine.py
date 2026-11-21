@@ -20,12 +20,14 @@ keep only their adapter-specific tails:
   paper trade ledger, alerts and the Tkinter dashboard.
 
 Dependency seam: the engine calls the packet builders through a
-`PacketBuilders` bundle. Adapters pass
-``builders_from_globals(globals())`` so the functions resolved are the
-caller's own module-level names — in production those are the very
-same function objects this module imports by default, and the suite's
-whole-cycle tests (which stub the caller's module globals, the
-codebase's established testing pattern) keep working unchanged.
+`PacketBuilders` bundle. Since v2.5.138 each adapter builds an
+explicit module-level ``ENGINE_BUILDERS`` registry from its own
+imports and the loops resolve it via ``globals().get(...)``;
+``builders_from_globals(globals())`` remains as the fallback for the
+suite's exec-scope harnesses, which run a loop body in a curated
+scope whose stub names the fallback picks up. In production the
+registry holds the very same function objects this module imports
+by default.
 
 Call-style preservation: the server historically saved packets with
 explicit ``data_path(...)`` arguments while the standalone scanner
@@ -78,7 +80,8 @@ class PacketBuilders:
     """The builder/save functions the shared stages call.
 
     Defaults are this module's own imports (the real functions).
-    Adapters override them from their module globals — see
+    Adapters pass an explicit registry (their module-level
+    ``ENGINE_BUILDERS``); exec-scope test harnesses fall back to
     `builders_from_globals`."""
 
     build_candle_matrix: object = field(default=build_candle_matrix)

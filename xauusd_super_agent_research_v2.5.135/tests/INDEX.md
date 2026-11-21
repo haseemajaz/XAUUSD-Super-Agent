@@ -230,9 +230,11 @@ the full suite green between moves.
 - `test_v25136_step4_hygiene.py`
 - `test_v25136_step5_verification.py`
 ## Analytics integrity merge (v2.5.137, from the C line)
-- `test_analytics_contract_revision.py`
+- `test_analytics_contracts.py` — consolidated in v2.5.138 (T6) from
+  `test_analytics_contract_revision.py` + `test_history_cohort_revision.py`
+  (all 14 test methods preserved; shared builders in
+  `tests/fixtures/trade_builders.py`).
 - `test_cycle_scoring_revision.py`
-- `test_history_cohort_revision.py`
 - `test_integrity_release.py`
 - `test_research_integrity_next.py`
 - `test_trust_overview_scope.py`
@@ -262,8 +264,33 @@ the full suite green between moves.
   invalidation, single-fetch tick resolution, cycle-journal lease in
   both stores, coverage crossing tolerance, snapshot/restore drill,
   log retention.
+- `test_v25138_bundle_d.py` — Bundle D: ENGINE_BUILDERS registry seam
+  assertions, no per-file ruff ignores for the scan hosts, server
+  route/error-path tests (pages, ping, state, status, 404/405,
+  invalid timeframe).
 
-## Consolidation status (v2.5.137 Step 5b — bounded)
+## Consolidation status (updated v2.5.138, T6)
+
+The per-release file layout is largely KEPT: files are grouped by the
+subsystem sections above, and sibling imports between test modules
+make wholesale physical moves risky. v2.5.138 started the physical
+consolidation the v2.5.137 note deferred:
+
+- `tests/fixtures/` package created; the shared `signal`/`trade`
+  builders live in `tests/fixtures/trade_builders.py`. New shared
+  helpers go there, not in test modules.
+- First subsystem merge done: the analytics-contract + history-cohort
+  pair is now `test_analytics_contracts.py` (14 tests, none lost).
+- Per-file timing: `tests/timing_report.py` runs every module in a
+  subprocess and prints a slowest-first table for targeting the
+  remaining merges.
+- Remaining cross-test imports (test_v2527_live_publication,
+  test_v2517_startup_hotfix, test_risk_manager, test_v2524_web_resolution
+  fixtures) migrate to `tests/fixtures/` subsystem by subsystem behind
+  the full suite; the rest of the per-release files stay as the
+  historical regression record for their release.
+
+## Consolidation status (v2.5.137 Step 5b — bounded, superseded above)
 
 The per-release file layout is KEPT: files are grouped by the
 subsystem sections above, and sibling imports between test modules

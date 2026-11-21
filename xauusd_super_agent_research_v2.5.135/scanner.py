@@ -11,7 +11,6 @@ Changes from v3.x:
 """
 
 import time
-import csv
 import threading
 import signal
 import sys
@@ -27,8 +26,8 @@ import atexit
 from runtime_identity import require_same_account, validate_identity_digest
 
 from mt5_feed import MT5Feed
-from patterns import scan_all, Direction, PatternType, build_market_context
-from alerts import AlertDeduplicator, fire_alert, log_signal
+from patterns import scan_all, build_market_context
+from alerts import AlertDeduplicator, fire_alert
 from gui_dashboard import GUIDashboard
 from signal_filter import SignalFilter, compute_mtf_confluence, format_signal_report
 from risk_manager import RiskConfig, RiskManager, format_trade_plan
@@ -110,6 +109,39 @@ DEFAULT_CONFIG = {
 import logging
 
 log = logging.getLogger("xauusd.scanner")
+
+from scan_engine import PacketBuilders as _PacketBuilders
+from live_readiness import (
+    require_live_frames as _require_live_frames,
+    research_for_frames as _research_for_frames,
+)
+# v2.5.138 (T5b): explicit packet-builder registry. The loops
+# resolve builders through this object; exec-scope test
+# harnesses that run a loop body without module globals fall
+# back to scan_engine.builders_from_globals(scope).
+ENGINE_BUILDERS = _PacketBuilders(
+    build_candle_matrix=build_candle_matrix,
+    save_candle_matrix=save_candle_matrix,
+    build_fib_fvg_analysis=build_fib_fvg_analysis,
+    save_fib_fvg=save_fib_fvg,
+    build_smc_price_action=build_smc_price_action,
+    save_smc_price_action=save_smc_price_action,
+    build_ma_rsi_analysis=build_ma_rsi_analysis,
+    save_ma_rsi=save_ma_rsi,
+    load_gold_context=load_gold_context,
+    build_gold_intelligence=build_gold_intelligence,
+    save_gold_intelligence=save_gold_intelligence,
+    update_zone_tracker=update_zone_tracker,
+    research_for_frames=_research_for_frames,
+    build_fib_fvg_research=build_fib_fvg_research,
+    save_fib_fvg_research=save_fib_fvg_research,
+    scan_trade_radar=scan_trade_radar,
+    save_radar=save_radar,
+    build_export_snapshot=build_export_snapshot,
+    save_export_snapshot=save_export_snapshot,
+    require_live_frames=_require_live_frames,
+)
+
 
 class XAUUSDScanner:
     def _validate_runtime_account(self, account):
@@ -435,7 +467,7 @@ class XAUUSDScanner:
         self.health.candle(tf, open_time)
 
     def _loop(self):
-        from live_readiness import require_live_frames, research_for_frames
+        from live_readiness import require_live_frames
         from scan_engine import (
             build_research_packets,
             build_shared_export_snapshot,
@@ -444,7 +476,7 @@ class XAUUSDScanner:
             fetch_frames,
             save_shared_export_snapshot,
         )
-        engine_builders = builders_from_globals(globals())
+        engine_builders = globals().get("ENGINE_BUILDERS") or builders_from_globals(globals())
         from runtime_identity import require_fresh_tick
         htf_refresh = 0
         htf_dfs = {}
