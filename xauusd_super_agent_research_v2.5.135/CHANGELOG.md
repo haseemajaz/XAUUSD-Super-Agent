@@ -4,6 +4,56 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.138
+
+The v2.5.138 programme (Bundles A–E of the v2.5.138 improvement
+audit): the contract closed at the second layer, one look actually
+enforced, scale & recovery finished, and the builder seam paid off.
+Research-only safety boundary unchanged: execution remains disabled
+everywhere; no execution path added. DB schema v7 (backup-guarded
+migration from v4/v5/v6; a v8 file is still rejected).
+
+- Bundle A (close the contract): stored-outcomes reconciliation now
+  also verifies average win/loss vs total R, profit factor vs gross
+  win/loss, max drawdown vs the equity curve, EVERY curve point,
+  group total_r cross-sums, the Wilson win-rate interval, and
+  recent-trade pnl signs — contradictions hide the statistics, same
+  UX as v2.5.137. The Analytics (backtest) page gained the full
+  denominator and the PRELIMINARY sample-gate badge. mt5_feed no
+  longer prints MT5 account login/server/balance.
+- Bundle B (one look, actually): token DEFINITIONS now live only in
+  static/tokens.css (parallel :root blocks removed from every page
+  stylesheet, radar's forced dark colour-scheme removed); the
+  dashboard's legacy second nav and all inline <style> blocks are
+  gone (DOCS styles extracted); sub-11px text eliminated suite-wide
+  with a regression scan; chart/canvas colours read the token
+  palette in dashboard, backtest and terminal.
+- Bundle C (scale & recovery): analytics results are cached on a
+  data-version key (repeat call at 50k setups: ~1.28 s → ~0.01 s,
+  byte-identical results) and pending resolution fetches the tick
+  window once per cycle instead of per setup. Scan-cycle journals
+  carry owner + heartbeat leases (schema v7); the standalone
+  scanner journals into its own ledger with the same semantics —
+  recovery never reaps a live peer's in-flight cycle. The coverage
+  crossing check is tolerance-based (thresholds remain provisional).
+  New data_snapshot module (verified snapshot/restore of the data
+  directory) and 90-day signal-log retention.
+- Bundle D (pay the seam): the scan loops resolve builders through
+  explicit module-level ENGINE_BUILDERS registries; the ruff gate's
+  per-file suppressions for server.py/scanner.py are removed
+  (51 suppressed findings → 0). tests/fixtures/ package created and
+  the first subsystem consolidation landed (analytics contracts);
+  .coveragerc added (84% overall; server.py 41%, scanner.py 75%)
+  with new server route/error-path tests.
+- Bundle E (verification, unlocked — attempted): the Playwright
+  Chromium download was attempted once under the bundle pick; the
+  approval card timed out a fourth time, so the 48 browser suites
+  remain not run. A CI workflow file (.github/workflows/ci.yml) now
+  mirrors the local gates but has never run — the repo still has no
+  git remote; enabling it needs one push. WINDOWS_MT5_SMOKE.md gains
+  the real-feed coverage-threshold validation procedure (manual
+  gate; thresholds stay provisional until it is run).
+
 ## v2.5.137
 
 The v2.5.137 programme (Steps 0–5 of the combined improvement audit):
