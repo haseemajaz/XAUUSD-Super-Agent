@@ -35,5 +35,18 @@
 #app #bt-trades-list .bt-strat-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:12px 0;min-width:0;align-items:start}
 #app #bt-trades-list .bt-strat-row>div:nth-child(3){grid-column:1/-1;grid-row:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 #app #bt-trades-list .bt-strat-row>div:last-child{grid-column:1/-1;text-align:left!important;min-width:0!important}
-#app #bt-generated{color:var(--muted);margin-top:16px!important;text-align:left!important;overflow-wrap:anywhere}
+#app #bt-generated{color:var(--muted);font:400 14px/1.5 var(--font-ui);margin:0 0 16px;text-align:left;overflow-wrap:anywhere}
 @media(max-width:350px){#app .bt-summary-grid{grid-template-columns:minmax(0,1fr)}}
+
+#app .bt-curve-summary,#app .bt-cohort-note{font:400 14px/1.5 var(--font-ui);color:var(--muted);margin:8px 0 12px}
+#app .bt-curve-table summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue);font:650 14px/1.5 var(--font-ui)}
+#app .bt-curve-table summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#app .bt-curve-table ol{max-height:240px;overflow:auto;padding-left:26px;font:400 14px/1.5 var(--font-ui);color:var(--text)}
+#app #bt-grade-section{display:block!important}
+#app .bt-cohort{padding:12px;margin:8px 0;border:1px solid var(--bdr);border-radius:8px;background:var(--bg2);overflow-wrap:anywhere}
+#app .bt-cohort h5{font:650 14px/1.45 var(--font-ui);color:var(--text);margin:0 0 6px}
+#app .bt-cohort p{font:400 14px/1.5 var(--font-ui);color:var(--muted);margin:4px 0}
+
+#app .bt-curve-heading{font:650 14px/1.5 var(--font-ui);color:var(--text);margin-bottom:6px}
+
+#app #tab-backtest .bt-stat-sub{font:400 14px/1.5 var(--font-ui);color:var(--muted);margin-top:4px}

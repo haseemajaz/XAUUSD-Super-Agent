@@ -18,7 +18,7 @@ const SM={
   SMC:["CHoCH","BOS","Order Block","FVG","OTE","BSL @","SSL @"],
   KZ:["Killzone","London KZ","NY KZ","Pre-London","Pre-NY"],
   FIB:["Fib Golden Zone","Fib 38.2","Fib Deep","Fibonacci"],
-  PROB:["Win Probability"],
+  PROB:["Directional Score", "Win Probability"],
   BW:["Alligator","AO ","Fractal"],
   VOL:["OBV","VWAP","Volume Spike"]
 };
@@ -142,7 +142,7 @@ function toggleSetupFilter(key,el){
 //  This is the core logic that solves contradictory signals.
 //  It groups ALL signals by direction per symbol+TF combo,
 //  scores name/type category matches for one direction. Categories
-//  can overlap on a single observation and are not independent evidence.
+//  use deterministic exclusive matching; matches are not independent evidence.
 // ═══════════════════════════════════════════════════════════
 
 const CONFLUENCE_CATS = {
@@ -153,7 +153,6 @@ const CONFLUENCE_CATS = {
   candle:       s => s.type==="CANDLE",
   sr_level:     s => s.type==="SR" || s.name.includes("Round Number"),
   volume:       s => ["OBV","VWAP","Volume Spike","MFI"].some(k=>s.name.includes(k)),
-  session:      s => s.type==="SESSION" && !s.name.includes("Dead") && !s.name.includes("Avoid") && !s.name.includes("Asian"),
   ote_fvg_ob:   s => ["OTE Zone","Order Block","FVG","Fair Value"].some(k=>s.name.includes(k)),
   bill_williams:s => ["Alligator EATING","AO Zero Line"].some(k=>s.name.includes(k)),
   killzone:     s => s.type==="KILLZONE" || ["Killzone","KZ —","London KZ","NY KZ"].some(k=>s.name.includes(k)),
@@ -172,21 +171,41 @@ function setupNumber(value){
 }
 function setupEligibleRatio(value){const n=setupNumber(value);return n!==null&&n>=1.5;}
 function scoreConfluence(signals, direction){
-  const dirKey = direction==="BUY" ? "BULLISH" : "BEARISH";
-  const matched = signals.filter(s => s.direction===dirKey && setupEligibleRatio(s.rr));
-  const hit = {};
-  const reasons = [];
-  for(const cat in CONFLUENCE_CATS){
-    for(const s of matched){
-      if(!hit[cat] && CONFLUENCE_CATS[cat](s)){
-        hit[cat]=true;
-        reasons.push({cat, name:s.name, conf:s.confidence, signal:s});
-        break;
-      }
-    }
+  const dirKey=direction==="BUY"?"BULLISH":"BEARISH", chosen=new Map();
+  const cmp=(a,b)=>a<b?-1:a>b?1:0;
+  for(const s of signals){
+    if(!s||s.direction!==dirKey||!setupEligibleRatio(s.rr)||typeof s.name!=="string"||typeof s.timeframe!=="string")continue;
+    const key=JSON.stringify([s.timeframe,s.direction,s.name]), typ=typeof s.type==='string'?s.type:'';
+    const prev=chosen.get(key), prevType=typeof prev?.type==='string'?prev.type:'';
+    if(!prev||cmp(typ,prevType)<0)chosen.set(key,s);
   }
-  const score = Object.values(hit).filter(Boolean).length;
-  return {score, max:Object.keys(CONFLUENCE_CATS).length, hit, reasons, matched};
+  const matched=[...chosen.values()].sort((a,b)=>cmp(a.timeframe,b.timeframe)||cmp(a.direction,b.direction)||cmp(a.name,b.name));
+  const cats=Object.keys(CONFLUENCE_CATS), owners=new Map();
+  function assign(s,visited){
+    for(const cat of cats){
+      if(visited.has(cat)||!CONFLUENCE_CATS[cat](s))continue;
+      visited.add(cat);
+      if(!owners.has(cat)||assign(owners.get(cat),visited)){owners.set(cat,s);return true;}
+    }
+    return false;
+  }
+  for(const s of matched)assign(s,new Set());
+  const hit={},reasons=[];
+  for(const cat of cats)if(owners.has(cat)){
+    const s=owners.get(cat);hit[cat]=true;reasons.push({cat,name:s.name,conf:s.confidence,signal:s});
+  }
+  return {score:reasons.length,max:cats.length,hit,reasons,matched,policyVersion:"exclusive-matching-v2"};
+}
+
+function uniqueDirectionalSignals(signals){
+  const unique=new Map();
+  for(const s of signals){
+    if(!s||!["BULLISH","BEARISH"].includes(s.direction)||typeof s.name!=="string"||typeof s.timeframe!=="string")continue;
+    const conf=setupConfidence(s.confidence);if(conf===null)continue;
+    const key=JSON.stringify([s.timeframe,s.direction,s.name]),prior=unique.get(key);
+    if(!prior||conf>setupConfidence(prior.confidence))unique.set(key,s);
+  }
+  return [...unique.values()];
 }
 
 // Shared by the checklist and Setups session filter. This is a label-based
@@ -257,7 +276,9 @@ const SETUP_STATE = {
   notified: new Set(), // Grade A setups already toasted
   expiryMins: 30,
   requireMultiTF: false,
-  replayCache: {},    // strategy name -> backtest stats
+  replayCache: {},    // validated strategy aggregates
+  replayInfo: {status:"loading"},
+  replayGeneration: 0,
 };
 
 function updateExpiry(v){
@@ -303,16 +324,13 @@ function setupInvalidConfidenceFrames(signals){
   return ["M1","M5","M15","H1"].map(tf=>({tf,count:signals.filter(s=>s&&s.timeframe===tf&&(s.direction==="BULLISH"||s.direction==="BEARISH")&&setupConfidence(s.confidence)===null).length})).filter(x=>x.count);
 }
 function getHTFBias(signals){
-  const h1sigs = signals.filter(s => s&&s.timeframe === "H1");
-  if(h1sigs.some(s=>(s.direction==="BULLISH"||s.direction==="BEARISH")&&setupConfidence(s.confidence)===null)) return "UNAVAILABLE";
-  const htfSig = h1sigs.find(s => s.type === "HTF_BIAS" || s.name.includes("HTF Bias"));
-  if(htfSig) return ["BULLISH","BEARISH","NEUTRAL"].includes(htfSig.direction)?htfSig.direction:"UNAVAILABLE";
-  // Fallback: calculate from H1 signal mass
-  const bull = h1sigs.filter(s=>s.direction==="BULLISH").reduce((a,s)=>a+setupConfidence(s.confidence),0);
-  const bear = h1sigs.filter(s=>s.direction==="BEARISH").reduce((a,s)=>a+setupConfidence(s.confidence),0);
-  const tot = bull+bear;
-  if(!tot) return "NEUTRAL";
-  return bull/tot > 0.60 ? "BULLISH" : bear/tot > 0.60 ? "BEARISH" : "NEUTRAL";
+  // Never infer H1 context from the filtered trade-signal list.
+  const state=G.state,ctx=state?.h1_bias_context;
+  if(window.XauLiveSafety?.isFresh(state)!==true || !ctx || ctx.status!=="AVAILABLE")return "UNAVAILABLE";
+  if(!["BULLISH","BEARISH","NEUTRAL"].includes(ctx.direction))return "UNAVAILABLE";
+  const ms=contextDecisionMillis(ctx.decision_time_utc),scan=state.publication?.last_scan_epoch;
+  if(ms===null||typeof scan!=="number"||!Number.isFinite(scan)||ms>1000*(scan+1))return "UNAVAILABLE";
+  return ctx.direction;
 }
 
 // ── Estimate news risk from session signals ───────────────────
@@ -338,35 +356,52 @@ function getNewsRisk(signals){
   return {risk: false};
 }
 
-// ── Load replay stats from DB backtest ───────────────────────
+// Historical strategy aggregates are local database observations, not live trade evidence.
+function clearReplay(status){
+  SETUP_STATE.replayCache={};SETUP_STATE.replayInfo={status};
+  if(G.state&&window.XauLiveSafety?.isFresh(G.state)===true)rSetups(G.signals);
+}
 async function loadReplayStats(){
+  const generation=++SETUP_STATE.replayGeneration;
+  clearReplay('loading');
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),6000);
   try{
-    const r = await fetch("/api/db/backtest");
-    const d = await r.json();
-    if(d.ready && d.by_strategy){
-      SETUP_STATE.replayCache = d.by_strategy;
+    const r=await fetch('/api/db/backtest',{cache:'no-store',signal:controller.signal});
+    const d=await r.json();if(generation!==SETUP_STATE.replayGeneration)return;
+    const classification=window.XauStoredOutcomes?.classify(d,r.ok);
+    if(!classification||classification.kind==='unavailable')throw Error('unavailable');
+    if(classification.kind==='empty'){
+      if(!Number.isSafeInteger(d.total)||d.total<0)throw Error('invalid empty response');
+      clearReplay('empty');return;
     }
-  }catch(e){}
+    const profile=d.research_profile, state=d.research_state, stats=d.by_strategy;
+    const validProfile=profile&&profile.status==='VERIFIED_CURRENT_PROCESS'&&typeof profile.account_identity_sha256==='string'&&/^[a-f0-9]{64}$/.test(profile.account_identity_sha256)&&typeof profile.symbol==='string'&&profile.symbol.length>0;
+    const validState=state&&typeof state.history_id==='string'&&/^[a-f0-9]{32}$/.test(state.history_id)&&Number.isSafeInteger(state.revision)&&state.revision>=0;
+    const validStats=stats&&typeof stats==='object'&&!Array.isArray(stats)&&Object.values(stats).every(v=>v&&Number.isSafeInteger(v.total)&&v.total>0&&typeof v.win_rate==='number'&&Number.isFinite(v.win_rate)&&v.win_rate>=0&&v.win_rate<=100&&typeof v.total_r==='number'&&Number.isFinite(v.total_r));
+    if(!validProfile||!validState||!validStats||typeof d.generated!=='string'||!Number.isFinite(Date.parse(d.generated)))throw Error('invalid history');
+    const cohorts=Array.isArray(d.grade_cohorts)&&d.grade_cohorts.every(c=>c&&typeof c.scoring_policy==='string'&&typeof c.resolution_method==='string'&&Number.isSafeInteger(c.total)&&c.total>=0)?d.grade_cohorts:[];
+    const cohortSummary=cohorts.length?cohorts.slice(0,3).map(c=>`${c.scoring_policy} / ${c.resolution_method}: ${c.total}`).join('; ')+(cohorts.length>3?'; additional cohorts':''):'policy/method details unavailable';
+    SETUP_STATE.replayCache=stats;
+    SETUP_STATE.replayInfo={status:'ready',generated:d.generated,received:Date.now(),profile,historyId:state.history_id,cohortSummary};
+    if(G.state&&window.XauLiveSafety?.isFresh(G.state)===true)rSetups(G.signals);
+  }catch(e){if(generation===SETUP_STATE.replayGeneration)clearReplay('unavailable');}
+  finally{clearTimeout(timer);}
 }
 loadReplayStats();
-setInterval(loadReplayStats, 120000); // refresh every 2 min
+setInterval(loadReplayStats, 120000);
 
+// Exact shared grouping rules from database._sn; no fuzzy substring matching.
+function replayStrategyKey(name){
+  if(typeof name!=='string'||!name)return null;
+  if(name.includes('Resistance-Flip')||name.includes('Support-Flip'))return 'S/R Flip Retest';
+  for(const [needle,key] of [['Consolidation Breakout','Consolidation Breakout'],['EMA Trend Pullback','EMA Trend Continuation'],['Stop-Hunt Reversal','Stop-Hunt Reversal'],['CHoCH','CHoCH'],['Order Block','Order Block'],['FVG','FVG'],['OTE Zone','ICT OTE'],['Alligator','Alligator'],['EMA ','EMA Signal'],['RSI','RSI Signal'],['MACD','MACD Signal'],['Volume Spike','Volume Spike'],['Engulfing','Engulfing']])if(name.includes(needle))return key;
+  return name.length<=32?name:null;
+}
 function getReplay(stratName){
-  // Find matching strategy in cache
-  const cache = SETUP_STATE.replayCache;
-  for(const [k,v] of Object.entries(cache)){
-    if(stratName.includes(k) || k.includes(stratName.slice(0,15))){
-      return v;
-    }
-  }
-  // Try simplified name match
-  const simplified = stratName.includes("Flip") ? "S/R Flip Retest"
-    : stratName.includes("Breakout") ? "Consolidation Breakout"
-    : stratName.includes("EMA Trend") ? "EMA Trend Continuation"
-    : stratName.includes("Stop-Hunt") ? "Stop-Hunt Reversal"
-    : null;
-  if(simplified && cache[simplified]) return cache[simplified];
-  return null;
+  const info=SETUP_STATE.replayInfo, live=G.state;
+  if(info.status!=='ready'||Date.now()-info.received>150000||Date.now()<info.received||window.XauLiveSafety?.isFresh(live)!==true||live.account_identity_sha256!==info.profile.account_identity_sha256||live.symbol!==info.profile.symbol)return null;
+  const key=replayStrategyKey(stratName);
+  return key&&Object.prototype.hasOwnProperty.call(SETUP_STATE.replayCache,key)?SETUP_STATE.replayCache[key]:null;
 }
 
 // ── Fire Grade A browser notification + toast ─────────────────
@@ -412,8 +447,9 @@ function buildSetups(signals){
   ["M1","M5","M15","H1"].forEach(tf=>{
     const tfs = signals.filter(s=>s&&s.timeframe===tf);
     if(tfs.some(s=>(s.direction==="BULLISH"||s.direction==="BEARISH")&&setupConfidence(s.confidence)===null)) return;
-    const bullConf = tfs.filter(s=>s.direction==="BULLISH").reduce((a,s)=>a+setupConfidence(s.confidence),0);
-    const bearConf = tfs.filter(s=>s.direction==="BEARISH").reduce((a,s)=>a+setupConfidence(s.confidence),0);
+    const unique=uniqueDirectionalSignals(tfs);
+    const bullConf = unique.filter(s=>s.direction==="BULLISH").reduce((a,s)=>a+setupConfidence(s.confidence),0);
+    const bearConf = unique.filter(s=>s.direction==="BEARISH").reduce((a,s)=>a+setupConfidence(s.confidence),0);
     const total = bullConf+bearConf;
     if(!total) return;
     const bullPct = bullConf/total;
@@ -520,7 +556,7 @@ const CAT_META = {
   killzone:     {label:"Killzone",  cls:"session"},
   fibonacci:    {label:"Fibonacci", cls:"sr"},
   htf_bias:     {label:"HTF Bias",  cls:"trend"},
-  probability:  {label:"WinProb",   cls:"strategy"},
+  probability:  {label:"Directional score", cls:"strategy"},
 };
 
 // Summarize label-based session evidence, not the number of eligible setups.
@@ -541,11 +577,14 @@ function updateSetupSessionStatus(signals,fresh){
 // Show why some timeframes or H1 comparisons cannot be assessed, not a market verdict.
 function updateSetupDataQuality(signals,fresh){
   const box=document.getElementById('setup-data-quality'),message=document.getElementById('setup-data-quality-message'),frames=document.getElementById('setup-data-quality-frames'),h1=document.getElementById('setup-data-quality-h1');
-  const invalid=fresh?setupInvalidConfidenceFrames(signals):[],h1Unavailable=fresh&&getHTFBias(signals)==='UNAVAILABLE';
+  const h1Bias=fresh?getHTFBias(signals):'UNAVAILABLE';
+  const current=document.getElementById('setup-h1-current');
+  if(current){const ctx=G.state?.h1_bias_context;current.textContent=h1Bias==='UNAVAILABLE'?'H1 context: unavailable.':'H1 context: '+h1Bias.toLowerCase()+' · closed-candle decision '+ctx.decision_time_utc.replace('T',' ').replace(/(?:Z|\+00:00)$/,' UTC')+' · heuristic, not trade approval.';current.title=h1Bias==='UNAVAILABLE'?'':ctx.decision_time_utc;}
+  const invalid=fresh?setupInvalidConfidenceFrames(signals):[],h1Unavailable=fresh&&h1Bias==='UNAVAILABLE';
   const signature=JSON.stringify([fresh,invalid,h1Unavailable,SETUP_STATE.requireMultiTF]);
   if(box.dataset.signature===signature)return {invalid,h1Unavailable};
   box.dataset.signature=signature;box.hidden=!fresh||(!invalid.length&&!h1Unavailable);
-  message.textContent=invalid.length?'Setups are hidden for these timeframes because a directional confidence is missing, malformed or outside 0–100%.':'An H1 direction value is invalid.';
+  message.textContent=invalid.length?'Setups are hidden for these timeframes because a directional confidence is missing, malformed or outside 0–100%.':'H1 directional evidence is unavailable or invalid.';
   frames.replaceChildren();for(const item of invalid){const li=document.createElement('li');li.textContent=`${item.tf}: ${item.count} invalid directional confidence value${item.count===1?'':'s'}`;frames.appendChild(li)}
   h1.textContent=h1Unavailable?(SETUP_STATE.requireMultiTF?'H1 conflict filter on: non-H1 setups are hidden because H1 context is unavailable.':'H1 conflict filter off: other timeframes may still appear without an H1 comparison.'):'Not a feed authentication or trade approval check.';
   return {invalid,h1Unavailable};
@@ -559,7 +598,7 @@ function rSetups(signals){
   const quality=updateSetupDataQuality(signals,fresh);
   const setups=fresh?buildSetups(signals):[];
   badge.textContent=fresh?String(setups.length):"—";
-  const signature=JSON.stringify([fresh,G.setupFilters.session,signals.length,setups,quality,SETUP_STATE.requireMultiTF]);
+  const signature=JSON.stringify([fresh,G.setupFilters.session,signals.length,setups,quality,SETUP_STATE.requireMultiTF,SETUP_STATE.replayInfo]);
   if(signature===setupViewState.signature){list.querySelectorAll('.research-setup-card').forEach((el,i)=>{el.xauLead=setups[i].lead});return;}
   setupViewState.signature=signature;
   const focused=list.contains(document.activeElement)?document.activeElement:null;
@@ -597,7 +636,8 @@ function rSetups(signals){
     metric('Matched categories',`${cfl.score} / ${cfl.max}`);
     metric('Directional share',Number.isFinite(su.dirPct)?su.dirPct+'%':'Not available');
     metric('Since first qualified',su.ageMins<1?'Less than 1 min':`${su.ageMins} min`);
-    add(card,'p','setup-share-note','Directional share is confidence-weighted signal context, not a win probability.');
+    add(card,'p','setup-share-note','Directional share uses the highest confidence per unique timeframe, direction and name; it is not a win probability.');
+    add(card,'h5','setup-level-heading','Research levels');
     const levels=add(card,'dl','setup-card-levels');
     for(const [label,value] of [['Entry · USD',lead.entry],['Invalidation · USD',lead.sl],['Target · USD',lead.tp]]){
       const box=add(levels,'div','');add(box,'dt','',label);const val=signalCardPrice(value);add(box,'dd','',val==='—'?'Not available':val);
@@ -611,7 +651,7 @@ function rSetups(signals){
     add(body,'p','',`Matched categories: ${reasonLabels.length?reasonLabels.join(', '):'Not available'}.`);
     const evidence=add(body,'section','setup-evidence');
     add(evidence,'h5','setup-evidence-heading','Category evidence');
-    add(evidence,'p','setup-evidence-intro','First matching observation for each category in the current snapshot. One observation may count in multiple categories; these are not independent confirmations.');
+    add(evidence,'p','setup-evidence-intro','Each unique observation can fill at most one category. Deterministic matching does not establish independent confirmation.');
     const evidenceList=add(evidence,'ul','setup-evidence-list');
     for(const reason of cfl.reasons){
       const row=add(evidenceList,'li','setup-evidence-row');
@@ -622,15 +662,15 @@ function rSetups(signals){
     for(const reason of cfl.reasons)evidenceCounts.set(reason.signal,(evidenceCounts.get(reason.signal)||0)+1);
     const overlaps=[...evidenceCounts.values()].filter(count=>count>1);
     if(overlaps.length) add(evidence,'p','setup-evidence-overlap',`${overlaps.length} displayed observation${overlaps.length===1?'':'s'} matched ${overlaps.reduce((a,b)=>a+b,0)} categories. Category matches are not independent.`);
-    add(evidence,'p','setup-evidence-note','The Session category uses a separate broad name/type rule and may include other session-type context. It is not the session filter or independent session verification.');
+    add(evidence,'p','setup-evidence-note','Session context is assessed separately and does not contribute a directional category.');
     add(body,'p','',`Session (${su.tf}): ${su.session?.name||'Unavailable'}${su.session?.decisionTime?' · closed-candle decision '+su.session.decisionTime:''}${G.setupFilters.session?'':' · filter off'}.`);
     add(body,'p','',su.htfMatch==='unavailable'?'H1 context: unavailable; conflict filter is off.':su.htfMatch==='pass'?'H1 context: aligned.':su.htfMatch==='warn'?'H1 context: conflicts while filter is off.':su.tf==='H1'?'H1 context: comparison not applicable to H1.':'H1 context: no directional comparison available.');
     if(su.keyLvl?.hit)add(body,'p','',`Nearby level: ${su.keyLvl.name} · ${su.keyLvl.dist} USD price difference (rounded). The match may be the setup itself, not independent confirmation.`);
     if(lead.lifecycle_status)add(body,'p','',`Research lifecycle: ${String(lead.lifecycle_status)}.`);
     if(su.newsRisk?.risk)add(body,'p','setup-context-warning','Calendar-risk time/day heuristic active. This is not a verified news event or trading advice.');
-    if(su.replay&&su.replay.total>=3) add(body,'p','',`Stored similar setups: ${su.replay.total} observations · ${su.replay.win_rate}% observed win rate · ${su.replay.total_r}R total. Historical observations do not guarantee future results.`);
-    else if(su.replay&&su.replay.total>0)add(body,'p','',`${su.replay.total} stored similar observation(s); too few for a summary.`);
-    else add(body,'p','','No stored similar research history available.');
+    if(su.replay&&su.replay.total>=3) add(body,'p','',`Stored strategy group: ${su.replay.total} observations · ${su.replay.win_rate}% observed win rate · ${su.replay.total_r}R total. Source: bound research database, snapshot ${SETUP_STATE.replayInfo.generated}; History-wide policy/method cohorts: ${SETUP_STATE.replayInfo.cohortSummary}; the strategy group can mix them. Data may change after refresh; not a forecast.`);
+    else if(su.replay&&su.replay.total>0)add(body,'p','',`${su.replay.total} stored strategy-group observation(s); too few for a summary. Snapshot ${SETUP_STATE.replayInfo.generated}; policies and methods may be mixed.`);
+    else add(body,'p','',SETUP_STATE.replayInfo.status==='empty'?'No completed outcomes were reported at the last check; account matching was not verified.':SETUP_STATE.replayInfo.status==='loading'?'Stored history is being checked.':'Stored strategy history unavailable or no exact group match.');
     details.addEventListener('toggle',()=>{if(details.open)setupViewState.open.add(key);else setupViewState.open.delete(key)});
     const button=add(card,'button','setup-card-action','View signal detail');button.type='button';button.dataset.setupFocus='detail:'+key;button.addEventListener('click',()=>clickS(card.xauLead));
   }
@@ -727,9 +767,10 @@ function rTop(d){
   const stamp=typeof d.timestamp==='string'?d.timestamp:'';
   const time=/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(stamp)?stamp:'--:--:--';
   document.getElementById('cts').textContent=time;
-  const sigs=d.signals||[],sess=sigs.find(s=>s.type==='SESSION');
-  document.getElementById('sesv').textContent='—';
-  if(sess){const sn=sess.name.replace('Session','').split('(')[0].trim().split(' ').slice(0,3).join(' ');document.getElementById('sesv').textContent=sn;}
+  const sess=getSessionQuality(d.research_context,'M5',true,d.publication?.last_scan_epoch);
+  const sessionEl=document.getElementById('sesv');
+  sessionEl.textContent=sess.state==='unavailable'?'—':sess.name;
+  sessionEl.title=sess.decisionTime?'M5 closed-candle decision: '+sess.decisionTime:'M5 session context unavailable';
   const now=new Date(),dy=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   document.getElementById('sday').textContent=dy[now.getDay()]+' '+now.toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'});
 }
@@ -1026,8 +1067,8 @@ function rOps(data){
   const h=document.getElementById("ops-health"),note=document.getElementById("ops-note");
   if(h){h.textContent=health;h.style.color=color}
   const ae=document.getElementById("ops-age");if(ae)ae.textContent=age===null?"—":age<60?Math.round(age)+"s":Math.floor(age/60)+"m";
-  const tf=document.getElementById("ops-tf"),ready=data.timeframes_ready;
-  if(tf)tf.textContent=!stale&&Number.isInteger(ready)&&ready>=0&&ready<=4?ready+" / 4":"—";
+  const tf=document.getElementById("ops-tf"),ready=data.timeframes_ready,requested=data.timeframes_requested;
+  if(tf)tf.textContent=!stale&&Number.isInteger(requested)&&requested>0&&requested<=100&&Number.isInteger(ready)&&ready>=0&&ready<=requested?ready+" / "+requested:"—";
   const cy=document.getElementById("ops-cycle"),duration=data.scan_duration_ms;
   if(cy)cy.textContent=!stale&&typeof duration==="number"&&Number.isFinite(duration)&&duration>=0?duration+"ms":"—";
   if(note){
@@ -1108,7 +1149,7 @@ async function fetchRender(){
     rBias(sigs);rTFC(sigs);rSL(sigs);rSP(sigs);rPC(sigs);rSetups(sigs);rAcc(data.account);
     if(sigs.length){
       const ss=sigs.filter(s=>isSt(s.name)),best=ss.length?ss[0]:sigs[0],key=best.name+best.timeframe+best.signal;
-      if(!G.pSK.has(key)){clickS(best);addLog(best);G.pSK.add(key);if(G.pSK.size>100)G.pSK=new Set([...G.pSK].slice(-50));}
+      if(!G.pSK.has(key)){if(!G.sel)clickS(best);addLog(best);G.pSK.add(key);if(G.pSK.size>100)G.pSK=new Set([...G.pSK].slice(-50));}
     }
     G.candles=data.candles&&data.candles[G.cTF]||null;
     draw();
@@ -1301,7 +1342,7 @@ function btSetResultsView(kind, message){
   const titles={loading:'Checking stored outcomes',empty:'No completed outcomes to display',unavailable:'Stored outcomes unavailable'};
   document.getElementById('bt-state-title').textContent=titles[kind]||'';
   document.getElementById('bt-state-detail').textContent=message||'';
-  document.getElementById('bt-view-status').textContent=ready?'Saved snapshot loaded · Observations, not trade approval.':titles[kind]||'';
+  document.getElementById('bt-view-status').textContent=ready?'Saved snapshot loaded · May change between refreshes. Observations, not trade approval.':titles[kind]||'';
 }
 function btError(msg){btSetResultsView('unavailable',msg);}
 function btPresentResults(d, isCurrent){
@@ -1309,7 +1350,9 @@ function btPresentResults(d, isCurrent){
   document.getElementById('bt-mc-block').hidden=!d.monte_carlo;
   ensureChartJS(()=>{if(!isCurrent())return;btRenderEquity(d);if(d.monte_carlo)btRenderMC(d.monte_carlo);});
   btRenderStrategies(d.by_strategy||{});
-  btRenderGrades(d.by_grade||{});
+  btRenderGrades(d.by_grade||{},d.grade_cohorts);
+  const points=d.equity_curve||[];document.getElementById("bt-curve-summary").textContent=`Last ${points.length} of ${d.total_trades} completed observations in firing order; cumulative totals include earlier observations. Times are truncated to minutes. Not account equity or resolution order.`;
+  const values=document.getElementById("bt-curve-values");values.replaceChildren();for(const point of points){const li=document.createElement("li");li.textContent=`${String(point.ts||"Time unavailable")} · ${point.cum_r} R cumulative`;values.appendChild(li);}
   btRenderTF(d.by_timeframe||{});
   btRenderRecentTrades(d.recent_trades||[]);
   btRenderRegime(d.regime_recommendations||d.regime||{});
@@ -1338,6 +1381,9 @@ async function btExportJSON(){
 
 async function btClear(){
   if(!confirm('Clear all stored setup history?')) return;
+  ++SETUP_STATE.replayGeneration;clearReplay('unavailable');
+  btSavedResultsLoader?.invalidate('History may be changing. Previous statistics are hidden.');
+  try {
   const r=await fetch('/api/db/clear',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -1346,27 +1392,38 @@ async function btClear(){
   if(!r.ok){
     const d=await r.json().catch(()=>({error:'Clear failed'}));
     alert(d.error||'Clear failed');
-    return;
+    btLoadResults();loadReplayStats();return;
   }
-  btLoadResults();
+  btLoadResults();loadReplayStats();
+  } catch(e){
+    alert('Clear status unknown. Refreshing the stored history.');
+    btLoadResults();loadReplayStats();
+  }
 }
 
-function btRenderGrades(grades){
-  const el=document.getElementById('bt-grade-section');
-  if(!el) return;
-  const gc={A:'var(--green)',B:'var(--gold)',C:'var(--muted2)'};
-  el.innerHTML=['A','B','C'].filter(g=>grades[g]).map(g=>{
-    const d=grades[g],wr=d.win_rate||0,wc=wr>=55?'var(--green)':wr>=45?'var(--gold)':'var(--red)';
-    return '<div class="bt-stat" style="border-left:2px solid '+gc[g]+'"><div class="bt-stat-l">Grade '+g+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div style="font-size:7px;color:var(--muted)">'+d.total+' trades · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
-  }).join('');
+function btRenderGrades(grades,cohorts){
+  const el=document.getElementById('bt-grade-section');if(!el)return;el.replaceChildren();
+  if(!Array.isArray(cohorts)||!cohorts.length){el.textContent='Scoring-policy cohorts unavailable; grade comparisons hidden.';return;}
+  for(const c of cohorts){
+    if(!c||typeof c.scoring_policy!=='string'||typeof c.resolution_method!=='string'||!Number.isSafeInteger(c.total)||c.total<0||typeof c.comparable!=='boolean'||!c.by_grade||typeof c.by_grade!=='object'||Array.isArray(c.by_grade)){el.textContent='Invalid cohort data; grade comparisons hidden.';return;}
+    if(c.comparable&&(c.scoring_policy!=='exclusive-matching-v2'||c.resolution_method!=='sampled_bid_ask')){el.textContent='Invalid cohort data; grade comparisons hidden.';return;}
+    const box=document.createElement('section');box.className='bt-cohort';
+    const h=document.createElement('h5');h.textContent=c.scoring_policy+' · '+c.resolution_method;box.append(h);
+    const note=document.createElement('p');note.textContent=c.total+' completed observations'+(c.comparable?' · same policy and method only; not performance validation.':' · unverified policy or method; grade statistics hidden.');box.append(note);
+    if(c.comparable){for(const grade of Object.keys(c.by_grade).sort()){const x=c.by_grade[grade];if(!x)continue;if(!Number.isSafeInteger(x.total)||x.total<1||!Number.isFinite(x.win_rate)||x.win_rate<0||x.win_rate>100||!Number.isFinite(x.total_r)){el.textContent='Invalid cohort data; grade comparisons hidden.';return;}const row=document.createElement('p');row.textContent=`Grade ${grade}: ${x.total} observations · ${x.win_rate}% observed wins · ${x.total_r} R`;box.append(row);}}
+    el.append(box);
+  }
 }
 
 function btRenderTF(tfs){
   const el=document.getElementById('bt-tf-section');
   if(!el) return;
-  el.innerHTML=['M1','M5','M15','H1'].filter(tf=>tfs[tf]).map(tf=>{
-    const d=tfs[tf],wr=d.win_rate||0,wc=wr>=55?'var(--green)':wr>=45?'var(--gold)':'var(--red)';
-    return '<div class="bt-stat"><div class="bt-stat-l">'+tf+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div style="font-size:7px;color:var(--muted)">'+d.total+' · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
+  const order=['M1','M5','M15','M30','H1','H4','D1','W1'];
+  const keys=Object.keys(tfs).sort((a,b)=>{const ai=order.indexOf(a),bi=order.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b)});
+  if(!keys.length){el.textContent='Timeframe breakdown unavailable.';return;}
+  el.innerHTML=keys.map(tf=>{
+    const d=tfs[tf],wr=d.win_rate||0,wc='var(--muted)';
+    return '<div class="bt-stat"><div class="bt-stat-l">'+esc(tf)+'</div><div class="bt-stat-v" style="color:'+wc+'">'+wr+'%</div><div style="font-size:7px;color:var(--muted)">'+d.total+' · '+(d.total_r>=0?'+':'')+d.total_r+'R</div></div>';
   }).join('');
 }
 
@@ -1396,7 +1453,7 @@ function btRenderStats(d){
   const wr = d.win_rate || 0;
   const wrEl = document.getElementById('btv-wr');
   wrEl.textContent = wr.toFixed(1) + '%';
-  wrEl.style.color = btCol(wr, 55, 45);
+  wrEl.style.color = 'var(--text)';
   document.getElementById('bts-wr').textContent = (d.wins||0) + 'W / ' + (d.losses||0) + 'L / ' + (d.expired||0) + ' exp';
 
   const rEl = document.getElementById('btv-r');
@@ -1406,7 +1463,7 @@ function btRenderStats(d){
 
   const pfEl = document.getElementById('btv-pf');
   pfEl.textContent = d.profit_factor===null?'Not defined':d.profit_factor.toFixed(2);
-  pfEl.style.color = d.profit_factor===null?'var(--muted)':btCol(d.profit_factor,1.5,1.0);
+  pfEl.style.color = d.profit_factor===null?'var(--muted)':'var(--text)';
   document.getElementById('bts-pf').textContent=d.profit_factor===null?'No loss magnitude recorded; ratio is undefined.':'Positive R ÷ absolute negative R';
 
   const expEl = document.getElementById('btv-exp');
@@ -1414,7 +1471,10 @@ function btRenderStats(d){
   expEl.style.color = (d.expectancy || 0) >= 0 ? 'var(--green)' : 'var(--red)';
 
   document.getElementById('btv-tot').textContent = d.total_trades || 0;
-  document.getElementById('btv-aw').textContent = btFR(d.avg_win_r || 0);
+  const aw=document.getElementById('btv-aw');
+  aw.textContent = d.avg_win_r===null?'Not available':btFR(d.avg_win_r);
+  aw.style.color = d.avg_win_r===null?'var(--muted)':'var(--text)';
+  document.getElementById('bts-aw').textContent=d.avg_win_r===null?'No wins observed.':'Average across observed wins.';
   document.getElementById('btv-dd').textContent = '-' + (d.max_drawdown_r || 0).toFixed(2) + 'R';
 }
 
@@ -1425,18 +1485,20 @@ function btRenderEquity(d){
   const ctx = document.getElementById('bt-eq-canvas');
   if(!ctx) return;
   if(btEqChart){ btEqChart.destroy(); btEqChart = null; }
-  Chart.defaults.color = '#3d5070';
-  Chart.defaults.borderColor = '#1c2a42';
+  const colors=getComputedStyle(document.documentElement);
+  const textColor=colors.getPropertyValue('--muted').trim();
+  const lineColor=colors.getPropertyValue('--green').trim();
+  const gridColor=colors.getPropertyValue('--line').trim();
   btEqChart = new Chart(ctx.getContext('2d'), {
     type: 'line',
     data: {
       labels: vals.map((_,i) => i),
       datasets: [{
         data: vals,
-        borderColor: '#00e096',
+        borderColor: lineColor,
         borderWidth: 1.5,
         pointRadius: 0,
-        tension: 0.3,
+        tension: 0,
         fill: true,
         backgroundColor: (c) => {
           const g = c.chart.ctx.createLinearGradient(0,0,0,90);
@@ -1447,19 +1509,29 @@ function btRenderEquity(d){
       }]
     },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
         x: { display: false },
         y: {
-          grid: { color: 'rgba(28,42,66,.8)' },
-          ticks: { callback: v => v + 'R', font: { family: 'JetBrains Mono', size: 8 } }
+          grid: { color: gridColor },
+          ticks: { color: textColor, maxTicksLimit: 5, callback: v => v + 'R', font: { family: 'system-ui', size: 14 } }
         }
       }
     }
   });
 }
+
+window.addEventListener('xau:themechange',()=>{
+  if(!btEqChart)return;
+  const colors=getComputedStyle(document.documentElement);
+  btEqChart.options.scales.y.ticks.color=colors.getPropertyValue('--muted').trim();
+  btEqChart.options.scales.y.grid.color=colors.getPropertyValue('--line').trim();
+  btEqChart.data.datasets[0].borderColor=colors.getPropertyValue('--green').trim();
+  btEqChart.update('none');
+});
 
 function btRenderMC(mc){
   const curves = mc.sample_curves || [];
@@ -1522,10 +1594,10 @@ function btRenderStrategies(bs){
   el.innerHTML = '<div style="background:var(--bg2);border-radius:5px;padding:8px 10px;border:1px solid var(--bdr);margin-bottom:8px">' +
     entries.map(([name, s]) => {
       const wr = s.win_rate || 0;
-      const wc = btCol(wr, 55, 45);
-      const verdict = wr >= 55 ? 'EDGE' : wr >= 45 ? 'MARGINAL' : 'AVOID';
-      const vc = wr >= 55 ? 'var(--green)' : wr >= 45 ? 'var(--gold)' : 'var(--red)';
-      const rc = (s.total_r || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+      const wc = 'var(--muted)';
+      const verdict = s.total + ' observed';
+      const vc = 'var(--muted)';
+      const rc = 'var(--text)';
       return `<div class="bt-strat-row">
         <div class="bt-strat-name">${esc(name)}</div>
         <div class="bt-strat-bar-wrap"><div class="bt-strat-bar" style="width:${wr}%;background:${wc}"></div></div>
