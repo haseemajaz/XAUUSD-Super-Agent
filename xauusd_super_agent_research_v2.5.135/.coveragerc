@@ -8,7 +8,6 @@
 # harness, so server.py's figure is a lower bound.
 [run]
 branch = False
-source = .
 omit =
     */tests/*
     */archive/*
@@ -18,3 +17,6 @@ omit =
 [report]
 skip_empty = True
 sort = Cover
+# One harness executes the project directory itself as a module;
+# its pseudo-file has no source to display.
+ignore_errors = True

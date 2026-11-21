@@ -82,3 +82,52 @@ For each case, record time, steps, expected result, observed result, pass/fail, 
 | | | | | | |
 
 **Release decision:** list unresolved issues and their owners. Do not treat synthetic tests, a successful connection, or this checklist as authorization for live trading.
+
+---
+
+# Coverage-threshold validation against the real feed (v2.5.138, Bundle E)
+
+The quote-coverage thresholds in `quote_coverage.DEFAULT_CONFIG`
+(`max_gap_seconds = 300`, `min_samples = 2`) are **provisional** — they
+were set without real feed data and must not be treated as validated
+until this procedure has been run and its results recorded here. This
+is a manual gate: it needs a live MT5 DEMO feed over several sessions.
+
+## What to capture
+- [ ] Run the server against the DEMO feed for at least 5 trading days,
+      covering: the daily session break, a weekend reopen, and at least
+      one low-liquidity window (e.g. the hour before the US close).
+- [ ] Keep the data directory. From it, export the coverage evidence:
+      the `setup_coverage` rows (state, max_gap_seconds observed,
+      sample counts) and the `price_ticks` span for the same period.
+- [ ] Note any broker-side outages or terminal disconnects in the same
+      window (MT5 Journal tab) so legitimate gaps are explainable.
+
+## How the thresholds would be assessed
+- [ ] Distribution check: plot/tabulate the observed in-window gap
+      distribution for resolved setups. The 300 s default is supported
+      only if normal operation (excluding documented outages/breaks)
+      rarely produces in-window gaps above it; session breaks are
+      expected to exceed it and are handled as window boundaries, not
+      coverage failures — confirm the recorded states reflect that.
+- [ ] False-insufficient rate: setups classified
+      `insufficient-or-unknown` whose crossing is visible in the raw
+      tick export should be near zero; each one is evidence the gap
+      threshold (or the sampling cadence) is too strict.
+- [ ] False-observed check: sample 20 `observed-crossing` setups and
+      verify the crossing tick exists in the broker tick export within
+      the recorded window.
+- [ ] `min_samples = 2`: confirm resolved setups in normal operation
+      essentially always carry >= 2 samples in-window; if the feed's
+      tick cadence makes 2 samples unreliable at the edges, record the
+      observed minimum distribution before changing anything.
+
+## Recording the outcome
+- [ ] Record: feed/broker, dates covered, number of resolved setups,
+      observed gap percentiles, false-insufficient count, and the
+      decision — thresholds CONFIRMED (with the data summary attached)
+      or ADJUSTED (new values + the same evidence). Until this section
+      is filled in for a release, the thresholds stay labelled
+      provisional in the code and in the UI copy.
+
+Result: NOT RUN · Feed: __________ · Dates: __________ · Notes: __________
