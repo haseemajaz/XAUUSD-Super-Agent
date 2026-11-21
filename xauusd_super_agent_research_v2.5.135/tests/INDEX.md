@@ -249,3 +249,21 @@ the full suite green between moves.
   logging/log/logger names for the 17 exec-harness files).
 - `test_v25137_step4_platform.py` — Step 4: extraction II, cache
   policy, token purge, browser --accent, ruff gate, logging counts.
+
+## Consolidation status (v2.5.137 Step 5b — bounded)
+
+The per-release file layout is KEPT: files are grouped by the
+subsystem sections above, and sibling imports between test modules
+(e.g. `from test_history_cohort_revision import trade`,
+`import test_v2517_startup_hotfix as fixtures`) make physical moves
+risky for zero behavioural gain. What was consolidated instead:
+
+- Exec-scope assembly: `tests/scope_builder.py` is the single source
+  for the logging names the 17 exec-harness files need (Step 4a);
+  the shared `run_nodes` helper and the v2516/v2525/v2528 sites use it.
+- Remaining scatter is documented, not hidden: ~190 per-release files
+  stay as the historical regression record for their release. A future
+  physical merge should go subsystem by subsystem behind the full
+  suite, starting with the v251xx regression files.
+- `test_v25137_step5_verification.py` — Step 5: patterns package
+  structure/surface/scan_all, consolidation documentation.
