@@ -24,6 +24,24 @@ from research_statistics import finite_sum, finite_mean, stored_resolved_r
 
 SCHEMA_VERSION = 3
 
+# Scan-cycle journal ownership (v2.5.138 T3): mirrors the contract of
+# database.py's journal — a staged cycle is reapable only when unowned,
+# owned by this process, or past its heartbeat lease — but lives in the
+# scanner's own store, which is deliberately isolated from the web
+# research database.
+LEDGER_PROCESS_OWNER = None  # set below, after imports
+
+
+def _ledger_owner():
+    global LEDGER_PROCESS_OWNER
+    if LEDGER_PROCESS_OWNER is None:
+        import os
+        LEDGER_PROCESS_OWNER = f"pid{os.getpid()}-{uuid.uuid4().hex[:12]}"
+    return LEDGER_PROCESS_OWNER
+
+
+DEFAULT_CYCLE_LEASE_SECONDS = 300.0
+
 
 @dataclass(frozen=True)
 class PaperAdmission:
@@ -107,6 +125,15 @@ CREATE TABLE IF NOT EXISTS runtime_profile (
 CREATE TABLE IF NOT EXISTS trade_quote_watermarks (
   trade_id INTEGER PRIMARY KEY, observed_utc TEXT NOT NULL, price REAL NOT NULL,
   FOREIGN KEY(trade_id) REFERENCES trades(id)
+);
+CREATE TABLE IF NOT EXISTS scan_cycles (
+  cycle_id TEXT PRIMARY KEY,
+  state TEXT NOT NULL DEFAULT 'staged',
+  scan_count INTEGER NOT NULL DEFAULT 0,
+  started_utc TEXT NOT NULL DEFAULT '',
+  committed_utc TEXT NOT NULL DEFAULT '',
+  owner TEXT NOT NULL DEFAULT '',
+  heartbeat_utc TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -298,6 +325,78 @@ class TradeLedger:
             if self._unusable_reason is None:
                 self._unusable_reason = 'Ledger has been closed; restart/reopen before further use'
             self.db.close()
+
+    # --- Scan-cycle journal (v2.5.138 T3) --------------------------------
+    # Same contract as database.py's journal (staged/committed markers,
+    # owner + heartbeat lease recovery), kept in the scanner's own
+    # store. Recovery annotates; it never rewrites ledger history.
+
+    def begin_cycle(self, cycle_id=None, scan_count=0, owner=None):
+        cid = str(cycle_id) if cycle_id else uuid.uuid4().hex
+        now = utc_now()
+        with self._usable_scope():
+            self.db.execute(
+                "INSERT OR IGNORE INTO scan_cycles(cycle_id,state,scan_count,started_utc,owner,heartbeat_utc) VALUES (?,?,?,?,?,?)",
+                (cid, "staged", int(scan_count), now,
+                 str(owner) if owner else _ledger_owner(), now))
+            self.db.commit()
+        return cid
+
+    def heartbeat_cycle(self, cycle_id):
+        with self._usable_scope():
+            self.db.execute(
+                "UPDATE scan_cycles SET heartbeat_utc=? WHERE cycle_id=? AND state='staged'",
+                (utc_now(), str(cycle_id)))
+            self.db.commit()
+
+    def commit_cycle(self, cycle_id):
+        now = utc_now()
+        with self._usable_scope():
+            self.db.execute(
+                "UPDATE scan_cycles SET state='committed',committed_utc=?,heartbeat_utc=? WHERE cycle_id=? AND state='staged'",
+                (now, now, str(cycle_id)))
+            self.db.commit()
+
+    def cycle_state(self, cycle_id):
+        with self._usable_scope():
+            row = self.db.execute(
+                "SELECT state FROM scan_cycles WHERE cycle_id=?",
+                (str(cycle_id),)).fetchone()
+        return row["state"] if row else None
+
+    def recover_cycles(self, lease_seconds=DEFAULT_CYCLE_LEASE_SECONDS):
+        """Reap staged cycles that are unowned, ours, or lease-expired.
+
+        A live peer process's in-flight cycle (fresh heartbeat, other
+        owner) is left untouched. Idempotent; returns the reap count."""
+        import time as _time
+        now = _time.time()
+        with self._usable_scope():
+            rows = self.db.execute(
+                "SELECT cycle_id,owner,heartbeat_utc,started_utc FROM scan_cycles WHERE state='staged'"
+            ).fetchall()
+            reapable = []
+            for row in rows:
+                owner = row["owner"] or ""
+                if owner in ("", _ledger_owner()):
+                    reapable.append(row["cycle_id"])
+                    continue
+                stamp = None
+                for value in (row["heartbeat_utc"], row["started_utc"]):
+                    try:
+                        stamp = datetime.fromisoformat(str(value)).timestamp()
+                        break
+                    except (TypeError, ValueError):
+                        continue
+                if stamp is None or now - stamp > float(lease_seconds):
+                    reapable.append(row["cycle_id"])
+            if not reapable:
+                return 0
+            cur = self.db.execute(
+                "UPDATE scan_cycles SET state='recovered_incomplete' WHERE state='staged' AND cycle_id IN (%s)"
+                % ",".join("?" * len(reapable)), reapable)
+            self.db.commit()
+            return cur.rowcount
 
     def bind_runtime_profile(self, identity, symbol, *, allow_legacy=False):
         identity = validate_identity_digest(identity)

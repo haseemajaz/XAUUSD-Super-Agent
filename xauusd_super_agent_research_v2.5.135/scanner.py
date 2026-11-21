@@ -184,6 +184,19 @@ class XAUUSDScanner:
             self.router = RegimeRouter()
             self.news = self._load_news()
             self.ledger = TradeLedger(self.cfg["ledger_path"])
+            # v2.5.138 (T3): annotate any cycle a previous scanner crash
+            # left staged in the ledger journal (lease-aware: a live
+            # peer's in-flight cycle is never reaped). Fully defensive:
+            # journal recovery must never fail scanner construction.
+            try:
+                recovered = self.ledger.recover_cycles()
+                if recovered:
+                    try:
+                        log.warning(f"[Scanner] Marked {recovered} incomplete scan cycle(s) from a previous run")
+                    except Exception:
+                        pass
+            except Exception:
+                pass
             self._flush_audit_outbox()
             self.checker = TradeChecker(
                 self.ledger, self.cfg["paper_trade_expiry_hours"]
@@ -460,6 +473,14 @@ class XAUUSDScanner:
                     raise ValueError("Live feed tick requires a broker timestamp")
                 require_fresh_tick(tick)
                 self.health.tick(tick["time"])
+                # v2.5.138 (T3): journal this cycle in the ledger before
+                # its writes; committed at the end of the iteration.
+                # Journal failures degrade to a warning, never block scans.
+                cycle_id = None
+                try:
+                    cycle_id = self.ledger.begin_cycle()
+                except Exception as exc:
+                    log.warning(f"[Scanner] Cycle journal begin degraded: {exc}")
                 checker_events = self.checker.check_tick(tick)
                 for trade_id, action in checker_events:
                     if action != "MONITOR":
@@ -752,6 +773,11 @@ class XAUUSDScanner:
 
                 elapsed = time.time() - t0
                 self.health.cycle(elapsed)
+                if cycle_id:
+                    try:
+                        self.ledger.commit_cycle(cycle_id)
+                    except Exception as exc:
+                        log.warning(f"[Scanner] Cycle journal commit degraded: {exc}")
                 self._health_counter += 1
                 if self._health_counter >= 60:
                     health = self.health.snapshot()

@@ -32,6 +32,9 @@ from datetime import datetime, timezone
 
 COVERAGE_VERSION = 1
 
+# Tolerance for "this sample IS the crossing tick" (see assess_coverage).
+CROSSING_EPSILON = 1e-6
+
 # Provisional defaults — see module docstring. max_gap_seconds: the
 # largest in-window silence still treated as continuous coverage.
 DEFAULT_CONFIG = {
@@ -95,18 +98,35 @@ def assess_coverage(samples, window_start, window_end, *, outcome,
     elif outcome in ("win", "loss"):
         # The crossing is "observed" only if coverage up to the crossing
         # is continuous: no gap above threshold anywhere in
-        # [window_start, crossing], and the crossing sample itself exists.
-        if crossing_ts is None or crossing_ts not in set(in_window):
+        # [window_start, crossing], and the crossing is anchored in the
+        # samples. v2.5.138 (T4): the anchor test is tolerance-based, not
+        # exact float equality (which silently downgraded every outcome
+        # if a resolver ever recorded a crossing from a derived
+        # timestamp). A crossing is anchored when either a sample lies
+        # within CROSSING_EPSILON of it (the same tick, allowing for
+        # float round-trips through storage — broker timestamps are
+        # second-resolution, so 1e-6 s cannot merge distinct ticks), or
+        # it falls strictly inside a bracketing sample pair whose gap is
+        # within max_gap (continuous coverage across the crossing).
+        if crossing_ts is None:
             state = "insufficient-or-unknown"
         else:
-            upto = [t for t in in_window if t <= crossing_ts]
-            seg = [window_start, *upto]
-            seg_gaps = [b - a for a, b in zip(seg, seg[1:])]
-            state = (
-                "observed-crossing"
-                if seg_gaps and max(seg_gaps) <= max_gap and len(upto) >= 1
-                else "insufficient-or-unknown"
+            sampled = any(abs(t - crossing_ts) <= CROSSING_EPSILON for t in in_window)
+            bracketed = any(
+                a < crossing_ts < b and b - a <= max_gap
+                for a, b in zip(in_window, in_window[1:])
             )
+            if not (sampled or bracketed):
+                state = "insufficient-or-unknown"
+            else:
+                upto = [t for t in in_window if t <= crossing_ts + CROSSING_EPSILON]
+                seg = [window_start, *upto]
+                seg_gaps = [b - a for a, b in zip(seg, seg[1:])]
+                state = (
+                    "observed-crossing"
+                    if seg_gaps and max(seg_gaps) <= max_gap and len(upto) >= 1
+                    else "insufficient-or-unknown"
+                )
     elif outcome == "expired":
         state = "expiry" if window_complete else "insufficient-or-unknown"
     else:

@@ -83,6 +83,10 @@ class TestBaselineManifest(unittest.TestCase):
             "requirements.txt",
             "research_backtest.py",
             "ruff.toml",
+            # v2.5.138 Bundle C (T3): the scanner's ledger gained the
+            # scan-cycle journal, so trade_ledger.py joins the changed
+            # set and leaves the untouched spot-check below.
+            "trade_ledger.py",
             "scan_engine.py",
             "scanner.py",
             "server.py",
@@ -116,7 +120,7 @@ class TestBaselineManifest(unittest.TestCase):
         # schema-v5 revision; it is now in changed_by_programme above.
         # detectors.py joined the changed set in Step 5a: its docstring
         # now points at the patterns package instead of patterns.py.)
-        for rel in ("data_manager.py", "trade_ledger.py"):
+        for rel in ("data_manager.py",):
             actual = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
             self.assertEqual(actual, entries[rel], rel)
 

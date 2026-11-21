@@ -258,6 +258,10 @@ the full suite green between moves.
 - `test_v25138_bundle_b.py` — Bundle B: tokens.css sole definition
   site, 11px font floor, single dashboard nav, no inline <style>,
   token-read chart colours.
+- `test_v25138_bundle_c.py` — Bundle C: analytics cache differential +
+  invalidation, single-fetch tick resolution, cycle-journal lease in
+  both stores, coverage crossing tolerance, snapshot/restore drill,
+  log retention.
 
 ## Consolidation status (v2.5.137 Step 5b — bounded)
 

@@ -90,7 +90,10 @@ class CoveragePersistenceTests(unittest.TestCase):
     def test_schema_v6_and_legacy_unknown(self):
         with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/.tmp-v25137") as folder:
             self._db(folder)
-            self.assertEqual(db.SCHEMA_VERSION, 6)
+            # v2.5.138 (T3): schema bumped to v7 for the cycle-journal
+            # owner/heartbeat columns; the v6-era assertions in this test
+            # (legacy coverage reads unknown) are unchanged.
+            self.assertEqual(db.SCHEMA_VERSION, 7)
             sid = db.save_setup({
                 "name": "Legacy", "direction": "BUY", "timeframe": "M5",
                 "entry": 100.0, "sl": 99.0, "tp": 102.0, "rr": 2.0,

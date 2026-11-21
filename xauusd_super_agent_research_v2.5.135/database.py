@@ -49,7 +49,7 @@ def _warn_optional_publication(key, message, *, error=None):
 DATA_DIR.mkdir(exist_ok=True)
 DB_PATH  = DATA_DIR / "scanner.db"
 _lock    = threading.Lock()
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 DEFAULT_BACKUP_RETENTION = 10
 
 SCHEMA = """
@@ -113,7 +113,9 @@ CREATE TABLE IF NOT EXISTS scan_cycles (
     state TEXT NOT NULL DEFAULT 'staged',
     scan_count INTEGER NOT NULL DEFAULT 0,
     started_utc TEXT NOT NULL DEFAULT '',
-    committed_utc TEXT NOT NULL DEFAULT ''
+    committed_utc TEXT NOT NULL DEFAULT '',
+    owner TEXT NOT NULL DEFAULT '',
+    heartbeat_utc TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_setups_fired   ON setups(fired_ts);
 CREATE INDEX IF NOT EXISTS idx_setups_outcome ON setups(outcome);
@@ -334,6 +336,12 @@ def init_db():
             for name, kind in additions.items():
                 if name not in columns:
                     conn.execute(f'ALTER TABLE price_ticks ADD COLUMN "{name}" {kind}')
+            # v2.5.138 (T3): cycle-journal ownership/lease columns.
+            cycle_columns = {row["name"] for row in conn.execute("PRAGMA table_info(scan_cycles)")}
+            for name, kind in {"owner": "TEXT NOT NULL DEFAULT ''",
+                               "heartbeat_utc": "TEXT NOT NULL DEFAULT ''"}.items():
+                if name not in cycle_columns:
+                    conn.execute(f'ALTER TABLE scan_cycles ADD COLUMN "{name}" {kind}')
             conn.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_ticks_broker_observed
                 ON price_ticks(observed_utc) WHERE time_basis='broker_observed'""")
             conn.execute("""CREATE TABLE IF NOT EXISTS research_profile (
@@ -595,9 +603,27 @@ def resolve_pending_via_ticks(feed=None):
 
     MT5 bid OHLC cannot prove SELL ask exits or boundary ordering. Do not use
     bars or receipt-time/mid-only legacy rows to invent executable outcomes.
+
+    v2.5.138 (T2): the broker tick window is fetched ONCE for the union of
+    all pending setups and sliced per setup in memory, instead of one
+    get_ticks_since query per setup (was O(pending x ticks-in-window)).
+    The per-setup slice is exactly the set the per-setup query returned
+    (fired < ts <= min(now, deadline), broker-only, ordered by ts,id), so
+    resolutions are unchanged.
     """
     now_ts = time.time()
-    for s in get_pending_setups():
+    pending = get_pending_setups()
+    shared_ticks = []
+    fired_candidates = []
+    for s in pending:
+        try:
+            fired_candidates.append(_finite_number(s['fired_ts'], 'fired'))
+        except (ValueError, TypeError, KeyError):
+            continue
+    if fired_candidates:
+        shared_ticks = get_ticks_since(min(fired_candidates), end_ts=now_ts,
+                                       broker_only=True)
+    for s in pending:
         sid=s['id']
         try:
             entry,sl,tp,fired = (_finite_number(s[k],k) for k in ('entry','stop_loss','take_profit','fired_ts'))
@@ -614,7 +640,7 @@ def resolve_pending_via_ticks(feed=None):
             continue
         deadline=fired+86400; risk=abs(entry-sl);mxf=mxa=0.;count=0;resolved=False
         sample_ts=[]
-        for tick in get_ticks_since(fired,end_ts=min(now_ts,deadline),broker_only=True):
+        for tick in (t for t in shared_ticks if fired < t['ts'] <= min(now_ts,deadline)):
             try:
                 stamp=stored_stamp(tick['observed_utc'],'stored broker timestamp')
                 ts=_finite_number(tick['ts'],'stored tick timestamp')
@@ -711,38 +737,89 @@ def coverage_summary(setup_ids):
     return counts
 
 
-# --- Scan-cycle journal (v2.5.137 Step 3b) ---------------------------------
+# --- Scan-cycle journal (v2.5.137 Step 3b; ownership/lease v2.5.138 T3) ---
 # Per-cycle writes (ticks, setups, resolutions, publication) are not one
 # transaction. The journal gives each cycle a durable ID and staged /
 # committed markers so a crash mid-cycle is detectable on restart and
 # recovery is idempotent. It does not claim cross-store atomicity.
+#
+# Ownership/lease (v2.5.138): every staged cycle carries the identity of
+# the process that began it plus a heartbeat. recover_cycles() reaps a
+# staged cycle only when it is (a) legacy/unowned, (b) owned by THIS
+# process (a same-process caller recovering at startup owns its staged
+# rows by definition), or (c) owned by another process whose heartbeat
+# is older than the lease — a live peer's in-flight cycle is never
+# mislabelled as crashed. Trade-off, stated plainly: a crashed peer's
+# cycle is annotated at the first recovery pass AFTER its lease expires
+# (default 300 s), not instantly.
 
-def begin_cycle(cycle_id=None, scan_count=0):
+PROCESS_OWNER = f"pid{os.getpid()}-{uuid.uuid4().hex[:12]}"
+DEFAULT_CYCLE_LEASE_SECONDS = 300.0
+
+
+def begin_cycle(cycle_id=None, scan_count=0, owner=None):
     """Stage a cycle and return its durable ID (generated when omitted)."""
     cid = str(cycle_id) if cycle_id else uuid.uuid4().hex
+    now = datetime.now(timezone.utc).isoformat()
     with _write_connection() as conn:
         conn.execute(
-            "INSERT OR IGNORE INTO scan_cycles(cycle_id,state,scan_count,started_utc) VALUES (?,?,?,?)",
-            (cid, "staged", int(scan_count), datetime.now(timezone.utc).isoformat()))
+            "INSERT OR IGNORE INTO scan_cycles(cycle_id,state,scan_count,started_utc,owner,heartbeat_utc) VALUES (?,?,?,?,?,?)",
+            (cid, "staged", int(scan_count), now, str(owner) if owner else PROCESS_OWNER, now))
     return cid
 
 
-def commit_cycle(cycle_id):
+def heartbeat_cycle(cycle_id):
+    """Refresh a staged cycle's lease heartbeat."""
     with _write_connection() as conn:
         conn.execute(
-            "UPDATE scan_cycles SET state='committed',committed_utc=? WHERE cycle_id=? AND state='staged'",
+            "UPDATE scan_cycles SET heartbeat_utc=? WHERE cycle_id=? AND state='staged'",
             (datetime.now(timezone.utc).isoformat(), str(cycle_id)))
 
 
-def recover_cycles():
-    """Mark every staged-but-uncommitted cycle as recovered_incomplete.
+def commit_cycle(cycle_id):
+    now = datetime.now(timezone.utc).isoformat()
+    with _write_connection() as conn:
+        conn.execute(
+            "UPDATE scan_cycles SET state='committed',committed_utc=?,heartbeat_utc=? WHERE cycle_id=? AND state='staged'",
+            (now, now, str(cycle_id)))
 
-    Returns how many cycles were marked. Idempotent: a second call marks
-    none. Research rows written by an incomplete cycle are left intact —
-    recovery annotates, it never rewrites history."""
+
+def _stamp_epoch(value):
+    try:
+        return datetime.fromisoformat(str(value)).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def recover_cycles(lease_seconds=DEFAULT_CYCLE_LEASE_SECONDS):
+    """Mark reapable staged-but-uncommitted cycles recovered_incomplete.
+
+    A staged cycle is reapable when it is unowned (legacy rows), owned
+    by this process, or its heartbeat (falling back to its start stamp)
+    is older than lease_seconds. Returns how many cycles were marked.
+    Idempotent: a second call marks none. Research rows written by an
+    incomplete cycle are left intact — recovery annotates, it never
+    rewrites history."""
+    now = time.time()
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT cycle_id,owner,heartbeat_utc,started_utc FROM scan_cycles WHERE state='staged'"
+        ).fetchall()
+    reapable = []
+    for row in rows:
+        owner = row["owner"] or ""
+        if owner in ("", PROCESS_OWNER):
+            reapable.append(row["cycle_id"])
+            continue
+        stamp = _stamp_epoch(row["heartbeat_utc"]) or _stamp_epoch(row["started_utc"])
+        if stamp is None or now - stamp > float(lease_seconds):
+            reapable.append(row["cycle_id"])
+    if not reapable:
+        return 0
     with _write_connection() as conn:
         cur = conn.execute(
-            "UPDATE scan_cycles SET state='recovered_incomplete' WHERE state='staged'")
+            "UPDATE scan_cycles SET state='recovered_incomplete' WHERE state='staged' AND cycle_id IN (%s)"
+            % ",".join("?" * len(reapable)), reapable)
         return cur.rowcount
 
 
@@ -753,8 +830,46 @@ def cycle_state(cycle_id):
     return row["state"] if row else None
 
 
+# v2.5.138 (T2): analytics result cache. The full recompute is
+# superlinear in history size (measured ~1.2 s per call at 50k setups on
+# the sandbox) and was paid on every dashboard refresh / API hit. The
+# cache key is built from cheap counters that change whenever any input
+# changes: the export-state revision (bumped by triggers on every
+# setups/signals/ticks write), the export history identity, the bound
+# research profile, the setups count/max id, and the coverage table's
+# count/latest update stamp. On a hit the stored result is deep-copied
+# (callers may mutate what they receive) and only the 'generated' read
+# stamp is refreshed — every displayed number is the cached computation.
+_analytics_cache = {"key": None, "result": None}
+
+
+def _analytics_cache_key(conn):
+    state = conn.execute(
+        "SELECT history_id,revision,clear_epoch FROM research_export_state WHERE id=1"
+    ).fetchone()
+    profile = conn.execute(
+        "SELECT account_identity_sha256,symbol,dataset_id FROM research_profile WHERE id=1"
+    ).fetchone()
+    setups = conn.execute("SELECT COUNT(*),COALESCE(MAX(id),0) FROM setups").fetchone()
+    coverage = conn.execute(
+        "SELECT COUNT(*),COALESCE(MAX(updated_utc),'') FROM setup_coverage").fetchone()
+    return (
+        tuple(state) if state else None,
+        tuple(profile) if profile else None,
+        tuple(setups),
+        tuple(coverage),
+    )
+
+
 def get_backtest_analytics():
+    import copy
     with _read_connection() as conn:
+        key = _analytics_cache_key(conn)
+        if _analytics_cache["key"] == key and _analytics_cache["result"] is not None:
+            cached = copy.deepcopy(_analytics_cache["result"])
+            if "generated" in cached:
+                cached["generated"] = datetime.now(timezone.utc).isoformat()
+            return cached
         profile = _guard_profile(conn)
         history = _export_state(conn)
         trades = [dict(r) for r in conn.execute("SELECT * FROM setups ORDER BY fired_ts ASC,id ASC").fetchall()]
@@ -765,6 +880,8 @@ def get_backtest_analytics():
     # those rows are never retroactively declared reliable.
     resolved_ids = [t["id"] for t in trades if t["outcome"] in {"win", "loss"}]
     result["coverage"] = coverage_summary(resolved_ids)
+    _analytics_cache["key"] = key
+    _analytics_cache["result"] = copy.deepcopy(result)
     return result
 
 

@@ -28,6 +28,39 @@ logging.basicConfig(
 signal_logger = logging.getLogger("signals")
 
 
+# ── Log retention (v2.5.138, audit T9) ──────────────────────
+# Signal logs are date-named (natural daily rotation) but previously
+# grew without bound. Prune files older than the retention window by
+# the date in their filename; unparseable names are never touched.
+LOG_RETENTION_DAYS = 90
+
+
+def prune_signal_logs(retention_days: int = LOG_RETENTION_DAYS, *, log_dir=None) -> int:
+    from datetime import timedelta
+    from pathlib import Path
+    directory = Path(log_dir) if log_dir else LOG_DIR
+    cutoff = datetime.now() - timedelta(days=int(retention_days))
+    removed = 0
+    for path in directory.glob("signals_*.log"):
+        try:
+            stamp = datetime.strptime(path.stem.removeprefix("signals_"), "%Y%m%d")
+        except ValueError:
+            continue
+        if stamp < cutoff:
+            try:
+                path.unlink()
+                removed += 1
+            except OSError:
+                pass
+    return removed
+
+
+try:
+    prune_signal_logs()
+except Exception:
+    pass  # retention is housekeeping; never block alert setup
+
+
 # ── Deduplication ───────────────────────────────────────────
 class AlertDeduplicator:
     """Prevents the same pattern from alerting more than once per N minutes."""
