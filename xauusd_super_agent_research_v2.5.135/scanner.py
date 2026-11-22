@@ -21,6 +21,7 @@ from pathlib import Path
 from app_paths import PROJECT_ROOT, data_path
 from build_info import VERSION
 from runtime_lease import RuntimeLease
+from cycle_heartbeat import start_cycle_heartbeat
 from runtime_workers import scanner_runtime
 import atexit
 from runtime_identity import require_same_account, validate_identity_digest
@@ -481,6 +482,7 @@ class XAUUSDScanner:
         htf_refresh = 0
         htf_dfs = {}
         fib_research_report = {}
+        cycle_hb = None  # v2.5.140 periodic journal heartbeat timer
 
         while self._running and not getattr(self, "_stop_requested", False):
             try:
@@ -513,6 +515,13 @@ class XAUUSDScanner:
                     cycle_id = self.ledger.begin_cycle()
                 except Exception as exc:
                     log.warning(f"[Scanner] Cycle journal begin degraded: {exc}")
+                # v2.5.140 (T3): periodic lease heartbeat for the whole
+                # cycle (best-effort; failure degrades to phase beats).
+                if cycle_id:
+                    try:
+                        cycle_hb = start_cycle_heartbeat(self.ledger.heartbeat_cycle, cycle_id)
+                    except Exception as exc:
+                        log.warning(f"[Scanner] Cycle heartbeat timer degraded: {exc}")
                 checker_events = self.checker.check_tick(tick)
                 for trade_id, action in checker_events:
                     if action != "MONITOR":
@@ -822,6 +831,9 @@ class XAUUSDScanner:
                         self.ledger.commit_cycle(cycle_id)
                     except Exception as exc:
                         log.warning(f"[Scanner] Cycle journal commit degraded: {exc}")
+                if cycle_hb is not None:
+                    cycle_hb.stop()
+                    cycle_hb = None
                 self._health_counter += 1
                 if self._health_counter >= 60:
                     health = self.health.snapshot()
@@ -835,6 +847,9 @@ class XAUUSDScanner:
             except KeyboardInterrupt:
                 self._shutdown()
             except Exception as e:
+                if cycle_hb is not None:
+                    cycle_hb.stop()
+                    cycle_hb = None
                 from trade_ledger import LedgerUnavailableError
                 from sqlite_resources import note_sqlite_failure
                 # Bind to a regular local: the exception variable `e` is

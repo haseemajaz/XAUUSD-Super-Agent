@@ -21,6 +21,7 @@ from backtest_artifact import validate_backtest_results, load_backtest_results
 from operational_log import warn_rate_limited
 from runtime_identity import require_same_account, require_fresh_tick
 from runtime_lease import RuntimeLease
+from cycle_heartbeat import start_cycle_heartbeat
 from runtime_workers import RuntimeWorkers
 
 log = logging.getLogger("xauusd.server")
@@ -1197,6 +1198,7 @@ def scanner_loop():
             try:
                 cycle_started = time.perf_counter()
                 cycle_id = None  # v2.5.137 cycle journal (set at DB-write stage)
+                cycle_hb = None  # v2.5.140 periodic journal heartbeat timer
                 account_before = feed.get_account()
                 # ── STEP 1: Get live tick first ──────────────────────────
                 tick = feed.get_tick()
@@ -1461,6 +1463,16 @@ def scanner_loop():
                             cycle_id = begin_cycle()
                         except Exception as exc:
                             warn_rate_limited("server_cycle_begin", f"Cycle journal begin degraded: {exc}")
+                        # v2.5.140 (T3): beat the lease periodically for
+                        # the whole cycle, not just at phase boundaries —
+                        # one long phase must not make a live cycle look
+                        # dead. Best-effort: start failure degrades to
+                        # the phase beats, never to a failed cycle.
+                        if cycle_id:
+                            try:
+                                cycle_hb = start_cycle_heartbeat(heartbeat_cycle, cycle_id)
+                            except Exception as exc:
+                                warn_rate_limited("server_cycle_heartbeat_timer", f"Cycle heartbeat timer degraded: {exc}")
                         for sig in all_signals:
                             save_all_signal(sig)
                         save_tick(cur, tick.get("bid",0), tick.get("ask",0), observed_at=tick["time"])
@@ -1531,6 +1543,9 @@ def scanner_loop():
                         commit_cycle(cycle_id)
                     except Exception as exc:
                         warn_rate_limited("server_cycle_commit", f"Cycle journal commit degraded: {exc}")
+                if cycle_hb is not None:
+                    cycle_hb.stop()
+                    cycle_hb = None
                 previous_opportunity_states = next_opportunity_states
 
                 prev_price  = cur
@@ -1541,6 +1556,9 @@ def scanner_loop():
             except KeyboardInterrupt:
                 break
             except Exception as e:
+                if cycle_hb is not None:
+                    cycle_hb.stop()
+                    cycle_hb = None
                 fib_research_report = {}
                 scan_errors += 1
                 log.error(f"[Scanner] Error #{scan_errors}: {e}")

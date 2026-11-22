@@ -350,12 +350,33 @@ class TradeLedger:
             self.db.commit()
 
     def commit_cycle(self, cycle_id):
+        """Same return contract as database.commit_cycle (v2.5.140 T3):
+        'committed', 'committed_after_recovery' when a reaped cycle's
+        owner finished after all, 'already_committed', or 'unknown'."""
         now = utc_now()
+        cid = str(cycle_id)
         with self._usable_scope():
-            self.db.execute(
+            cur = self.db.execute(
                 "UPDATE scan_cycles SET state='committed',committed_utc=?,heartbeat_utc=? WHERE cycle_id=? AND state='staged'",
-                (now, now, str(cycle_id)))
+                (now, now, cid))
+            if cur.rowcount:
+                self.db.commit()
+                return "committed"
+            cur = self.db.execute(
+                "UPDATE scan_cycles SET state='committed_after_recovery',committed_utc=?,heartbeat_utc=? WHERE cycle_id=? AND state='recovered_incomplete'",
+                (now, now, cid))
+            if cur.rowcount:
+                self.db.commit()
+                return "committed_after_recovery"
+            row = self.db.execute(
+                "SELECT state FROM scan_cycles WHERE cycle_id=?",
+                (cid,)).fetchone()
             self.db.commit()
+        if row is None:
+            return "unknown"
+        if row["state"] in ("committed", "committed_after_recovery"):
+            return "already_committed"
+        return row["state"]
 
     def cycle_state(self, cycle_id):
         with self._usable_scope():

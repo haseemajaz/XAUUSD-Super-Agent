@@ -9,10 +9,15 @@ running) plus research_export.json, with a SHA-256 manifest.
     python snapshot_cli.py restore NAME_OR_PATH
 
 Snapshots live in <data-dir>/snapshots/. Restore is deliberately
-strict: it refuses while a server or scanner holds the runtime lease
-for the data directory (stop START.bat / START_SCANNER.bat first —
-there is no override, because swapping the database under a running
-process would corrupt its view of history), and data_snapshot refuses
+strict: it refuses while a server or scanner started the standard way
+holds the runtime lease for the data directory (stop START.bat /
+START_SCANNER.bat first — there is no override, because swapping the
+database under a running process would corrupt its view of history).
+Scope of that guard, stated exactly (v2.5.140 T4): the lease is taken
+by the server/scanner entry points; tools that write the data
+directory directly without those entry points (ledger_cli, ad-hoc
+database.py scripts) do NOT hold the lease and are not detected —
+stop those too before restoring. data_snapshot refuses
 snapshots whose database schema is newer than this build supports
 before anything is swapped. The current database and export are
 preserved beside themselves on every restore. See DOCS.html
@@ -77,9 +82,11 @@ def cmd_restore(args):
     src = _resolve_snapshot(data_dir, args.snapshot)
     if not src.exists():
         raise SystemExit(f"No such snapshot: {args.snapshot}")
-    # Refuse while a server/scanner owns the data directory. The OS
-    # lock is released when the owning process exits, so holding it
-    # here proves a live process; acquiring it proves none is running.
+    # Refuse while a standard server/scanner owns the data directory.
+    # The OS lock is released when the owning process exits, so holding
+    # it here proves a live lease-holder; acquiring it proves no
+    # lease-holder is running. Lease-less direct writers are outside
+    # this guard's scope (see module docstring).
     lease = RuntimeLease(data_dir / _LEASE_NAME)
     try:
         lease.acquire()
@@ -87,7 +94,9 @@ def cmd_restore(args):
         raise SystemExit(
             "A server or scanner is running on this data directory. "
             "Stop it (START.bat / START_SCANNER.bat) before restoring; "
-            "restoring under a running process is refused.")
+            "restoring under a running process is refused. (This check "
+            "covers the app's runtime lease; also stop any tool writing "
+            "the data directory directly, e.g. ledger_cli.)")
     lease.close()
     return restore_data_dir(src, data_dir=data_dir)
 

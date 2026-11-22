@@ -802,11 +802,35 @@ def heartbeat_cycle(cycle_id):
 
 
 def commit_cycle(cycle_id):
+    """Commit a cycle and report what the journal recorded.
+
+    Returns 'committed' for a staged cycle. If the cycle had already
+    been reaped as 'recovered_incomplete' (its lease lapsed during one
+    very long phase, v2.5.140 T3) but the owner did finish, the state
+    becomes 'committed_after_recovery' — the name records both facts
+    instead of leaving a completed cycle permanently mislabelled.
+    'already_committed' for a repeat commit; 'unknown' when no such
+    cycle exists."""
     now = datetime.now(timezone.utc).isoformat()
+    cid = str(cycle_id)
     with _write_connection() as conn:
-        conn.execute(
+        cur = conn.execute(
             "UPDATE scan_cycles SET state='committed',committed_utc=?,heartbeat_utc=? WHERE cycle_id=? AND state='staged'",
-            (now, now, str(cycle_id)))
+            (now, now, cid))
+        if cur.rowcount:
+            return "committed"
+        cur = conn.execute(
+            "UPDATE scan_cycles SET state='committed_after_recovery',committed_utc=?,heartbeat_utc=? WHERE cycle_id=? AND state='recovered_incomplete'",
+            (now, now, cid))
+        if cur.rowcount:
+            return "committed_after_recovery"
+        row = conn.execute("SELECT state FROM scan_cycles WHERE cycle_id=?",
+                           (cid,)).fetchone()
+    if row is None:
+        return "unknown"
+    if row["state"] in ("committed", "committed_after_recovery"):
+        return "already_committed"
+    return row["state"]
 
 
 def _stamp_epoch(value):

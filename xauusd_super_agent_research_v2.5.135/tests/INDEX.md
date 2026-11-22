@@ -294,6 +294,10 @@ the full suite green between moves.
   'partial'), cohort by_grade total_r cross-sum, recent_trades record
   validation, research_profile validation, server heartbeat-warning
   branch.
+- `test_v25140_bundle_b.py` — Bundle B: journal truthfulness —
+  commit_cycle return vocabulary + committed_after_recovery in both
+  stores, CycleHeartbeat timer (periodic beats keep a long-phase cycle
+  unreaped), loop wiring, T4 restore-guard wording scope.
 
 ## Consolidation status (updated v2.5.138, T6)
 
