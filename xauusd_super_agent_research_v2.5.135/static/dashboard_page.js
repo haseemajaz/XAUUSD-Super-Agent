@@ -1349,17 +1349,17 @@ function btSetProg(pct, msg){
 }
 
 function btSetResultsView(kind, message){
-  const panel=document.getElementById('tab-backtest'),busy=kind==='loading',ready=kind==='ready';
+  const panel=document.getElementById('tab-backtest'),busy=kind==='loading',ready=kind==='ready'||kind==='partial';
   panel.dataset.resultsState=kind;
   const btn=document.getElementById('bt-run-btn');btn.disabled=busy;btn.textContent=busy?'Checking…':'Refresh';
   const data=document.getElementById('bt-data');data.hidden=!ready;data.style.display=ready?'block':'none';
   const idle=document.getElementById('bt-idle');idle.hidden=ready;idle.style.display=ready?'none':'block';
   document.getElementById('bt-results').setAttribute('aria-busy',String(busy));
   document.getElementById('bt-prog-wrap').style.display='none';
-  const titles={loading:'Checking stored outcomes',empty:'No completed outcomes to display',unavailable:'Stored outcomes unavailable'};
+  const titles={loading:'Checking stored outcomes',empty:'No completed outcomes to display',unavailable:'Stored outcomes unavailable',partial:'Stored outcomes — partially verified'};
   document.getElementById('bt-state-title').textContent=titles[kind]||'';
   document.getElementById('bt-state-detail').textContent=message||'';
-  document.getElementById('bt-view-status').textContent=ready?'Saved snapshot loaded · May change between refreshes. Observations, not trade approval.':titles[kind]||'';
+  document.getElementById('bt-view-status').textContent=kind==='partial'?('Saved snapshot loaded · Partially verified: '+(message||'curve beyond the recent window is not magnitude-verified')):ready?'Saved snapshot loaded · May change between refreshes. Observations, not trade approval.':titles[kind]||'';
 }
 function btError(msg){btSetResultsView('unavailable',msg);}
 function btPresentResults(d, isCurrent){

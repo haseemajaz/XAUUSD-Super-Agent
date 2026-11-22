@@ -958,9 +958,30 @@ def _analytics_from_trades(trades, profile, *, generated_at=None):
         round(min(1.0, centre+margin)*100, 1),
     ]
     eq=pk=mdd=0.0; curve=[]
-    for t in resolved:
-        eq+=t["pnl_r"]; pk=max(pk,eq); mdd=max(mdd,pk-eq)
+    # v2.5.140 (T1): curve witness + segment sums. The published curve
+    # is truncated to the last 200 points and recent_trades to the last
+    # 50, so increments outside those windows were previously checked
+    # for sign/endpoint only. The witness publishes the largest single
+    # win/loss of the full history and the max-drawdown peak/trough
+    # (cum values + trade indices), and curve_segments the cumulative R
+    # at every 50-trade boundary, so classify() can bound every
+    # published increment and anchor every in-window segment sum.
+    max_win=None; max_loss=None
+    dd_peak=0.0; dd_trough=0.0; dd_peak_at=0; dd_trough_at=0; peak_at=0
+    segments=[]
+    for idx,t in enumerate(resolved,1):
+        pnl=t["pnl_r"]
+        if t["outcome"]=="win": max_win=pnl if max_win is None else max(max_win,pnl)
+        else: max_loss=-pnl if max_loss is None else max(max_loss,-pnl)
+        eq+=pnl
+        if eq>pk: pk=eq; peak_at=idx
+        if pk-eq>mdd: mdd=pk-eq; dd_peak=pk; dd_peak_at=peak_at; dd_trough=eq; dd_trough_at=idx
         curve.append({"ts":t["fired_at"][:16],"cum_r":round(eq,3),"outcome":t["outcome"]})
+        if idx%50==0: segments.append({"trades":idx,"cum_r":round(eq,3)})
+    curve_witness={"max_win_r":round(max_win,2) if max_win is not None else None,
+                   "max_loss_r":round(max_loss,2) if max_loss is not None else None,
+                   "dd_peak_r":round(dd_peak,3),"dd_trough_r":round(dd_trough,3),
+                   "dd_peak_at":dd_peak_at,"dd_trough_at":dd_trough_at}
     strats={}
     for t in resolved:
         n=_sn(t["name"])
@@ -1025,7 +1046,8 @@ def _analytics_from_trades(trades, profile, *, generated_at=None):
             },
             "max_drawdown_r":round(mdd,2),"curve_order":"setup_firing_time",
             "grade_cohorts":cohorts,"by_strategy":so,"by_grade":go,
-            "by_timeframe":tf_stats,"equity_curve":curve[-200:],"recent_trades":recent}
+            "by_timeframe":tf_stats,"equity_curve":curve[-200:],"recent_trades":recent,
+            "curve_witness":curve_witness,"curve_segments":segments}
 
 def _sn(name):
     for k in ["Resistance-Flip","Support-Flip"]:

@@ -35,7 +35,7 @@ def _valid_packet():
          "fired_ts": 2000, "fired_at": "2026-11-18T11:00:00", "exit_ts": "2026-11-18T11:30:00",
          "resolution_method": "sampled_bid_ask", "scoring_policy": "exclusive-matching-v2"},
     ]
-    return db._analytics_from_trades(trades, "test")
+    return db._analytics_from_trades(trades, {"status": "OFFLINE_UNBOUND", "legacy_adoption": False})  # v2.5.140: classify() validates the profile claim; a bare string is a forged identity
 
 
 def _classify_with_node(packet):

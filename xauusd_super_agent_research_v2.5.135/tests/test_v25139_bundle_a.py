@@ -57,7 +57,7 @@ def _packet():
         _trade(3, "EMA Stack", "H1", "loss", -1.0),
         _trade(4, "EMA Stack", "H1", "win", 1.5),
     ]
-    packet = db._analytics_from_trades(trades, "test")
+    packet = db._analytics_from_trades(trades, {"status": "OFFLINE_UNBOUND", "legacy_adoption": False})  # v2.5.140: classify() validates the profile claim; a bare string is a forged identity
     packet["coverage"] = {"observed-crossing": 4, "insufficient-or-unknown": 0,
                           "expiry": 0, "error": 0, "unknown": 0}
     return packet

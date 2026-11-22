@@ -13,7 +13,43 @@
   // own total_r/total; both are rounded to 2dp, hence the 0.011 tolerance.
   &&(!('avg_r' in x)||(finite(x.avg_r)&&close(x.avg_r,x.total_r/x.total,.011)));
  const breakdown=x=>record(x)&&Object.values(x).every(group);
- const observation=x=>record(x)&&['name','direction','grade','timeframe','outcome'].every(k=>typeof x[k]==='string')&&['win','loss'].includes(x.outcome)&&finite(x.pnl_r);
+ const observation=x=>{
+  if(!record(x)||!['name','direction','grade','timeframe','outcome'].every(k=>typeof x[k]==='string'))return false;
+  if(!['win','loss'].includes(x.outcome)||!finite(x.pnl_r))return false;
+  // v2.5.140 (T2): the record fields the renderer shows are claims
+  // when present and are checked when present (absent fields predate
+  // their publication and stay legacy-accepted, the same pattern as
+  // the packet-level blocks). Direction is always published.
+  if(!['BUY','SELL'].includes(x.direction))return false;
+  for(const k of ['entry','sl','tp','rr','confidence'])if(k in x&&!finite(x[k]))return false;
+  if('confidence' in x&&(x.confidence<0||x.confidence>100))return false;
+  if('id' in x&&!count(x.id))return false;
+  if('method' in x&&typeof x.method!=='string')return false;
+  if('entry' in x&&'sl' in x&&'tp' in x){
+   // Mutually impossible levels are a contradictory record: a BUY
+   // must sit strictly between its stop and its target, a SELL
+   // inverted, and rr must be the reward/risk those levels imply
+   // (rr is stored unrounded by the producer; the tolerance covers
+   // broker-digit price rounding on the published levels).
+   if(x.direction==='BUY'&&!(x.sl<x.entry&&x.entry<x.tp))return false;
+   if(x.direction==='SELL'&&!(x.tp<x.entry&&x.entry<x.sl))return false;
+   if('rr' in x){
+    const risk=x.direction==='BUY'?x.entry-x.sl:x.sl-x.entry;
+    const reward=x.direction==='BUY'?x.tp-x.entry:x.entry-x.tp;
+    if(!(risk>0)||!close(x.rr,reward/risk,Math.max(.06,.03*(reward/risk))))return false;
+   }
+  }
+  // Timestamps: type-checked, and ordered when they parse (the
+  // producer writes ISO stamps; an unparseable legacy string is a
+  // display-quality issue, not a contradiction the contract rejects).
+  if('fired_at' in x&&typeof x.fired_at!=='string')return false;
+  if('exit_ts' in x&&typeof x.exit_ts!=='string')return false;
+  if('fired_at' in x&&'exit_ts' in x&&x.exit_ts!==''){
+   const f=Date.parse(x.fired_at),e=Date.parse(x.exit_ts);
+   if(Number.isFinite(f)&&Number.isFinite(e)&&e<f)return false;
+  }
+  return true;
+ };
  const totalOf=x=>Object.values(x).reduce((n,v)=>n+v.total,0);
  const winsOf=x=>Object.values(x).reduce((n,v)=>n+v.wins,0);
  const sumR=x=>Object.values(x).reduce((n,v)=>n+v.total_r,0);
@@ -75,11 +111,20 @@
   else if(d.max_drawdown_r<mddSeen-.011)return false;
   // Group R cross-sums: each breakdown's total_r values (2dp each) must
   // re-add to total_r within one rounding step per group plus one for
-  // total_r itself. (Cohort grade R is not cross-summed: no cohort R
-  // subtotal is published to check it against.)
+  // total_r itself.
   const groupsR=x=>{const n=Object.keys(x).length;return n===0||close(sumR(x),d.total_r,.005*(n+1));};
   if(!groupsR(d.by_strategy)||!groupsR(d.by_timeframe))return false;
   if(Object.keys(d.by_grade).length>0&&!groupsR(d.by_grade))return false;
+  // Cohort grade R (v2.5.140, T2 — this closes the gap earlier layers
+  // admitted in a comment): comparable cohorts partition their trades
+  // by grade, so when EVERY cohort is comparable their grade R must
+  // cross-sum to total_r exactly (rounding-aware). With a mixed packet
+  // the non-comparable cohorts' R is not published anywhere, so no
+  // exact anchor exists; their grade blocks stay group-validated only.
+  if(d.grade_cohorts.length>0&&d.grade_cohorts.every(c=>c.comparable)){
+   const n=d.grade_cohorts.reduce((m,c)=>m+Object.keys(c.by_grade).length,0);
+   if(!close(d.grade_cohorts.reduce((m,c)=>m+sumR(c.by_grade),0),d.total_r,.005*(n+1)))return false;
+  }
   // Recent observations: pnl_r signs must match their outcomes, and
   // when the published window covers every resolved trade its sum must
   // reconcile with total_r (each pnl_r is rounded to 2dp).
@@ -160,6 +205,96 @@
   }
   return true;
  }
+ // v2.5.140 reconciliation layer 4 (T1 + T2): curve witnesses and the
+ // research profile.
+ // research_profile is the packet's identity claim. The producer emits
+ // exactly two shapes (database._guard_profile): OFFLINE_UNBOUND with
+ // no identity fields, or VERIFIED_CURRENT_PROCESS carrying the
+ // account digest + symbol. A non-record profile, an unknown status,
+ // or a verified claim with a malformed digest is a forged identity.
+ // A record without a status makes no identity claim and stays
+ // legacy-accepted, as does an absent profile.
+ function profileValid(d){
+  if(d.research_profile===undefined)return true;
+  const p=d.research_profile;
+  if(!record(p))return false;
+  if(!('status' in p))return true;
+  if(p.status==='OFFLINE_UNBOUND'){
+   return !('account_identity_sha256' in p)
+    &&(!('legacy_adoption' in p)||typeof p.legacy_adoption==='boolean');
+  }
+  if(p.status==='VERIFIED_CURRENT_PROCESS'){
+   return typeof p.account_identity_sha256==='string'&&/^[a-f0-9]{64}$/.test(p.account_identity_sha256)
+    &&typeof p.symbol==='string'&&p.symbol.length>0
+    &&(!('dataset_id' in p)||(typeof p.dataset_id==='string'&&/^[a-f0-9]{32}$/.test(p.dataset_id)))
+    &&(!('legacy_adoption' in p)||typeof p.legacy_adoption==='boolean');
+  }
+  return false;
+ }
+ // Beyond-window curve magnitudes (T1). Layers 2-3 verify every
+ // increment's sign, the endpoint, and the magnitudes of the last 50
+ // increments (the recent-trades window). For total_trades > 50 the
+ // producer now also publishes curve_witness + curve_segments:
+ //  - every published increment is bounded by the full history's
+ //    largest single win/loss, themselves anchored to the reconciled
+ //    averages (a maximum is at least the mean and at most the gross);
+ //  - cum_r at every 50-trade boundary inside the published window
+ //    must equal the published curve point there, so a level shift
+ //    cannot hide inside a segment;
+ //  - max_drawdown_r must equal the witness peak-minus-trough, and
+ //    witness points inside the published window must match the curve.
+ // Stated residue: segment sums and witness points OLDER than the
+ // published window remain producer assertions (bounded by the gross
+ // win/loss totals, not independently derivable) — a packet whose
+ // producer falsifies the witness consistently with the curve is a
+ // provenance failure, which this contract has never claimed to
+ // detect (see the header note). Returns 'ok', 'partial' (witnesses
+ // absent on a >50 history: statistics reconcile but the beyond-window
+ // magnitudes are unverifiable), or false (contradictory witnesses).
+ function layer4(d){
+  if(d.total_trades<=50)return 'ok';
+  const w=d.curve_witness,segs=d.curve_segments;
+  if(w===undefined&&segs===undefined)return 'partial';
+  if(!record(w)||!Array.isArray(segs))return false;
+  const gw=d.wins>0?d.wins*d.avg_win_r:0,gl=d.losses>0?-d.losses*d.avg_loss_r:0;
+  if(d.wins>0){
+   if(!finite(w.max_win_r)||w.max_win_r<0)return false;
+   if(w.max_win_r<d.avg_win_r-.011||w.max_win_r>gw+.005*d.wins+.011)return false;
+  }else if(w.max_win_r!==null)return false;
+  if(d.losses>0){
+   if(!finite(w.max_loss_r)||w.max_loss_r<0)return false;
+   if(w.max_loss_r< -d.avg_loss_r-.011||w.max_loss_r>gl+.005*d.losses+.011)return false;
+  }else if(w.max_loss_r!==null)return false;
+  const maxUp=w.max_win_r===null?0:w.max_win_r,maxDn=w.max_loss_r===null?0:w.max_loss_r;
+  for(const t of d.recent_trades){
+   if(t.outcome==='win'&&t.pnl_r>maxUp+.011)return false;
+   if(t.outcome==='loss'&&-t.pnl_r>maxDn+.011)return false;
+  }
+  const curve=d.equity_curve,offset=d.total_trades-curve.length;
+  for(let i=0;i<curve.length;i++){
+   const base=i>0?curve[i-1].cum_r:(offset===0?0:null);
+   if(base===null)continue; // first window point of a truncated curve
+   const step=curve[i].cum_r-base;
+   if(step>maxUp+.011||step<-(maxDn+.011))return false;
+  }
+  if(segs.length!==Math.floor(d.total_trades/50))return false;
+  for(let s=0;s<segs.length;s++){
+   const seg=segs[s];
+   if(!record(seg)||seg.trades!==50*(s+1)||!finite(seg.cum_r))return false;
+   if(seg.trades>offset&&!close(seg.cum_r,curve[seg.trades-offset-1].cum_r,.011))return false;
+   if(seg.trades===d.total_trades&&!close(seg.cum_r,d.total_r,.011))return false;
+  }
+  if(!finite(w.dd_peak_r)||!finite(w.dd_trough_r)||!count(w.dd_peak_at)||!count(w.dd_trough_at))return false;
+  if(w.dd_peak_at>d.total_trades||w.dd_trough_at>d.total_trades||w.dd_trough_at<w.dd_peak_at)return false;
+  if(!close(w.dd_peak_r-w.dd_trough_r,d.max_drawdown_r,.011))return false;
+  if(w.dd_peak_r<-.011||w.dd_peak_r>gw+.005*d.wins+.011)return false;
+  if(w.dd_trough_r<-(gl+.005*d.losses+.011))return false;
+  const atVal=at=>at===0?0:(at>offset?curve[at-offset-1].cum_r:null);
+  const pv=atVal(w.dd_peak_at),tv=atVal(w.dd_trough_at);
+  if(pv!==null&&!close(w.dd_peak_r,pv,.011))return false;
+  if(tv!==null&&!close(w.dd_trough_r,tv,.011))return false;
+  return 'ok';
+ }
  function classify(d,ok){
   const invalid={kind:'unavailable',message:'The saved-results response was incomplete or inconsistent. No statistics are shown.'};
   if(!ok||!record(d)||typeof d.ready!=='boolean'||d.error){
@@ -206,8 +341,20 @@
    // comparable (non-comparable cohorts publish no grade breakdown, so
    // their wins cannot be cross-summed from the packet).
    &&(d.grade_cohorts.length===0||!d.grade_cohorts.every(c=>c.comparable)||d.grade_cohorts.reduce((n,c)=>n+winsOf(c.by_grade),0)===d.wins)
+   // Recent observations are published newest-first (fired order,
+   // minute-truncated): where adjacent timestamps both parse they
+   // must be non-increasing.
+   &&d.recent_trades.every((t,i,a)=>{if(i===0||!('fired_at' in t)||!('fired_at' in a[i-1]))return true;const cur=Date.parse(t.fired_at),prev=Date.parse(a[i-1].fired_at);return !(Number.isFinite(cur)&&Number.isFinite(prev))||cur<=prev;})
+   &&profileValid(d)
    &&layer2(d)&&layer3(d);
-  return valid?{kind:'ready',message:''}:invalid;
+  if(!valid)return invalid;
+  // v2.5.140 (T1): a >50-trade packet without curve witnesses has
+  // reconciled statistics but unverifiable beyond-window curve
+  // magnitudes; it is shown, labelled partially verified — not
+  // silently upgraded to fully verified.
+  const l4=layer4(d);
+  if(l4==='partial')return {kind:'partial',message:'Statistics reconciled, but this history is longer than the recent-trades window and the packet predates curve witnesses: equity-curve steps beyond that window are not magnitude-verified.'};
+  return l4?{kind:'ready',message:''}:invalid;
  }
  function createLoader({request,view,render,timeoutMs=6000}){
   let pending=null,controller=null,generation=0,state='idle';
@@ -225,9 +372,9 @@
      const response=await Promise.resolve().then(()=>request('/api/db/backtest',{method:'GET',cache:'no-store',signal:localController.signal}));
      const data=await response.json();if(current!==generation)return;
      const result=classify(data,response.ok);
-     if(result.kind==='ready'){
+     if(result.kind==='ready'||result.kind==='partial'){
       state='rendering';
-      render(data,()=>current===generation&&(state==='rendering'||state==='ready'));
+      render(data,()=>current===generation&&(state==='rendering'||state==='ready'||state==='partial'));
      }
      if(current!==generation)return;
      state=result.kind;view(result.kind,result.message);

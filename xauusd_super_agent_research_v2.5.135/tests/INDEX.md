@@ -286,6 +286,15 @@ the full suite green between moves.
   coverage attribution via production filenames, `.coverage` artifact
   un-tracked, inline-style caps, theme-aware tok() fallbacks.
 
+## v2.5.140 programme bundles
+
+- `test_v25140_bundle_a.py` — Bundle A: stored-outcomes reconciliation
+  layer 4 (producer curve witnesses + 50-trade segments; beyond-window
+  magnitudes bounded; witness-less truncated packets classify
+  'partial'), cohort by_grade total_r cross-sum, recent_trades record
+  validation, research_profile validation, server heartbeat-warning
+  branch.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
