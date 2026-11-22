@@ -204,11 +204,11 @@ function renderMC(mc){
   const note=document.getElementById('mc-note');
   const fmt=v=>Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:6}):'—';
   const horizon=Number.isInteger(mc.display_horizon_trades)?mc.display_horizon_trades:Math.max(0,...curves.map(c=>c.length-1));
-  note.innerHTML='<strong style="color:var(--text)">'+mc.n_simulations+' simulations · '+(Number.isFinite(mc.win_rate_used)?mc.win_rate_used+'%':'unknown')+' assumed win rate · '+mc.n_trades+' hypothetical trades</strong><br>'+
+  note.innerHTML='<strong class="u-text">'+mc.n_simulations+' simulations · '+(Number.isFinite(mc.win_rate_used)?mc.win_rate_used+'%':'unknown')+' assumed win rate · '+mc.n_trades+' hypothetical trades</strong><br>'+
     '5th percentile: '+fmt(mc.p5)+' · 50th percentile: '+fmt(mc.p50)+' · 95th percentile: '+fmt(mc.p95)+' balance units<br>'+
     'Final balance above start: '+fmt(mc.prob_profit)+'% · Final balance below 50% of start: '+fmt(mc.prob_ruin)+'%<br>'+
     'Displayed: '+curves.length+' selected paths, first '+horizon+' trades; highlighted line is their pointwise sample median, not the full-population median.<br>'+
-    '<em style="opacity:.6">Hypothetical two-point IID model; no costs, serial dependence or calibrated forecast. Terminal risk is not path-level ruin/drawdown. Nonpositive balances are absorbed; legacy missing curve points are omitted, not zero-filled.</em>';
+    '<em class="u-dim">Hypothetical two-point IID model; no costs, serial dependence or calibrated forecast. Terminal risk is not path-level ruin/drawdown. Nonpositive balances are absorbed; legacy missing curve points are omitted, not zero-filled.</em>';
   if(mcChart){mcChart.destroy();mcChart=null;}
   if(!curves.length)return;
   const labels=Array.from({length:Math.max(...curves.map(c=>c.length))},(_,i)=>i);
@@ -235,7 +235,7 @@ function renderMC(mc){
 function renderStratTable(bs){
   const tbody=document.getElementById('strat-tbody');
   tbody.innerHTML='';
-  if(!Object.keys(bs).length){tbody.innerHTML='<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:20px">No strategy data</td></tr>';return;}
+  if(!Object.keys(bs).length){tbody.innerHTML='<tr><td colspan="7" class="u-empty-cell">No strategy data</td></tr>';return;}
   Object.entries(bs).forEach(([name,s])=>{
     const wr=s.win_rate,wc=col(wr,55,45,0);
     const rc=s.total_r>=0?'var(--green)':'var(--red)';
@@ -291,15 +291,15 @@ function renderRegime(data){
     const ravoid=(r.avoid||[]);
     const col=cols[rname]||'var(--text)';
     const adx=r.adx||r.confidence_adj||'';
-    const bestHtml=rbest.map(s=>`<span class="rpill" style="color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--panel))">${esc(s)}</span>`).join('');
-    const avoidHtml=ravoid.map(s=>`<span class="rpill" style="color:var(--red);border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--panel))">${esc(s)}</span>`).join('');
+    const bestHtml=rbest.map(s=>`<span class="rpill rpill-best">${esc(s)}</span>`).join('');
+    const avoidHtml=ravoid.map(s=>`<span class="rpill rpill-avoid">${esc(s)}</span>`).join('');
     grid.innerHTML+=`<div class="rcard">
       <div class="rtf">${esc(tf)}</div>
       <div class="rname" style="color:${col}">${esc(rname)}</div>
       <div class="rdesc">${esc(rdesc)}</div>
       ${adx?`<div class="radx">ADX:${adx} Adj:${r.confidence_adj>=0?'+':''}${r.confidence_adj}%</div>`:''}
       ${bestHtml?`<div class="rbest">Best strategies</div>${bestHtml}`:''}
-      ${avoidHtml?`<div class="rbest" style="color:var(--red)">Avoid now</div>${avoidHtml}`:''}
+      ${avoidHtml?`<div class="rbest u-red">Avoid now</div>${avoidHtml}`:''}
     </div>`;
   });
 }

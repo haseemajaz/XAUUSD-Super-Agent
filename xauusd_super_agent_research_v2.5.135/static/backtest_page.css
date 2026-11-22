@@ -90,3 +90,11 @@ h2{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:2px;color
 .u-red{color:var(--red)}
 .u-gold{color:var(--gold)}
 .u-chart-240{position:relative;height:240px}
+/* v2.5.140 (V2): utilities migrated from the static inline style=
+   attributes in backtest_page.js; the remaining style= occurrences
+   there are data-driven colours/widths, capped by the scan test. */
+.u-text{color:var(--text)}
+.u-dim{opacity:.6}
+.u-empty-cell{color:var(--muted);text-align:center;padding:20px}
+.rpill-best{color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--panel))}
+.rpill-avoid{color:var(--red);border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--panel))}

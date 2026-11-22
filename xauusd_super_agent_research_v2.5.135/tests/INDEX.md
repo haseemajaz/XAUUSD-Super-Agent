@@ -1,20 +1,48 @@
-# Test suite index (v2.5.137)
+# Test suite index (v2.5.140)
 
-Generated map of the 203 test modules in this directory to the
+Generated map of the 207 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
 
 Per-release files (test_v25xx_*.py) are kept as immutable regression
 evidence for the release that introduced them; new cross-cutting tests
-should be named test_<subsystem>_*.py. Full consolidation into subsystem
-packages was NOT done in v2.5.136: several modules import each other
-(e.g. test_chart_snapshot_consistency imports test_v2527_live_publication
-fixtures) and the exec-scope harnesses resolve modules by bare name, so
-moving files would risk discovery/import breakage for no behavioural
-gain. The safe consolidation path is: (1) convert cross-test imports to
-a shared tests/fixtures package, (2) move one subsystem at a time with
-the full suite green between moves.
+should be named test_<subsystem>_*.py. This layout is PERMANENT —
+see the consolidation decision below.
+
+## Consolidation decision (v2.5.140, FINAL — audit T5)
+
+DECISION: the per-release test-file layout is accepted as the
+permanent structure of this suite. There will be no further
+consolidation tranches and no subsystem merge programme.
+
+Rationale, from three releases of evidence (v2.5.137 Step 5,
+v2.5.138 T6, v2.5.139 T5, v2.5.140 audit T5):
+
+- Incremental consolidation does not converge: after two deliberate
+  tranches the module count went UP (203 → 207), because each release
+  legitimately adds its own regression file faster than merges retire
+  old ones.
+- The remaining cross-test imports are load-bearing, not accidental:
+  harness classes (PublicationEndpointTests, scope_packets) and the
+  re-export shims are resolved by bare module name in exec-scope
+  harnesses, and one suite depends on call-time module resolution
+  through a shim. Moving files risks discovery/import breakage for
+  zero behavioural gain.
+- What consolidation was actually for — shared helpers in one place —
+  is already achieved: `tests/fixtures/` (trade_builders,
+  signal_builders, server_harness) and `tests/scope_builder.py` are
+  the shared harness. New shared helpers go there, never in a test
+  module.
+- New tests go in the motivating release's bundle file
+  (test_v25xxx_bundle_*.py) or in a subsystem file
+  (test_<subsystem>_*.py). Per-release files are not edited after
+  their release except for version-pin updates and deliberate,
+  logged behaviour changes.
+
+The historical "Consolidation status" sections below are kept as the
+record of how this decision was reached; their forward-looking plans
+are closed by this decision.
 
 ## Backtest (3)
 - `test_event_backtester.py`
@@ -298,6 +326,11 @@ the full suite green between moves.
   commit_cycle return vocabulary + committed_after_recovery in both
   stores, CycleHeartbeat timer (periodic beats keep a long-phase cycle
   unreaped), loop wiring, T4 restore-guard wording scope.
+- `test_v25140_bundle_c.py` — Bundle C: housekeeping decided — the
+  consolidation decision is recorded in this index and the forward
+  migration language is gone; backtest_page.js inline styles under
+  the scan-cap regime (static ones migrated to utility classes, the
+  6 data-driven ones capped).
 
 ## Consolidation status (updated v2.5.138, T6)
 
@@ -332,17 +365,15 @@ remain; no test file was deleted and no assertion was dropped):
   `PublicationEndpointTests` harness class and `scope_packets`
   helpers are still imported from their per-release modules, and
   the merge_scope scope-builder remains the shared exec harness.
-  Incremental plan: move harness CLASSES next (one subsystem at a
-  time, full suite green between moves), then retire the
-  re-export shims once no importer resolves through them.
+  (At the time, the plan was to move harness classes next and retire
+  the re-export shims incrementally; that plan is CLOSED by the
+  v2.5.140 consolidation decision at the top of this file — the
+  shims and imports stay as they are, permanently.)
 - Per-file timing: `tests/timing_report.py` runs every module in a
-  subprocess and prints a slowest-first table for targeting the
-  remaining merges.
-- Remaining cross-test imports (test_v2527_live_publication,
-  test_v2517_startup_hotfix, test_risk_manager, test_v2524_web_resolution
-  fixtures) migrate to `tests/fixtures/` subsystem by subsystem behind
-  the full suite; the rest of the per-release files stay as the
-  historical regression record for their release.
+  subprocess and prints a slowest-first table (kept as a diagnostic
+  tool; no longer a merge-targeting tool).
+- The rest of the per-release files stay as the historical
+  regression record for their release.
 
 ## Consolidation status (v2.5.137 Step 5b — bounded, superseded above)
 
@@ -356,8 +387,8 @@ risky for zero behavioural gain. What was consolidated instead:
   for the logging names the 17 exec-harness files need (Step 4a);
   the shared `run_nodes` helper and the v2516/v2525/v2528 sites use it.
 - Remaining scatter is documented, not hidden: ~190 per-release files
-  stay as the historical regression record for their release. A future
-  physical merge should go subsystem by subsystem behind the full
-  suite, starting with the v251xx regression files.
+  stay as the historical regression record for their release. (The
+  physical merge once contemplated here is NOT planned; the layout
+  was accepted as permanent by the v2.5.140 decision, top of file.)
 - `test_v25137_step5_verification.py` — Step 5: patterns package
   structure/surface/scan_all, consolidation documentation.
