@@ -4,6 +4,60 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.142
+
+The feature programme from the v2.5.142 improvement audit — the
+three bundles picked from its scoped feature list (FE2+FE6, FE1,
+FE3). Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; the one new route is
+read-only and the one new network behaviour is an outbound,
+off-by-default alert POST. DB schema stays v7. Coverage thresholds
+remain provisional. Bundle U (user-gated verification) is not part
+of this release: the Playwright Chromium download was not
+attempted.
+
+- FE2 (journal/health UI): the scan-cycle journal is visible for
+  the first time. `database.recent_cycles()` is its first list
+  read (with `cycle_summary_since` / `setups_resolved_since`
+  windowed companions); new read-only `GET /api/system/cycles`
+  returns the newest cycles with the 300 s lease; the dashboard
+  gains a Scan journal panel (tokens-only styling, text-labelled
+  state chips for committed / committed_after_recovery /
+  recovered_incomplete / staged incl. heartbeat-stale, the
+  plain-language recovery caption, and the honest empty state).
+  DOCS gains a "Scan journal" section.
+- FE6 (`doctor_cli.py`): a read-only first-run self-check on the
+  snapshot_cli idiom — Python version, pinned-dependency imports,
+  MetaTrader5 presence (the shared Bundle A guidance wording),
+  both databases via read-only URI + PRAGMA reads (never migrates
+  or mutates; tests assert file hashes unchanged, corrupt DB
+  included), data-dir writability, port 5000, and the docs-
+  reference extraction as a runtime check. PASS/WARN/FAIL lines;
+  exit non-zero only on FAIL. DOCS gains a "First-run check"
+  section; START_HERE gains the doctor step.
+- FE1 (webhook alerts): the standalone scanner can POST one
+  `setup_admitted` event (grade/pattern/levels/paper trade id —
+  the toast's research fields) at the existing fire_alert moment,
+  deduplicated by the AlertDeduplicator as before. New
+  `webhook_alerts.py`: stdlib urllib only, 5 s timeout,
+  fire-and-forget daemon thread (a hanging/refusing endpoint can
+  never stall or fail a scan cycle), failures rate-logged with
+  host only. Config: `--webhook-url` flag /
+  `XAUUSD_ALERT_WEBHOOK_URL`; **off by default**, no URL in
+  shipped code, no inbound surface added. The audit's optional
+  stretch events (cycle_withheld / cycle_recovered) are not
+  included — they were scoped as optional and not picked. DOCS
+  gains a "Webhook alerts" section.
+- FE3 (research digest): `digest_cli.py` renders the reconciled
+  analytics packet plus the period's resolved setups and journal
+  counts into one standalone HTML file in `data/digests/`
+  (token values inlined; no external references). Honesty states
+  are inherited from the packet's own fields — PRELIMINARY badge,
+  "Partially verified" head for witness-less long histories,
+  empty period reported as empty, unreadable DB as unavailable —
+  never upgraded. No in-app scheduler; DOCS ships the Windows
+  Task Scheduler recipe and a cron line.
+
 ## v2.5.141
 
 Bundle A ("first-run honesty") of the v2.5.141 improvement audit —
