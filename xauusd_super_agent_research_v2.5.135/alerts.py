@@ -178,7 +178,10 @@ def log_signal(pattern: Pattern):
 # ── Master fire alert ────────────────────────────────────────
 def fire_alert(pattern: Pattern,
                sound: bool = True,
-               desktop: bool = True):
+               desktop: bool = True,
+               webhook_url: str | None = None,
+               symbol: str | None = None,
+               trade_id=None):
     console_alert(pattern)
     log_signal(pattern)
     if sound:
@@ -190,3 +193,10 @@ def fire_alert(pattern: Pattern,
                      f"SL ${pattern.stop_loss:,.2f} | TP ${pattern.take_profit:,.2f} | "
                      f"Conf {pattern.confidence:.0f}%")
         )
+    if webhook_url:
+        # v2.5.142 (FE1): outbound webhook sink, off by default (no
+        # URL configured -> this branch never runs and behaviour is
+        # bit-identical). Fire-and-forget on a daemon thread inside
+        # webhook_alerts, so delivery can never stall the scan cycle.
+        from webhook_alerts import notify_setup_admitted
+        notify_setup_admitted(pattern, symbol, trade_id, webhook_url)

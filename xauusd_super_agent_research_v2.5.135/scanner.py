@@ -88,6 +88,7 @@ DEFAULT_CONFIG = {
     "min_grade":        "B",
     "alert_sound":      True,
     "alert_desktop":    True,
+    "alert_webhook_url": "",
     "alert_cooldown":   15,
     "risk_pct":         0.50,
     "max_daily_loss_pct": 2.0,
@@ -821,6 +822,9 @@ class XAUUSDScanner:
                                         p,
                                         sound=self.cfg["alert_sound"],
                                         desktop=self.cfg["alert_desktop"],
+                                        webhook_url=self.cfg.get("alert_webhook_url", ""),
+                                        symbol=self.feed.symbol,
+                                        trade_id=trade_id,
                                     )
                                     print(
                                         f"[TradeLedger] Opened paper trade "
@@ -957,6 +961,13 @@ def parse_args():
     p.add_argument("--cooldown",   default=15,  type=int)
     p.add_argument("--no-sound",   action="store_true")
     p.add_argument("--no-desktop", action="store_true")
+    # Local import: parse_args is exec'd standalone by suite harnesses
+    # with a fixed global surface, so the env default is resolved here
+    # rather than through a module-level name.
+    from webhook_alerts import configured_url as _webhook_default
+    p.add_argument("--webhook-url", default=_webhook_default(),
+                   help="POST setup_admitted alerts to this webhook URL "
+                        "(default: $XAUUSD_ALERT_WEBHOOK_URL, or off)")
     p.add_argument("--no-dashboard", action="store_true")
     p.add_argument("--bars",       default=500, type=int)
     p.add_argument("--risk-pct",   default=0.50, type=float,
@@ -1011,6 +1022,7 @@ if __name__ == "__main__":
         "alert_cooldown":  args.cooldown,
         "alert_sound":     not args.no_sound,
         "alert_desktop":   not args.no_desktop,
+        "alert_webhook_url": args.webhook_url,
         "dashboard":       not args.no_dashboard,
         "bars":            args.bars,
         "risk_pct":        args.risk_pct,

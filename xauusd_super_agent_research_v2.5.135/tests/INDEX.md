@@ -1,6 +1,6 @@
 # Test suite index (v2.5.141)
 
-Generated map of the 209 test modules in this directory to the
+Generated map of the 211 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -354,6 +354,21 @@ are closed by this decision.
   corrupt DB FAILs with hashes unchanged, newer schema FAILs).
   The panel's JS helpers are unit-tested in
   `tests/journal_panel.test.cjs` (Node suite).
+- `test_v25142_fe1.py` — FE1: webhook alerts — config resolution
+  (off by default; env var; scanner flag), payload shape,
+  disabled = no dispatch, enabled POSTs to a local receiver,
+  AlertDeduplicator parity (same setup twice -> one alert),
+  hanging/refusing endpoints never delay or raise into the alert
+  path, failure logging never leaks the full URL (host only).
+- `test_v25142_fe3.py` — FE3: research digest — headline-state
+  inheritance (PRELIMINARY badge, witness-less >50-trade packet
+  headed 'Partially verified', witnessed packet ready, not-ready
+  empty, error unavailable), fixture-packet render (period totals
+  and grade mix, coverage, journal counts, standing wording),
+  empty period as an honest empty digest, standalone output (no
+  external references, token values inlined), CLI write + bad
+  period usage error, and setups_resolved_since window semantics
+  against a seeded database.
 
 ## Consolidation status (updated v2.5.138, T6)
 
