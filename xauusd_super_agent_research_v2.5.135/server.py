@@ -89,6 +89,8 @@ try:
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
+        recent_cycles,
+        DEFAULT_CYCLE_LEASE_SECONDS,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
     )
     DB_IMPORTED = True
@@ -643,6 +645,30 @@ def api_system_status():
             "Feed checks do not authenticate the source or approve trades",
         ],
         "disclaimer": "Research and paper-trading software; not financial advice.",
+    })
+
+
+@app.route("/api/system/cycles")
+def api_system_cycles():
+    """Read-only scan-cycle journal (v2.5.142, FE2).
+
+    Surfaces the newest journal rows the dashboard's Scan journal panel
+    renders: cycle states (including committed_after_recovery and
+    recovered_incomplete), heartbeat stamps and the lease they are
+    judged against. GET only, like every read route; the host guard
+    and the mutating-request guard keep their existing posture — this
+    route adds no write surface and exposes no account identity (the
+    journal's owner field is a process label).
+    """
+    if not DB_AVAILABLE: return jsonify({"error": "DB not available"}), 503
+    try:
+        cycles = recent_cycles(20)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    return jsonify({
+        "cycles": cycles,
+        "lease_seconds": int(DEFAULT_CYCLE_LEASE_SECONDS),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
     })
 
 

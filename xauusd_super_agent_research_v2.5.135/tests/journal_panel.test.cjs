@@ -1,0 +1,11 @@
+const test=require('node:test'),assert=require('node:assert/strict'),j=require('../static/journal_panel.js');
+test('committed state chip is ok-toned and labelled in text',()=>{const i=j.stateInfo('committed',5,300);assert.equal(i.tone,'ok');assert.equal(i.label,'Committed');});
+test('committed_after_recovery is warn-toned with its own label',()=>{const i=j.stateInfo('committed_after_recovery',5,300);assert.equal(i.tone,'warn');assert.match(i.label,/recovery/i);});
+test('recovered_incomplete is warn-toned',()=>{const i=j.stateInfo('recovered_incomplete',5,300);assert.equal(i.tone,'warn');assert.match(i.label,/incomplete/i);});
+test('staged within the lease reads as in progress',()=>{const i=j.stateInfo('staged',42,300);assert.equal(i.tone,'muted');assert.equal(i.label,'In progress');});
+test('staged past the lease reads as heartbeat stale',()=>{const i=j.stateInfo('staged',301,300);assert.equal(i.tone,'warn');assert.match(i.label,/stale/i);});
+test('unknown states fall back to a muted labelled chip',()=>{const i=j.stateInfo('mystery',null,300);assert.equal(i.tone,'muted');assert.equal(i.label,'mystery');});
+test('heartbeat age parses ISO stamps and rejects junk',()=>{const now=Date.parse('2026-11-22T00:01:00Z');assert.equal(j.heartbeatAgeSeconds('2026-11-22T00:00:00Z',now),60);assert.equal(j.heartbeatAgeSeconds('not a date',now),null);assert.equal(j.heartbeatAgeSeconds('',now),null);});
+test('age formatting uses compact units',()=>{assert.equal(j.formatAge(5),'5s ago');assert.equal(j.formatAge(125),'2m ago');assert.equal(j.formatAge(7200),'2h ago');assert.equal(j.formatAge(90000),'1d ago');assert.equal(j.formatAge(null),'—');});
+test('summarise reports the honest empty state',()=>{const s=j.summarise([],Date.now(),300);assert.equal(s.empty,true);assert.equal(s.latest,null);assert.match(j.EMPTY_MESSAGE,/No scan cycles recorded yet/);});
+test('summarise surfaces the recovery caption only when earned',()=>{const now=Date.parse('2026-11-22T00:01:00Z');const plain=j.summarise([{state:'committed',heartbeat_utc:'2026-11-22T00:00:30Z'}],now,300);assert.equal(plain.caption,'');assert.equal(plain.heartbeatAge,30);const rec=j.summarise([{state:'committed_after_recovery',heartbeat_utc:'2026-11-22T00:00:30Z'}],now,300);assert.equal(rec.caption,j.RECOVERY_CAPTION);});

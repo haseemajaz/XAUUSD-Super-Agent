@@ -1,6 +1,6 @@
 # Test suite index (v2.5.141)
 
-Generated map of the 208 test modules in this directory to the
+Generated map of the 209 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -340,6 +340,20 @@ are closed by this decision.
   exits 1 with the guidance, no traceback (F2); corrupt DB at
   startup prints the recovery guidance at both entry points and
   leaves the file byte-identical (F3).
+
+## v2.5.142 programme bundles
+
+- `test_v25142_fe2_fe6.py` — FE2 + FE6: recent_cycles() journal
+  list read (ordering, limit, every state incl. a real
+  recover→commit committed_after_recovery), cycle_summary_since
+  window counts, GET /api/system/cycles route (payload shape,
+  503 without DB, GET-only, untrusted Host 403), dashboard panel
+  contract (markup, state coverage, tokens-only CSS), DOCS
+  journal/doctor sections; doctor_cli subprocess probes (fresh
+  install warns-but-passes, valid DBs pass with hashes unchanged,
+  corrupt DB FAILs with hashes unchanged, newer schema FAILs).
+  The panel's JS helpers are unit-tested in
+  `tests/journal_panel.test.cjs` (Node suite).
 
 ## Consolidation status (updated v2.5.138, T6)
 

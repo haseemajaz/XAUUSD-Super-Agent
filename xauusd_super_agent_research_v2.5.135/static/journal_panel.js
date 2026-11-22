@@ -1,0 +1,105 @@
+/* Scan journal panel (v2.5.142, FE2). Display-only; GET only.
+   Renders the web research DB's scan-cycle journal — the states the
+   v2.5.137–140 lease/recovery machinery writes — from
+   /api/system/cycles. It mutates nothing and approves nothing. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.XauJournalPanel=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const RECOVERY_CAPTION='Finished after a restart — its heartbeat had expired, and the completed result was kept.';
+ const EMPTY_MESSAGE='No scan cycles recorded yet — the journal fills as the scanner runs.';
+ function heartbeatAgeSeconds(heartbeatUtc,nowMs){
+  const t=Date.parse(heartbeatUtc);
+  if(!Number.isFinite(t)||!Number.isFinite(nowMs))return null;
+  return Math.max(0,(nowMs-t)/1000);
+ }
+ function formatAge(seconds){
+  if(seconds===null||!Number.isFinite(seconds))return '—';
+  if(seconds<60)return Math.floor(seconds)+'s ago';
+  if(seconds<3600)return Math.floor(seconds/60)+'m ago';
+  if(seconds<86400)return Math.floor(seconds/3600)+'h ago';
+  return Math.floor(seconds/86400)+'d ago';
+ }
+ /* Every journal state gets a chip: a text label (never colour alone)
+    and a tone that maps to design tokens in journal_panel.css. A staged
+    cycle whose heartbeat is older than the lease is shown stale —
+    that is exactly the condition recover_cycles() reaps on. */
+ function stateInfo(state,ageSeconds,leaseSeconds){
+  const lease=Number.isFinite(leaseSeconds)&&leaseSeconds>0?leaseSeconds:300;
+  switch(state){
+   case 'committed':return{label:'Committed',tone:'ok'};
+   case 'committed_after_recovery':return{label:'Committed after recovery',tone:'warn'};
+   case 'recovered_incomplete':return{label:'Recovered incomplete',tone:'warn'};
+   case 'staged':
+    if(ageSeconds!==null&&ageSeconds>lease)return{label:'Staged — heartbeat stale',tone:'warn'};
+    return{label:'In progress',tone:'muted'};
+   default:return{label:String(state||'Unknown'),tone:'muted'};
+  }
+ }
+ function summarise(cycles,nowMs,leaseSeconds){
+  const list=Array.isArray(cycles)?cycles:[];
+  const lease=Number.isFinite(leaseSeconds)&&leaseSeconds>0?leaseSeconds:300;
+  let caption='';
+  for(const c of list)if(c&&c.state==='committed_after_recovery'){caption=RECOVERY_CAPTION;break;}
+  if(!list.length)return{empty:true,latest:null,heartbeatAge:null,lease:lease,caption:caption};
+  const latest=list[0];
+  const age=heartbeatAgeSeconds(latest.heartbeat_utc,nowMs);
+  return{empty:false,latest:latest,heartbeatAge:age,lease:lease,caption:caption};
+ }
+ function mount(){
+  const panel=document.getElementById('journal-panel');
+  if(!panel)return;
+  const summary=document.getElementById('journal-summary'),rows=document.getElementById('journal-rows'),
+        empty=document.getElementById('journal-empty'),caption=document.getElementById('journal-caption'),
+        leaseEl=document.getElementById('journal-lease');
+  if(!summary||!rows||!empty||!caption)return;
+  let stopped=false;
+  async function refresh(){
+   if(stopped)return;
+   let data=null;
+   try{
+    const response=await fetch('/api/system/cycles',{method:'GET',cache:'no-store'});
+    if(response.ok)data=await response.json();
+   }catch(error){data=null;}
+   if(stopped)return;
+   const now=Date.now();
+   if(!data||!Array.isArray(data.cycles)){
+    summary.textContent='Scan journal unavailable. The journal is read from the research database; check the app connection.';
+    rows.replaceChildren();empty.hidden=true;caption.hidden=true;
+    return;
+   }
+   const lease=Number.isFinite(data.lease_seconds)?data.lease_seconds:300;
+   if(leaseEl)leaseEl.textContent='Heartbeat lease '+lease+'s';
+   const view=summarise(data.cycles,now,lease);
+   if(view.empty){
+    summary.textContent='No cycles yet.';
+    rows.replaceChildren();empty.hidden=false;empty.textContent=EMPTY_MESSAGE;caption.hidden=true;
+    return;
+   }
+   empty.hidden=true;
+   const info=stateInfo(view.latest.state,view.heartbeatAge,lease);
+   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+' · '+data.cycles.length+' recent cycles shown.';
+   rows.replaceChildren();
+   for(const c of data.cycles){
+    const age=heartbeatAgeSeconds(c.heartbeat_utc,now);
+    const ci=stateInfo(c.state,age,lease);
+    const tr=document.createElement('tr');
+    const started=document.createElement('td');started.textContent=String(c.started_utc||'—').replace('T',' ').slice(0,19);
+    const state=document.createElement('td');
+    const chip=document.createElement('span');chip.className='journal-chip';chip.dataset.tone=ci.tone;chip.textContent=ci.label;
+    state.append(chip);
+    const scans=document.createElement('td');scans.textContent=String(Number.isSafeInteger(c.scan_count)?c.scan_count:'—');
+    const beat=document.createElement('td');beat.textContent=formatAge(age);
+    tr.append(started,state,scans,beat);rows.append(tr);
+   }
+   if(view.caption){caption.textContent=view.caption;caption.hidden=false;}
+   else caption.hidden=true;
+  }
+  refresh();
+  const timer=setInterval(refresh,30000);
+  window.addEventListener('beforeunload',()=>{stopped=true;clearInterval(timer);},{once:true});
+ }
+ if(typeof document!=='undefined'&&document.getElementById){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
+  else mount();
+ }
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
+});

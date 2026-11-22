@@ -879,6 +879,62 @@ def cycle_state(cycle_id):
     return row["state"] if row else None
 
 
+def recent_cycles(limit=20):
+    """Newest scan-cycle journal rows, newest first (v2.5.142, FE2).
+
+    The journal's first list read: until now the only read API was
+    cycle_state() for a single known id, so the honesty machinery of
+    v2.5.137–140 (leases, recovery, committed_after_recovery) was
+    invisible outside the database file. Read-only; ordering is by
+    insertion (rowid), which matches begin order even when two cycles
+    share a start timestamp."""
+    try:
+        count = int(limit)
+    except (TypeError, ValueError):
+        count = 20
+    count = max(1, min(count, 500))
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
+            "owner,heartbeat_utc FROM scan_cycles ORDER BY rowid DESC "
+            "LIMIT ?", (count,)).fetchall()
+    return [dict(row) for row in rows]
+
+
+def cycle_summary_since(since_utc):
+    """Journal state counts for cycles started at/after a UTC stamp.
+
+    Companion to recent_cycles() for windowed summaries (the FE3
+    research digest): counts by state over the whole window, not a
+    capped recent slice. Read-only."""
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT state,COUNT(*) AS n FROM scan_cycles "
+            "WHERE started_utc>=? GROUP BY state",
+            (str(since_utc),)).fetchall()
+    counts = {row["state"]: row["n"] for row in rows}
+    counts["total"] = sum(counts.values())
+    return counts
+
+
+def setups_resolved_since(since_utc):
+    """Setups whose outcome resolved at/after a UTC stamp (v2.5.142, FE3).
+
+    Resolution time is the setup's exit stamp; rows resolved before
+    exit stamps were recorded fall back to their firing stamp, so a
+    legacy row is counted in the window it resolved-or-fired rather
+    than silently dropped. Read-only; returns plain dicts ordered by
+    resolution time."""
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT id,name,direction,timeframe,grade,outcome,pnl_r,"
+            "fired_at,exit_ts FROM setups WHERE outcome IN ('win','loss') "
+            "AND COALESCE(NULLIF(exit_ts,''),fired_at)>=? "
+            "ORDER BY COALESCE(NULLIF(exit_ts,''),fired_at) ASC,id ASC",
+            (str(since_utc),)).fetchall()
+    return [dict(row) for row in rows]
+
+
 # v2.5.138 (T2): analytics result cache. The full recompute is
 # superlinear in history size (measured ~1.2 s per call at 50k setups on
 # the sandbox) and was paid on every dashboard refresh / API hit.
