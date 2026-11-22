@@ -32,6 +32,54 @@ def data_path(name: str) -> Path:
     return DATA_DIR / name
 
 
+def print_mt5_missing_guidance() -> None:
+    """One-line guidance when the MetaTrader5 package is absent.
+
+    Shared by the entry points (v2.5.141, audit F2): the web server
+    prints the same text in its startup banner; the standalone
+    scanner prints it and exits, since it can do nothing without
+    the feed.
+    """
+    print("[STARTUP] MetaTrader5 module NOT FOUND — pip install "
+          "MetaTrader5 (Windows, alongside the MT5 terminal), "
+          "then re-run.")
+
+
+def database_error_in_chain(error) -> bool:
+    """True when a sqlite3.DatabaseError sits anywhere in the chain.
+
+    Startup entry points use this to decide whether the recovery
+    guidance below applies; the failure semantics themselves are
+    unchanged (v2.5.141, audit F3).
+    """
+    import sqlite3
+
+    seen = set()
+    current = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, sqlite3.DatabaseError):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def print_database_recovery_guidance(db_path, error, recovery_lines) -> None:
+    """Short, actionable startup message for an unreadable database.
+
+    Fail-closed behaviour is unchanged — the database file is left
+    untouched; only the user-facing surface is guided (v2.5.141,
+    audit F3). ``recovery_lines`` carries the entry-point-specific
+    restore steps, printed after the common block.
+    """
+    print(f"[STARTUP] Database could not be opened: {db_path}")
+    print(f"[STARTUP] Error: {error}")
+    print("[STARTUP] The database file was left untouched — nothing was "
+          "overwritten or deleted.")
+    for line in recovery_lines:
+        print(f"[STARTUP] {line}")
+
+
 def _note_cleanup_failure(primary, error, *, context):
     """Best-effort secondary diagnostics must never replace the primary."""
     try:

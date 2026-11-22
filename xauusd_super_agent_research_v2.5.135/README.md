@@ -30,17 +30,17 @@ See [START_HERE_SESSION_INTEGRITY.md](START_HERE_SESSION_INTEGRITY.md) for the l
 
 **Earlier bundle revision:** see `START_HERE_ACCOUNT_CURRENCY.md` for the main web dashboard’s account-currency correction and remaining legacy-interface limitation.
 
-**Current complete bundle:** see `START_HERE_DESKTOP_HISTORY.md` for this bundle’s desktop session-history enhancement and `START_HERE_v2.5.140.md` for setup.
+**Current complete bundle:** see `START_HERE_DESKTOP_HISTORY.md` for this bundle’s desktop session-history enhancement and `START_HERE_v2.5.141.md` for setup.
 
-## Current delivery — v2.5.140
+## Current delivery — v2.5.141
 
-Open [START_HERE_v2.5.140.md](START_HERE_v2.5.140.md) for the complete app, setup and validation limits. Earlier release guides, checksums and audits are historical. Execution remains disabled.
+Open [START_HERE_v2.5.141.md](START_HERE_v2.5.141.md) for the complete app, setup and validation limits. Earlier release guides, checksums and audits are historical. Execution remains disabled.
 
 ---
 
 ## Browser (Playwright) suites
 
-The 46 Playwright suites (36 desktop `tests/browser_*.cjs`, 10 browser
+The 47 Playwright suites (37 desktop `tests/browser_*.cjs`, 10 browser
 edition `browser_edition/tests/browser*.cjs`) have one documented command.
 From the package root (the folder containing this project and
 `browser_edition/`):
@@ -52,10 +52,11 @@ From the package root (the folder containing this project and
 The runner starts the browser edition server on 127.0.0.1:8766 itself,
 honours `CHROMIUM_PATH`, and reports suites that need historical
 positional arguments as SKIPPED-ARGS instead of failing them.
-**Status in v2.5.140: set up but NOT run** — the Chromium download was
-attempted once under the v2.5.140 "all of it" approval and the runtime
-approval card timed out again (sixth release), so these suites remain
-a manual gate alongside `WINDOWS_MT5_SMOKE.md`. To run them locally:
+**Status in v2.5.141: set up but NOT run** — the Chromium download
+was not attempted under this release (first-run-honesty scope only);
+across previous releases the runtime approval card timed out six
+times, so these suites remain a manual gate alongside
+`WINDOWS_MT5_SMOKE.md`. To run them locally:
 approve the download prompt when it appears, or run the three
 commands above on your own machine.
 

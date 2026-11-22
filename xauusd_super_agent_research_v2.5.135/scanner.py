@@ -13,12 +13,16 @@ Changes from v3.x:
 import time
 import threading
 import signal
+import sqlite3
 import sys
 import argparse
 import math
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from app_paths import PROJECT_ROOT, data_path
+from app_paths import (
+    PROJECT_ROOT, data_path, print_database_recovery_guidance,
+    print_mt5_missing_guidance,
+)
 from build_info import VERSION
 from runtime_lease import RuntimeLease
 from cycle_heartbeat import start_cycle_heartbeat
@@ -26,7 +30,16 @@ from runtime_workers import scanner_runtime
 import atexit
 from runtime_identity import require_same_account, validate_identity_digest
 
-from mt5_feed import MT5Feed
+try:
+    from mt5_feed import MT5Feed
+    MT5_AVAILABLE = True
+except ImportError:
+    # Mirror server.py's guard (v2.5.141, audit F2): the standalone
+    # scanner can do nothing without MetaTrader5, so a missing package
+    # must produce the one-line guidance in __main__ below, not a raw
+    # import traceback at this line.
+    MT5Feed = None
+    MT5_AVAILABLE = False
 from patterns import scan_all, build_market_context
 from alerts import AlertDeduplicator, fire_alert
 from gui_dashboard import GUIDashboard
@@ -982,6 +995,12 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args   = parse_args()
+    if not MT5_AVAILABLE:
+        # v2.5.141 (audit F2): the same guidance the web server's
+        # banner prints; the standalone scanner cannot run at all
+        # without the MetaTrader5 package, so it exits here.
+        print_mt5_missing_guidance()
+        sys.exit(1)
     config = {
         "symbol":          args.symbol,
         "timeframes":      args.tfs.split(","),
@@ -1025,4 +1044,22 @@ if __name__ == "__main__":
         print(f"[STARTUP] {exc}")
         sys.exit(1)
     with scanner_runtime(lease, register_exit=atexit.register) as owner:
-        XAUUSDScanner(config=config, runtime_owner=owner).start()
+        try:
+            XAUUSDScanner(config=config, runtime_owner=owner).start()
+        except sqlite3.DatabaseError as exc:
+            # v2.5.141 (audit F3): a corrupt/unreadable ledger DB fails
+            # closed and non-destructively (TradeLedger construction
+            # leaves the file untouched); replace the raw traceback
+            # with the recovery guidance. Semantics unchanged.
+            print_database_recovery_guidance(
+                config["ledger_path"], exc, [
+                    "Recovery: with the scanner stopped, restore a "
+                    "pre-migration backup — copies named "
+                    "<ledger>_pre_migration_v*.db sit beside the ledger "
+                    "file; copy one over the ledger file name to roll "
+                    "back.",
+                    "Or move the damaged file aside (do not delete it) "
+                    "and restart to begin a fresh ledger.",
+                    "See DOCS.html, 'Backups & snapshots'.",
+                ])
+            sys.exit(1)

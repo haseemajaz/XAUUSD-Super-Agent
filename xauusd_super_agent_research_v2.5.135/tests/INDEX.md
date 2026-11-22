@@ -1,6 +1,6 @@
-# Test suite index (v2.5.140)
+# Test suite index (v2.5.141)
 
-Generated map of the 207 test modules in this directory to the
+Generated map of the 208 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -331,6 +331,15 @@ are closed by this decision.
   migration language is gone; backtest_page.js inline styles under
   the scan-cap regime (static ones migrated to utility classes, the
   6 data-driven ones capped).
+
+## v2.5.141 programme bundles
+
+- `test_v25141_bundle_a.py` — Bundle A: first-run honesty — every
+  file named in the current START_HERE and WINDOWS_MT5_SMOKE.md
+  exists in the shipped tree (F1); scanner without MetaTrader5
+  exits 1 with the guidance, no traceback (F2); corrupt DB at
+  startup prints the recovery guidance at both entry points and
+  leaves the file byte-identical (F3).
 
 ## Consolidation status (updated v2.5.138, T6)
 

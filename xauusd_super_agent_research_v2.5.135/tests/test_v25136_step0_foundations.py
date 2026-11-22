@@ -87,6 +87,10 @@ class TestBaselineManifest(unittest.TestCase):
             # scan-cycle journal, so trade_ledger.py joins the changed
             # set and leaves the untouched spot-check below.
             "trade_ledger.py",
+            # v2.5.141 Bundle A (F3): app_paths.py gained the shared
+            # startup database-recovery guidance helpers used by both
+            # entry points, so it joins the changed set.
+            "app_paths.py",
             "scan_engine.py",
             "scanner.py",
             "server.py",

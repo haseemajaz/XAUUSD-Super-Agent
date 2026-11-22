@@ -14,7 +14,10 @@ import atexit
 from pathlib import Path
 from datetime import datetime, timezone
 from flask import Flask, jsonify, Response, request, g
-from app_paths import PROJECT_ROOT, atomic_write_json, data_path
+from app_paths import (
+    PROJECT_ROOT, atomic_write_json, data_path, database_error_in_chain,
+    print_database_recovery_guidance,
+)
 from http_safety import remote_write_allowed, same_origin, allowed_request_host
 from build_info import VERSION, provenance
 from backtest_artifact import validate_backtest_results, load_backtest_results
@@ -1667,6 +1670,20 @@ if __name__ == "__main__":
         workers = start_runtime(lease)
     except Exception as exc:
         print(f"[STARTUP] Runtime initialization blocked: {exc}")
+        if database_error_in_chain(exc):
+            # v2.5.141 (audit F3): a corrupt/unreadable research DB
+            # fails closed and non-destructively (init_db leaves the
+            # file untouched); add the recovery guidance to the
+            # one-line block message. Semantics unchanged.
+            print_database_recovery_guidance(
+                data_path("scanner.db"), exc, [
+                    "Recovery: with the app stopped, restore a snapshot:",
+                    "    python snapshot_cli.py list",
+                    "    python snapshot_cli.py restore NAME",
+                    "Pre-migration backups (scanner_pre_migration_v*.db) "
+                    "also sit beside the database in the data folder.",
+                    "See DOCS.html, 'Backups & snapshots'.",
+                ])
         sys.exit(1)
     print("=" * 54)
     print(f"  XAUUSD Pattern Scanner — Server v{VERSION}")

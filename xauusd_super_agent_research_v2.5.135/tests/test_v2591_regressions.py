@@ -173,7 +173,12 @@ class EntrypointCleanupTests(unittest.TestCase):
             scanner=Mock();scanner.start.side_effect=primary
             register=Mock(side_effect=primary if registration else None)
             from runtime_workers import scanner_runtime
-            scope={'scanner_runtime':scanner_runtime,'lease':lease,'atexit':SimpleNamespace(register=register),'XAUUSDScanner':Mock(return_value=scanner),'config':{}}
+            # v2.5.141: the __main__ tail gained a DatabaseError guard
+            # (Bundle A, F3); the exec scope carries the new names the
+            # tail references. Assertions below are unchanged.
+            import sqlite3, sys
+            from app_paths import print_database_recovery_guidance
+            scope={'scanner_runtime':scanner_runtime,'lease':lease,'atexit':SimpleNamespace(register=register),'XAUUSDScanner':Mock(return_value=scanner),'config':{},'sqlite3':sqlite3,'sys':sys,'print_database_recovery_guidance':print_database_recovery_guidance}
             try:
                 with patch.object(lease,'close',side_effect=secondary) as close:
                     seen=self.caught(lambda:exec(self.main_tail('scanner.py'),scope))

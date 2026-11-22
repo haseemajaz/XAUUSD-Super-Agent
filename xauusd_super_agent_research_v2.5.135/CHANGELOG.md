@@ -4,6 +4,42 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.141
+
+Bundle A ("first-run honesty") of the v2.5.141 improvement audit —
+the entire remaining code backlog from that audit (zero High, zero
+Medium findings; the audit's verdict is that the code side is
+finished). Research-only safety boundary unchanged: execution
+remains disabled everywhere; no execution path added. DB schema
+stays v7. Coverage thresholds remain provisional. Bundle U
+(user-gated verification) is not part of this release: the
+Playwright Chromium download was not attempted.
+
+- F1: the setup instructions named a launcher that does not exist —
+  `START_HERE` and `WINDOWS_MT5_SMOKE.md` pointed at the wrong
+  batch-file name; the web launcher is `START.bat`. Corrected in
+  the current START_HERE (`START_HERE_v2.5.141.md`) and the smoke
+  doc (historical START_HEREs are release records — left as-is).
+  New regression test (`test_v25141_bundle_a.py`): every file named
+  in the current START_HERE and the smoke doc must exist in the
+  shipped tree, so prose references are guarded like code ones.
+- F2: the standalone scanner's MetaTrader5 import is now guarded,
+  mirroring server.py: without the package, `python scanner.py`
+  prints the one-line "NOT FOUND — pip install MetaTrader5"
+  guidance and exits 1 instead of dying with a raw import
+  traceback. Behaviour with MetaTrader5 installed is unchanged.
+- F3: a corrupt/unreadable database at startup still fails closed
+  and leaves the file byte-identical (semantics unchanged), but
+  both entry points now print recovery guidance first: the
+  database path, the untouched-file guarantee, and the restore
+  path — `snapshot_cli.py restore` for the web research database,
+  the pre-migration backups beside the ledger for the standalone
+  scanner (see DOCS, "Backups & snapshots").
+- Suite-count drift corrected: the Playwright runner executes
+  **47** suites (37 desktop + 10 browser edition), not 46 —
+  corrected in README, the runner header comment, the unlock
+  checklist, and (as an erratum) the v2.5.140 entry below.
+
 ## v2.5.140
 
 The v2.5.140 programme (Bundles A–C of the v2.5.140 improvement
@@ -60,7 +96,7 @@ schema change). Coverage thresholds remain provisional.
   classes; the 6 data-driven ones are under the scan cap.
 - Bundle U (agent-side): the Playwright Chromium download was
   attempted once under this programme's approval; the runtime
-  approval card timed out (sixth release) — the 46 browser suites
+  approval card timed out (sixth release) — the 47 browser suites
   remain unrun. `XAUUSD-UNLOCK-CHECKLIST.md` (shipped alongside
   the release report) lists the user actions that unlock CI, the
   Windows/MT5 smoke session, and the real-feed threshold day.

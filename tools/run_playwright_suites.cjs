@@ -12,7 +12,7 @@
  *   - browser_edition/tests/browser*.cjs  (10 suites) against
  *     browser_edition/serve_browser.py on 127.0.0.1:8766, which the
  *     runner starts and stops itself.
- *   - the desktop tests/browser_*.cjs (36 suites) with
+ *   - the desktop tests/browser_*.cjs (37 suites) with
  *     APP_ROOT / EVIDENCE_OUT set. Some historical suites take extra
  *     positional arguments (root, out, 'before'); those are reported as
  *     SKIPPED-ARGS rather than failed, with the reason printed.

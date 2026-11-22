@@ -6,14 +6,14 @@ real Windows machine with MetaTrader 5 and cannot be automated from the
 build sandbox. Run them once per release, on a **DEMO** account, and record
 the result at the bottom of this file.
 
-Release: v2.5.140 · Machine: __________ · MT5 build: ______ · Date: ______
+Release: v2.5.141 · Machine: __________ · MT5 build: ______ · Date: ______
 
 ## Setup
 - [ ] Fresh extraction of the release zip into a clean folder (no old data).
 - [ ] `SETUP_WINDOWS.bat` completes; the pip-audit step reports no known
       vulnerabilities (warnings reviewed if any).
 - [ ] `python -m unittest discover -s tests` passes on Windows too.
-- [ ] MetaTrader5 package version check (v2.5.140): record
+- [ ] MetaTrader5 package version check (v2.5.141): record
       `pip show MetaTrader5` and the MT5 terminal build. The pin in
       requirements.txt (5.0.45) deliberately lags PyPI (5.0.6231 at
       audit time) because it can only be verified against a real
@@ -24,7 +24,7 @@ Release: v2.5.140 · Machine: __________ · MT5 build: ______ · Date: ______
 ## MT5 connection (DEMO account only)
 - [ ] MT5 terminal open, logged into a DEMO account, XAUUSD (or the broker's
       suffixed symbol, e.g. XAUUSDm) visible in Market Watch.
-- [ ] Start the server (`START_SERVER.bat` or `python server.py`); the
+- [ ] Start the server (`START.bat` or `python server.py`); the
       banner shows the expected version and http://localhost:5000.
 - [ ] Dashboard loads; the scanner connects to MT5 within ~30 s and the
       "MT5 not connected" banner clears.
