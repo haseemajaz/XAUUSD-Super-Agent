@@ -4,6 +4,67 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.140
+
+The v2.5.140 programme (Bundles A–C of the v2.5.140 improvement
+audit, plus Bundle U's agent-side parts): the packet closed at the
+final layer, the journal made truthful, and housekeeping decided
+rather than deferred. Research-only safety boundary unchanged:
+execution remains disabled everywhere; no execution path added.
+DB schema stays v7 (the new journal state is a state value, not a
+schema change). Coverage thresholds remain provisional.
+
+- Bundle A (close the packet, finally): reconciliation layer 4.
+  The analytics producer emits `curve_witness` (largest single
+  win/loss, drawdown peak/trough with trade indices) and
+  `curve_segments` (cumulative R at every 50-trade boundary);
+  `classify()` bounds every published curve step by the witnessed
+  per-trade maxima, cross-checks segments against the curve and the
+  reconciled total, and anchors the drawdown witness to
+  `max_drawdown_r`. The audit's constructed +102R beyond-window
+  fabrication now classifies "unavailable". A truncated packet
+  (>50 trades) without witnesses classifies "partial" — the
+  dashboard renders it as "Partially verified" — because pre-window
+  segment/witness values are producer assertions bounded by the
+  gross totals only; that residue is documented in the classifier.
+  Cohort `by_grade` `total_r` cross-sums to the packet total when
+  all cohorts are comparable (the admitted-gap comment is gone);
+  rendered `recent_trades` records are validated (direction,
+  price geometry vs pnl sign, rr vs implied reward/risk,
+  confidence 0–100, id/method, parseable-timestamp ordering);
+  `research_profile` is validated against the known status
+  vocabulary (VERIFIED requires a 64-hex digest and a symbol;
+  OFFLINE must not carry one). Every rendered analytics field is
+  now reconciled or explicitly labelled partial. Also: the missing
+  test for the v2.5.139 server heartbeat-warning branch.
+- Bundle B (journal truthfulness): cycle heartbeats are periodic —
+  new `cycle_heartbeat.py` daemon timer (60 s vs the 300 s lease,
+  best-effort) wired into both scan loops, in addition to the
+  per-phase beats. `commit_cycle` in both journal stores
+  (database.py, trade_ledger.py) returns its outcome ('committed',
+  'already_committed', 'unknown', 'committed_after_recovery'); a
+  reaped cycle whose owner later finishes transitions to
+  `committed_after_recovery` instead of staying permanently
+  mislabelled. T4 resolved by narrowing wording (option b): DOCS
+  and `snapshot_cli.py` state the restore guard's exact scope —
+  runtime-lease holders only; lease-less direct writers
+  (ledger_cli, database scripts) must be stopped manually.
+- Bundle C (housekeeping, decided): T5 DECISION — the per-release
+  test-file layout is accepted as the permanent convention
+  (rationale in `tests/INDEX.md`: two consolidation tranches moved
+  the module count up, 203 → 207; remaining cross-test imports are
+  load-bearing; shared helpers already live in `tests/fixtures/`
+  + `tests/scope_builder.py`). All "incremental migration"
+  language removed from the docs; no test file moved or deleted.
+  V2: `backtest_page.js` static inline styles migrated to utility
+  classes; the 6 data-driven ones are under the scan cap.
+- Bundle U (agent-side): the Playwright Chromium download was
+  attempted once under this programme's approval; the runtime
+  approval card timed out (sixth release) — the 46 browser suites
+  remain unrun. `XAUUSD-UNLOCK-CHECKLIST.md` (shipped alongside
+  the release report) lists the user actions that unlock CI, the
+  Windows/MT5 smoke session, and the real-feed threshold day.
+
 ## v2.5.139
 
 The v2.5.139 programme (Bundles A–E of the v2.5.139 improvement

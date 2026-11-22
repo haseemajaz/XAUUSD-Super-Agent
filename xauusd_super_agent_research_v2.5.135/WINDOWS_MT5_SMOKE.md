@@ -6,14 +6,14 @@ real Windows machine with MetaTrader 5 and cannot be automated from the
 build sandbox. Run them once per release, on a **DEMO** account, and record
 the result at the bottom of this file.
 
-Release: v2.5.139 · Machine: __________ · MT5 build: ______ · Date: ______
+Release: v2.5.140 · Machine: __________ · MT5 build: ______ · Date: ______
 
 ## Setup
 - [ ] Fresh extraction of the release zip into a clean folder (no old data).
 - [ ] `SETUP_WINDOWS.bat` completes; the pip-audit step reports no known
       vulnerabilities (warnings reviewed if any).
 - [ ] `python -m unittest discover -s tests` passes on Windows too.
-- [ ] MetaTrader5 package version check (v2.5.139): record
+- [ ] MetaTrader5 package version check (v2.5.140): record
       `pip show MetaTrader5` and the MT5 terminal build. The pin in
       requirements.txt (5.0.45) deliberately lags PyPI (5.0.6231 at
       audit time) because it can only be verified against a real
