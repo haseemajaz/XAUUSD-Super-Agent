@@ -1,0 +1,329 @@
+"""Periodic research digest (v2.5.142, FE3): python digest_cli.py.
+
+Renders the reconciled analytics packet (database.get_backtest_
+analytics — the same packet the dashboard's stored-outcomes view
+classifies) plus a period window of resolved setups and the scan
+journal's state counts into ONE self-contained HTML file:
+
+    python digest_cli.py [--period 7d] [--output PATH]
+    python digest_cli.py --stdout-json
+
+Default output: data/digests/digest-YYYY-MM-DD.html. The file is
+standalone — design-token values are inlined from static/tokens.css
+at generation time and nothing external is referenced — because a
+digest is meant to be kept, mailed and archived outside the app.
+
+Honesty rules, inherited from the packet rather than re-derived:
+the digest's headline state mirrors the packet's own published
+fields — ready flag and message (empty / unavailable), the sample
+gate's PRELIMINARY label, and the layer-4 witness presence rule (a
+>50-trade packet without curve witnesses is headed "Partially
+verified", exactly as the UI classifier reports it). A digest never
+upgrades a partial or preliminary packet into clean numbers.
+
+Scheduling is deliberately NOT built into the app (no daemon, no
+timer): DOCS ("Research digest") ships a Windows Task Scheduler
+recipe and a cron line that invoke this CLI.
+
+Reads only; writes only the one output file.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import database
+from app_paths import DATA_DIR, PROJECT_ROOT
+
+_PERIOD_RE = re.compile(r"^(\d+)([dh])$")
+_TOKEN_RE = re.compile(r"(--[a-z0-9-]+)\s*:\s*([^;]+);")
+# Fallback token values (tokens.css light theme) if the stylesheet
+# cannot be parsed; generation must not fail over cosmetics.
+_FALLBACK_TOKENS = {
+    "--bg": "#f3f5f7", "--panel": "#fff", "--panel2": "#f7f9fb",
+    "--line": "#cbd4df", "--text": "#202a38", "--muted": "#52627a",
+    "--green": "#196b43", "--orange": "#975600", "--gold": "#8b5900",
+    "--red": "#b5223d",
+}
+
+
+def parse_period(text):
+    """'7d' / '24h' -> timedelta. Anything else is a usage error."""
+    match = _PERIOD_RE.match(str(text).strip().lower())
+    if not match:
+        raise ValueError(f"period must look like 7d or 24h, got {text!r}")
+    amount = int(match.group(1))
+    if amount <= 0:
+        raise ValueError("period must be positive")
+    return timedelta(days=amount) if match.group(2) == "d" \
+        else timedelta(hours=amount)
+
+
+def headline_state(packet):
+    """(kind, label) from the packet's own published honesty fields.
+
+    kind is one of: ready, partial, preliminary, empty, unavailable.
+    This mirrors the conditions the stored-outcomes classifier keys
+    on (ready flag, sample-gate label, witness presence on a >50
+    history); it recomputes no statistic."""
+    if not isinstance(packet, dict) or packet.get("error"):
+        return "unavailable", "Analytics unavailable"
+    if packet.get("ready") is not True:
+        return "empty", "No completed outcomes yet"
+    total = packet.get("total_trades") or 0
+    if total > 50 and ("curve_witness" not in packet
+                       or "curve_segments" not in packet):
+        return "partial", "Partially verified"
+    gate = packet.get("sample_gate") or {}
+    if gate.get("label") == "PRELIMINARY":
+        return "preliminary", "PRELIMINARY — small sample"
+    return "ready", "Verified"
+
+
+def _safe(call, default):
+    try:
+        return call()
+    except Exception:
+        return default
+
+
+def collect(period):
+    """Assemble the digest summary dict from the live stores."""
+    now = datetime.now(timezone.utc)
+    since = now - period
+    since_iso = since.isoformat()
+    packet = _safe(database.get_backtest_analytics, None)
+    if packet is None:
+        packet = {"ready": False, "total": 0,
+                  "error": "Analytics unavailable: the research "
+                           "database could not be read.",
+                  "message": "Analytics unavailable: the research "
+                             "database could not be read."}
+    stats = _safe(database.get_db_stats, {}) or {}
+    resolved = _safe(lambda: database.setups_resolved_since(since_iso),
+                     []) or []
+    cycles = _safe(lambda: database.cycle_summary_since(since_iso),
+                   {"total": 0}) or {"total": 0}
+    kind, label = headline_state(packet)
+    wins = sum(1 for r in resolved if r.get("outcome") == "win")
+    losses = sum(1 for r in resolved if r.get("outcome") == "loss")
+    by_grade = {}
+    for row in resolved:
+        grade = str(row.get("grade") or "C")
+        bucket = by_grade.setdefault(grade, {"total": 0, "wins": 0,
+                                             "total_r": 0.0})
+        bucket["total"] += 1
+        if row.get("outcome") == "win":
+            bucket["wins"] += 1
+        bucket["total_r"] = round(bucket["total_r"]
+                                  + float(row.get("pnl_r") or 0.0), 2)
+    all_time = None
+    if isinstance(packet, dict) and packet.get("ready") is True:
+        all_time = {
+            "total_trades": packet.get("total_trades"),
+            "wins": packet.get("wins"),
+            "losses": packet.get("losses"),
+            "win_rate": packet.get("win_rate"),
+            "total_r": packet.get("total_r"),
+            "expectancy": packet.get("expectancy"),
+            "profit_factor": packet.get("profit_factor"),
+            "max_drawdown_r": packet.get("max_drawdown_r"),
+            "sample_gate": (packet.get("sample_gate") or {}).get("label"),
+        }
+    return {
+        "generated_utc": now.isoformat(),
+        "period_label": f"{period.days}d" if period.seconds == 0
+                        else f"{int(period.total_seconds() // 3600)}h",
+        "since_utc": since_iso,
+        "headline": {"state": kind, "label": label},
+        "message": packet.get("message") if isinstance(packet, dict)
+                   else None,
+        "all_time": all_time,
+        "coverage": packet.get("coverage") if isinstance(packet, dict)
+                    else None,
+        "period_resolved": {
+            "total": len(resolved), "wins": wins, "losses": losses,
+            "total_r": round(sum(float(r.get("pnl_r") or 0.0)
+                                 for r in resolved), 2),
+            "by_grade": by_grade,
+        },
+        "pending": stats.get("pending", packet.get("pending")
+                             if isinstance(packet, dict) else None),
+        "cycles": cycles,
+    }
+
+
+def _token_values():
+    """Design-token values inlined from static/tokens.css (light)."""
+    values = dict(_FALLBACK_TOKENS)
+    try:
+        text = (PROJECT_ROOT / "static" / "tokens.css").read_text(
+            encoding="utf-8")
+        block = re.search(r':root\[data-theme="light"\]\{([^}]*)\}', text)
+        if block:
+            for name, value in _TOKEN_RE.findall(block.group(1)):
+                values[name] = value.strip()
+    except OSError:
+        pass
+    return values
+
+
+def _fmt(value, suffix=""):
+    if value is None:
+        return "—"
+    if isinstance(value, float):
+        return f"{value:g}{suffix}"
+    return f"{value}{suffix}"
+
+
+def render_html(summary):
+    """One standalone HTML document; no external references."""
+    tokens = _token_values()
+    css_vars = ";".join(f"{k}:{v}" for k, v in sorted(tokens.items()))
+    esc = html.escape
+    kind = summary["headline"]["state"]
+    badge_class = {"ready": "ok", "partial": "warn",
+                   "preliminary": "warn", "empty": "muted",
+                   "unavailable": "bad"}.get(kind, "muted")
+    parts = [
+        "<!doctype html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        f"<title>XAUUSD research digest — {esc(summary['period_label'])}</title>",
+        f"<style>:root{{{css_vars}}}"
+        "body{margin:0;background:var(--bg);color:var(--text);"
+        "font:16px/1.55 system-ui,sans-serif}"
+        "main{width:min(100% - 40px,720px);margin:32px auto;"
+        "background:var(--panel);border:1px solid var(--line);"
+        "border-radius:10px;padding:28px}"
+        "h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:26px 0 8px}"
+        "p{margin:0 0 12px}.muted{color:var(--muted)}"
+        ".badge{display:inline-block;border-radius:4px;padding:2px 10px;"
+        "font-weight:650;border:1px solid var(--line);color:var(--muted)}"
+        ".badge.ok{color:var(--green);border-color:var(--green)}"
+        ".badge.warn{color:var(--orange);border-color:var(--orange)}"
+        ".badge.bad{color:var(--red);border-color:var(--red)}"
+        "table{border-collapse:collapse;width:100%;margin:8px 0 16px}"
+        "th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}"
+        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}"
+        ".cell{background:var(--panel2);border-radius:8px;padding:10px}"
+        ".cell b{display:block;font-size:22px}"
+        "</style></head><body><main>",
+        "<h1>XAUUSD research digest</h1>",
+        f"<p class=\"muted\">Period: last {esc(summary['period_label'])} "
+        f"(since {esc(summary['since_utc'][:10])}) · Generated "
+        f"{esc(summary['generated_utc'][:19].replace('T', ' '))} UTC</p>",
+        f"<p><span class=\"badge {badge_class}\">"
+        f"{esc(summary['headline']['label'])}</span></p>",
+    ]
+    if summary.get("message"):
+        parts.append(f"<p>{esc(str(summary['message']))}</p>")
+    all_time = summary.get("all_time")
+    if all_time:
+        parts += [
+            "<h2>Headline analytics (all stored history)</h2>",
+            "<div class=\"grid\">",
+            f"<div class=\"cell\"><b>{_fmt(all_time['total_trades'])}</b>resolved setups</div>",
+            f"<div class=\"cell\"><b>{_fmt(all_time['win_rate'], '%')}</b>win rate</div>",
+            f"<div class=\"cell\"><b>{_fmt(all_time['total_r'], 'R')}</b>total R</div>",
+            f"<div class=\"cell\"><b>{_fmt(all_time['expectancy'], 'R')}</b>expectancy</div>",
+            f"<div class=\"cell\"><b>{_fmt(all_time['profit_factor'])}</b>profit factor</div>",
+            f"<div class=\"cell\"><b>{_fmt(all_time['max_drawdown_r'], 'R')}</b>max drawdown</div>",
+            "</div>",
+        ]
+        if all_time.get("sample_gate"):
+            parts.append(f"<p class=\"muted\">Sample gate: "
+                         f"{esc(str(all_time['sample_gate']))}.</p>")
+    period = summary["period_resolved"]
+    parts.append("<h2>Resolved in this period</h2>")
+    if period["total"]:
+        parts.append(
+            f"<p>{period['total']} setups resolved: {period['wins']} wins, "
+            f"{period['losses']} losses, total "
+            f"{_fmt(period['total_r'], 'R')}. "
+            f"{_fmt(summary.get('pending'))} setups still pending.</p>")
+        if period["by_grade"]:
+            parts.append("<table><thead><tr><th>Grade</th><th>Resolved</th>"
+                         "<th>Wins</th><th>Total R</th></tr></thead><tbody>")
+            for grade in sorted(period["by_grade"]):
+                row = period["by_grade"][grade]
+                parts.append(
+                    f"<tr><td>{esc(grade)}</td><td>{row['total']}</td>"
+                    f"<td>{row['wins']}</td><td>{_fmt(row['total_r'], 'R')}</td></tr>")
+            parts.append("</tbody></table>")
+    else:
+        parts.append("<p>No setups resolved in this period. That is a "
+                     "valid digest, not an error — an empty period is "
+                     "reported as empty, never as zero performance.</p>")
+    coverage = summary.get("coverage")
+    if coverage:
+        parts.append("<h2>Quote coverage (all stored history)</h2><p>")
+        parts.append(", ".join(
+            f"{esc(str(state))}: {count}"
+            for state, count in sorted(coverage.items())))
+        parts.append("</p><p class=\"muted\">Coverage states describe "
+                     "quote sampling around each setup's resolution "
+                     "window. The coverage thresholds remain provisional "
+                     "until assessed against a real feed.</p>")
+    cycles = summary.get("cycles") or {"total": 0}
+    parts.append("<h2>Scan journal (this period)</h2>")
+    if cycles.get("total"):
+        parts.append(
+            f"<p>{cycles['total']} cycles started: "
+            f"{cycles.get('committed', 0)} committed, "
+            f"{cycles.get('committed_after_recovery', 0)} committed after "
+            f"recovery, {cycles.get('recovered_incomplete', 0)} recovered "
+            f"incomplete (withheld), {cycles.get('staged', 0)} still "
+            "in progress.</p>")
+    else:
+        parts.append("<p>No scan cycles started in this period.</p>")
+    parts.append(
+        "<h2>Standing notes</h2>"
+        "<p>Research, not advice. These figures summarise stored paper "
+        "research outcomes; checks reconcile the numbers against the "
+        "stored rows but do not authenticate the source, verify market "
+        "conditions or approve a trade. Execution remains disabled.</p>")
+    parts.append("</main></body></html>")
+    return "\n".join(parts)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--period", default="7d",
+                        help="window to summarise, e.g. 7d or 24h "
+                             "(default: 7d)")
+    parser.add_argument("--output", default=None,
+                        help="output HTML path (default: "
+                             "data/digests/digest-YYYY-MM-DD.html)")
+    parser.add_argument("--stdout-json", action="store_true",
+                        help="print the summary as JSON instead of "
+                             "writing HTML")
+    args = parser.parse_args(argv)
+    try:
+        period = parse_period(args.period)
+    except ValueError as exc:
+        print(f"digest: {exc}", file=sys.stderr)
+        return 2
+    summary = collect(period)
+    if args.stdout_json:
+        print(json.dumps(summary, indent=2, default=str))
+        return 0
+    if args.output:
+        dest = Path(args.output)
+    else:
+        dest = DATA_DIR / "digests" / (
+            "digest-" + datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            + ".html")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(render_html(summary), encoding="utf-8")
+    print(f"digest: wrote {dest} "
+          f"(period {summary['period_label']}, headline "
+          f"{summary['headline']['state']})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
