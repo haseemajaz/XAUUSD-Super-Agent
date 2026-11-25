@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT.parent  # wrapper: project folder + browser_edition/
-START_HERE = ROOT / "START_HERE_v2.5.142.md"
+START_HERE = ROOT / "START_HERE_v2.5.143.md"
 SMOKE = ROOT / "WINDOWS_MT5_SMOKE.md"
 
 _FILE_TOKEN = re.compile(r"[\w./\-]+\.(?:bat|py|md|html|txt|json|csv|cjs|js)")

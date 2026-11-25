@@ -27,6 +27,6 @@ class RadarCardContracts(unittest.TestCase):
  def test_focus_and_size(self):self.assertIn(':focus-visible',self.css);self.assertIn('min-height:44px',self.css)
  def test_current_guide(self):
   t=(R/'archive/START_HERE_v2.5.125.md').read_text();self.assertIn('complete app',t);self.assertIn('SETUP_WINDOWS.bat',t);self.assertIn('not a standalone compiled Windows installer',t)
- def test_readme_entry(self):self.assertIn('Current delivery — v2.5.142',(R/'README.md').read_text())
+ def test_readme_entry(self):self.assertIn('Current delivery — v2.5.143',(R/'README.md').read_text())
  def test_page_local(self):
   for x in ['radar.html','backtest.html','xau_terminal.html']:self.assertNotIn('radar_cards',(R/x).read_text())

@@ -14,4 +14,4 @@ class ChartWorkspaceContracts(unittest.TestCase):
  def test_stale_detail_hidden_when_chart_unavailable(self):self.assertIn('#mid:has(#chart-empty:not([style*="display: none"])) #cst{display:none!important}',self.css)
  def test_button_targets_retained(self):self.assertIn('min-height:44px',self.css)
  def test_current_version_and_safety_notes(self):
-  self.assertIn('2.5.142',(ROOT/'build_info.py').read_text());self.assertIn('Execution remains disabled',(ROOT/'archive/START_HERE_v2.5.134.md').read_text())
+  self.assertIn('2.5.143',(ROOT/'build_info.py').read_text());self.assertIn('Execution remains disabled',(ROOT/'archive/START_HERE_v2.5.134.md').read_text())

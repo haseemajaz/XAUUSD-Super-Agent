@@ -4,6 +4,52 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.143
+
+The two bundles picked from the v2.5.143 improvement audit — the
+audit of the v2.5.142 feature surface (journal panel + route,
+webhook alerts, digest CLI, doctor CLI), which found the surface
+sound where it matters and returned two Low findings in the
+webhook's delivery edges, one Low in the digest's scheduling
+recipe, and an Info tail. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; no new routes; DB schema stays v7. Coverage
+thresholds remain provisional. FE4 Phase 0 and the webhook
+stretch events were not picked and are not in this release.
+Bundle U (user-gated verification) is not part of this release:
+the Playwright Chromium download was not attempted.
+
+- Bundle A (webhook delivery honesty): POST-downgrading
+  redirects (301/302/303) are refused by a custom redirect
+  handler and rate-logged as delivery failures instead of
+  silently dropping the payload behind a receiver 200;
+  method-preserving 307/308 redirects are followed with the
+  body intact (W1). Request construction moved inside
+  `_deliver`'s try, so its "never raises" contract holds for
+  malformed URLs; scheme validation (http/https + host) at
+  config load and again at delivery — an undeliverable URL is
+  a logged configuration error with the feature off, and
+  `file://` no longer counts as a delivery (W2). DOCS webhook
+  wording corrected: 5-second *socket* timeout, not a deadline
+  (W3), and the in-memory cooldown can re-alert once after a
+  scanner restart (W4). Default-off, flag-over-env precedence,
+  host-only failure logging and daemon-thread isolation are
+  unchanged.
+- Bundle B (docs & digest polish): the DOCS Task Scheduler
+  recipe names the full path to the project's `.venv`
+  interpreter (and the cron line its Linux counterpart)
+  instead of bare `python`, which a scheduled task — having no
+  activated environment — could resolve to an interpreter
+  without the pinned deps, silently never running the digest
+  (D1). The digest label keeps the requested unit:
+  `--period 24h` is headed "24h", not "1d" (D2).
+  `recent_cycles()` clamps `float('inf')` like every other
+  out-of-range limit (J2). Stale-prose trio corrected: README
+  names the `patterns/` package, the smoke doc's intro no
+  longer presents v2.5.137 as current, and its MetaTrader5
+  check tag reads "(check added in v2.5.141)". The digest
+  gained a minimal print stylesheet (D4).
+
 ## v2.5.142
 
 The feature programme from the v2.5.142 improvement audit — the
