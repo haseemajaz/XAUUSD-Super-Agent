@@ -4,6 +4,38 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.144
+
+The single bundle picked from the v2.5.144 improvement audit —
+the audit that attacked v2.5.143's Bundles A+B at their edges
+and found them holding, with one new Low. Research-only safety
+boundary unchanged: execution remains disabled everywhere; no
+execution path added; no new routes; DB schema stays v7.
+Coverage thresholds remain provisional. FE4 Phase 0 and the
+webhook stretch events were not picked and are not in this
+release. Bundle U (user-gated verification) is not part of
+this release: the Playwright Chromium download was not
+attempted. With this fix, the known-defect count at every
+severity is zero.
+
+- Bundle A (webhook config completeness): a webhook URL with
+  embedded credentials (`http://user:pass@host/…`) passed the
+  http/https + host validation but could never deliver —
+  urllib keeps userinfo in `Request.host`, so delivery
+  attempted a DNS lookup of the literal `user:pass@host`
+  string (and a proxy environment misrouted it the same way),
+  surfacing as a misleading network-flavoured failure for a
+  configuration error (W5). `_url_problem` now rejects
+  userinfo at config load (feature off, one configuration
+  error) and at delivery (refused, never attempted). The
+  rejection names the problem class only — credentials are
+  never logged — and token-in-path URLs (the common chat/ntfy
+  pattern) are unaffected and still deliver. DOCS webhook
+  section states the rejection and gains the one-sentence
+  proxy-environment note. Ride-along (audit §3.3): the
+  browser edition README's desktop pointer now names the
+  current START_HERE instead of v2.5.136's.
+
 ## v2.5.143
 
 The two bundles picked from the v2.5.143 improvement audit — the
