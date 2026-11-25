@@ -30,6 +30,14 @@ Design constraints, all deliberate:
   is, instead of masquerading as success while the payload is
   silently dropped; method-preserving 307/308 redirects are
   followed with the body intact.
+- Config completeness (v2.5.144): a URL with embedded
+  credentials (http://user:pass@host/…) is likewise a
+  configuration error. urllib cannot use URL userinfo — it
+  keeps it in Request.host, so delivery would attempt a DNS
+  lookup of the literal "user:pass@host" string and could only
+  ever surface as a misleading network failure. The shape is
+  rejected at validation instead; token-in-path URLs (the
+  common chat/ntfy pattern) are unaffected.
 - The payload is the same research data the local desktop toast
   already displays (symbol, pattern, levels, grade, paper trade id).
   It is a notification of a research signal, not an order; the
@@ -56,13 +64,17 @@ _ALLOWED_SCHEMES = ("http", "https")
 def _url_problem(url):
     """Why this URL cannot receive webhook deliveries, or None.
 
-    Only http/https URLs with a host are deliverable. Anything else
-    (a missing scheme, file://, ftp://, a hostless URL, garbage) is
-    a configuration error — reported once at config load and again
-    refused at delivery — instead of a thread traceback per alert
-    (v2.5.143 audit, W2). The returned text never echoes more of
-    the URL than its scheme: credentials live in the netloc/path
-    and are never logged."""
+    Only http/https URLs with a host and no embedded credentials
+    are deliverable. Anything else (a missing scheme, file://,
+    ftp://, a hostless URL, garbage) is a configuration error —
+    reported once at config load and again refused at delivery —
+    instead of a thread traceback per alert (v2.5.143 audit, W2).
+    A credential-bearing URL is the same class of error one shape
+    further out: urllib keeps userinfo in Request.host, so it can
+    never deliver and would only fail as a misleading network
+    error (v2.5.144 audit, W5). The returned text never echoes
+    more of the URL than its scheme: credentials live in the
+    netloc/path and are never logged."""
     try:
         parts = urllib.parse.urlparse(url)
     except ValueError:
@@ -71,6 +83,10 @@ def _url_problem(url):
         return "scheme is not http/https"
     if not parts.hostname:
         return "URL has no host"
+    if parts.username is not None or parts.password is not None:
+        return ("URL must not embed credentials — they cannot be "
+                "used; configure the receiver to accept the POST "
+                "without them, or use a token-in-path URL")
     return None
 
 

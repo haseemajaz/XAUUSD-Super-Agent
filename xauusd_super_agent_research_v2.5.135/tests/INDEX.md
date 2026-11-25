@@ -391,6 +391,18 @@ are closed by this decision.
   print block (D4); stale-prose guards for the README `patterns/`
   package reference and the smoke doc's intro/version tag.
 
+## v2.5.144 programme bundles
+
+- `test_v25144_bundle_a.py` — Bundle A: webhook config
+  completeness — credential-bearing URLs (user@, user:pass@,
+  encoded credentials, password-only, https) are rejected by
+  _url_problem at config load (feature off, one configuration
+  error) and refused at delivery with the receiver seeing
+  nothing (W5); no credential string appears in any captured
+  log output; token-in-path URLs are still accepted and
+  deliver; DOCS contract pins the credentials-rejected and
+  proxy-environment wording.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
