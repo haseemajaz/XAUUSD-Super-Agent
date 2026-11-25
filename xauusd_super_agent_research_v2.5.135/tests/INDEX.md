@@ -370,6 +370,18 @@ are closed by this decision.
   period usage error, and setups_resolved_since window semantics
   against a seeded database.
 
+## v2.5.143 programme bundles
+
+- `test_v25143_bundle_a.py` — Bundle A: webhook delivery honesty —
+  POST-downgrading redirects (301/302/303) are logged delivery
+  failures with nothing reaching the redirect target, while
+  method-preserving 307/308 redirects deliver the payload intact
+  (W1); malformed / non-http(s) URLs never raise out of _deliver,
+  are rejected at config load with a host-free configuration
+  error, and a notify on a bad URL leaves the delivery thread
+  alive and stderr clean (W2); DOCS contract pins the corrected
+  socket-timeout and restart-duplicate wording (W3/W4).
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
