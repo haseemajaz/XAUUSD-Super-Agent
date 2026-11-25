@@ -890,7 +890,7 @@ def recent_cycles(limit=20):
     share a start timestamp."""
     try:
         count = int(limit)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         count = 20
     count = max(1, min(count, 500))
     with _read_connection() as conn:

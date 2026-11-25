@@ -1,6 +1,6 @@
 # Windows + MT5 smoke checklist — the one remaining manual gate
 
-Everything else in v2.5.137 is verified by the automated suites (Python
+Everything else is verified by the automated suites (Python
 unittest, Node headless, ruff, release manifests). The checks below need a
 real Windows machine with MetaTrader 5 and cannot be automated from the
 build sandbox. Run them once per release, on a **DEMO** account, and record
@@ -13,7 +13,7 @@ Release: v2.5.142 · Machine: __________ · MT5 build: ______ · Date: ______
 - [ ] `SETUP_WINDOWS.bat` completes; the pip-audit step reports no known
       vulnerabilities (warnings reviewed if any).
 - [ ] `python -m unittest discover -s tests` passes on Windows too.
-- [ ] MetaTrader5 package version check (v2.5.141): record
+- [ ] MetaTrader5 package version check (check added in v2.5.141): record
       `pip show MetaTrader5` and the MT5 terminal build. The pin in
       requirements.txt (5.0.45) deliberately lags PyPI (5.0.6231 at
       audit time) because it can only be verified against a real

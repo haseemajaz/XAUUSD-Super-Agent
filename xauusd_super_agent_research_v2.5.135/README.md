@@ -2216,5 +2216,5 @@ live execution until walk-forward and forward-demo results include costs.
 ## Remaining refactor
 
 `detectors.py` now exposes independent detector groups, but the legacy
-implementations remain in `patterns.py` for compatibility. Move each group
+implementations remain in the `patterns/` package for compatibility. Move each group
 into its own module gradually, keeping output-parity tests at every step.

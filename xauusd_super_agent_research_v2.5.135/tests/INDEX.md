@@ -381,6 +381,15 @@ are closed by this decision.
   error, and a notify on a bad URL leaves the delivery thread
   alive and stderr clean (W2); DOCS contract pins the corrected
   socket-timeout and restart-duplicate wording (W3/W4).
+- `test_v25143_bundle_b.py` — Bundle B: docs & digest polish —
+  Task Scheduler recipe and cron line invoke the project venv's
+  interpreter, not bare `python` (D1); digest period label keeps
+  the requested unit end-to-end (period_label, collect, CLI JSON)
+  while a bare-timedelta collect keeps the derived label (D2);
+  recent_cycles clamps infinite/NaN limits instead of raising
+  OverflowError (J2); the digest render carries the minimal
+  print block (D4); stale-prose guards for the README `patterns/`
+  package reference and the smoke doc's intro/version tag.
 
 ## Consolidation status (updated v2.5.138, T6)
 

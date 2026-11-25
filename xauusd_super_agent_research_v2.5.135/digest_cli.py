@@ -62,6 +62,18 @@ def parse_period(text):
         else timedelta(hours=amount)
 
 
+def period_label(text):
+    """The canonical label for a requested period: '24h' stays
+    '24h'. The digest used to re-derive the label from the
+    timedelta, which silently re-labelled 24h as '1d' — the window
+    was right but the heading disagreed with what was asked for
+    (v2.5.143 audit, D2). Raises ValueError like parse_period."""
+    match = _PERIOD_RE.match(str(text).strip().lower())
+    if not match or int(match.group(1)) <= 0:
+        raise ValueError(f"period must look like 7d or 24h, got {text!r}")
+    return f"{int(match.group(1))}{match.group(2)}"
+
+
 def headline_state(packet):
     """(kind, label) from the packet's own published honesty fields.
 
@@ -90,8 +102,16 @@ def _safe(call, default):
         return default
 
 
-def collect(period):
-    """Assemble the digest summary dict from the live stores."""
+def collect(period, requested_label=None):
+    """Assemble the digest summary dict from the live stores.
+
+    `requested_label` is the requested period in its own unit
+    ('24h'), as computed by period_label(); without it
+    (programmatic callers holding a bare timedelta) the label is
+    derived from the timedelta as before."""
+    if requested_label is None:
+        requested_label = f"{period.days}d" if period.seconds == 0 \
+            else f"{int(period.total_seconds() // 3600)}h"
     now = datetime.now(timezone.utc)
     since = now - period
     since_iso = since.isoformat()
@@ -135,8 +155,7 @@ def collect(period):
         }
     return {
         "generated_utc": now.isoformat(),
-        "period_label": f"{period.days}d" if period.seconds == 0
-                        else f"{int(period.total_seconds() // 3600)}h",
+        "period_label": requested_label,
         "since_utc": since_iso,
         "headline": {"state": kind, "label": label},
         "message": packet.get("message") if isinstance(packet, dict)
@@ -211,6 +230,9 @@ def render_html(summary):
         ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}"
         ".cell{background:var(--panel2);border-radius:8px;padding:10px}"
         ".cell b{display:block;font-size:22px}"
+        "@media print{body{background:#fff}main{width:auto;margin:0;"
+        "border:none;border-radius:0;padding:0}"
+        "tr,.cell{break-inside:avoid}}"
         "</style></head><body><main>",
         "<h1>XAUUSD research digest</h1>",
         f"<p class=\"muted\">Period: last {esc(summary['period_label'])} "
@@ -304,10 +326,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         period = parse_period(args.period)
+        label = period_label(args.period)
     except ValueError as exc:
         print(f"digest: {exc}", file=sys.stderr)
         return 2
-    summary = collect(period)
+    summary = collect(period, label)
     if args.stdout_json:
         print(json.dumps(summary, indent=2, default=str))
         return 0
