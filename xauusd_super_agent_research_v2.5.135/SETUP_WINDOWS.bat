@@ -20,20 +20,14 @@ if exist ".python_runtime_ok" set "PY_CMD=py -3.12"
 
 if not defined PY_CMD (
   del /q ".python_runtime_ok" >nul 2>&1
-  py -3.11 -c "import struct; from pathlib import Path; assert struct.calcsize('P')*8 == 64; Path('.python_runtime_ok').write_text('311')" >nul 2>&1
-  if exist ".python_runtime_ok" set "PY_CMD=py -3.11"
-)
-
-if not defined PY_CMD (
-  del /q ".python_runtime_ok" >nul 2>&1
-  python -c "import sys,struct; from pathlib import Path; assert sys.version_info[:2] in ((3,11),(3,12)) and struct.calcsize('P')*8 == 64; Path('.python_runtime_ok').write_text('default')" >nul 2>&1
+  python -c "import sys,struct; from pathlib import Path; assert sys.version_info[:2] == (3,12) and struct.calcsize('P')*8 == 64; Path('.python_runtime_ok').write_text('default')" >nul 2>&1
   if exist ".python_runtime_ok" set "PY_CMD=python"
 )
 
 del /q ".python_runtime_ok" >nul 2>&1
 
 if not defined PY_CMD (
-  echo [NOTICE] Compatible 64-bit Python 3.11 or 3.12 was not found.
+  echo [NOTICE] Compatible 64-bit Python 3.12 was not found.
   echo.
   set /p INSTALL_PY="Install 64-bit Python 3.12 now? (Y/N): "
   if /I not "!INSTALL_PY!"=="Y" goto :no_python
@@ -48,7 +42,7 @@ echo [1/4] Checking the private Python environment...
 set "REBUILD=0"
 if not exist ".venv\Scripts\python.exe" set "REBUILD=1"
 if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" -c "import sys; assert sys.version_info[:2] in ((3,11),(3,12))" >nul 2>&1
+  ".venv\Scripts\python.exe" -c "import sys; assert sys.version_info[:2] == (3,12)" >nul 2>&1
   if errorlevel 1 set "REBUILD=1"
   ".venv\Scripts\python.exe" -m pip --version >nul 2>&1
   if errorlevel 1 set "REBUILD=1"
@@ -119,7 +113,7 @@ exit /b 0
 
 :no_python
 echo.
-echo [ERROR] 64-bit Python 3.11 or 3.12 is required.
+echo [ERROR] 64-bit Python 3.12 is required.
 echo Install it manually, then run SETUP_WINDOWS.bat again.
 pause
 exit /b 1

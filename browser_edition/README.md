@@ -1,4 +1,4 @@
-> **Expiry display:** The provider-supplied spot observation time is hidden when its quote is stale or unavailable, along with the price. See `../HOST_ACCESS_SECURITY_REPORT.md` for this revision.
+> **Expiry display:** The provider-supplied spot observation time is hidden when its quote is stale or unavailable, along with the price.
 
 # XAUUSD Super Agent — browser research edition v2
 
