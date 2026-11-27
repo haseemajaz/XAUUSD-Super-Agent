@@ -6,7 +6,7 @@ real Windows machine with MetaTrader 5 and cannot be automated from the
 build sandbox. Run them once per release, on a **DEMO** account, and record
 the result at the bottom of this file.
 
-Release: v2.5.144 · Machine: __________ · MT5 build: ______ · Date: ______
+Release: v2.5.145 · Machine: __________ · MT5 build: ______ · Date: ______
 
 ## Setup
 - [ ] Fresh extraction of the release zip into a clean folder (no old data).

@@ -1,6 +1,6 @@
-# Test suite index (v2.5.144)
+# Test suite index (v2.5.145)
 
-Generated map of the 214 test modules in this directory to the
+Generated map of the 215 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -402,6 +402,17 @@ are closed by this decision.
   log output; token-in-path URLs are still accepted and
   deliver; DOCS contract pins the credentials-rejected and
   proxy-environment wording.
+
+## v2.5.145 programme bundles
+
+- `test_v25145_bundle_a.py` — Bundle A: setup Python floor
+  honesty — SETUP_WINDOWS.bat carries no Python 3.11 acceptance
+  in any shape (fallback probe, accepted version tuples, venv
+  validity check), its not-found / error text names the 3.12
+  requirement, and the floor is tied to the pinned numpy/scipy
+  whose requires_python motivates it (F1); browser ride-alongs:
+  the page's desktop badge equals build_info.VERSION and the
+  browser README has no dangling report citation.
 
 ## Consolidation status (updated v2.5.138, T6)
 

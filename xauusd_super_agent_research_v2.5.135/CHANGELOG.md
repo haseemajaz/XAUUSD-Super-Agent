@@ -4,6 +4,43 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.145
+
+The single bundle picked from the v2.5.145 improvement audit —
+the audit that gave the browser edition and the dependency
+horizon their first deep pass, verified the W5 fix at eleven
+adversarial shapes, and found one new Low on the install path.
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; no new routes;
+DB schema stays v7. Coverage thresholds remain provisional.
+FE4 Phase 0 and the webhook stretch events were not picked and
+are not in this release. Bundle U (user-gated verification) is
+not part of this release: the Playwright Chromium download was
+not attempted. With this fix, the known-defect count at every
+severity is zero again.
+
+- Bundle A (setup Python floor honesty, audit F1):
+  `SETUP_WINDOWS.bat` accepted a 64-bit Python 3.11 as a
+  fallback, but the pinned numpy 2.5.5 / scipy 1.18.1 declare
+  `requires_python >=3.12` — on a 3.11-only machine setup
+  created the venv, its own `pip install` could not resolve,
+  retried three times and exited with a generic failure that
+  never named the cause setup itself had accepted. The 3.11
+  fallback is dropped: setup requires 64-bit Python 3.12 up
+  front (the generic `python` probe and the existing-venv
+  validity check accept exactly 3.12, so a 3.11-built venv is
+  rebuilt), and the not-found / error text states the 3.12
+  requirement at the point of detection. Guard tests pin the
+  floor statically and tie it to the motivating pins (no
+  Windows or 3.11 interpreter exists in the build environment;
+  runtime verification on 3.11/Windows was not possible and
+  the fix is not claimed as runtime-proven). Ride-alongs
+  (audit §3.6 Info items): the browser edition page's desktop
+  badge names the current desktop version instead of v2.5.135,
+  guarded against `build_info.VERSION`; the browser README no
+  longer cites `../HOST_ACCESS_SECURITY_REPORT.md`, a file
+  that exists nowhere in the shipped package.
+
 ## v2.5.144
 
 The single bundle picked from the v2.5.144 improvement audit —
