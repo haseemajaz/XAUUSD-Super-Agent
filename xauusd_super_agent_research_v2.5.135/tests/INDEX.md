@@ -435,6 +435,25 @@ are closed by this decision.
   provably do not cross-contaminate (journal, recovery, commit
   and profile binding all stay per-instance).
 
+## v2.5.147 programme bundles
+
+- `test_v25147_bundle_a.py` — Bundle A: the FE4 recipe's copy
+  instruction (v2.5.147 audit F1) — the recipe now instructs
+  copying the whole extracted package folder (project folder +
+  browser_edition sibling), and the guard pins that wording
+  against doctor_cli's sibling resolution, exercised
+  behaviourally: the full package layout passes doctor's docs
+  check, an inner-folder-only copy fails it naming
+  serve_browser.py. Plus the recipe's calendar-seeding clause.
+- `test_v25147_bundle_b.py` — Bundle B: per-instance MT5
+  terminal selection — MT5Feed passes exactly the configured
+  selection to mt5.initialize (bare call by default, path/login
+  kwargs only as provided, never a password), an asserted
+  --login is verified against the connected account after init
+  and a mismatch fails the connect closed (one attempt, clear
+  message, backoff) with no scan proceeding; scanner CLI/config
+  plumbing pins and per-parser isolation.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
