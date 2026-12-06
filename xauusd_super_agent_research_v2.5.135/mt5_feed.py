@@ -82,18 +82,67 @@ class MT5Feed:
     BACKOFF_BASE_SECONDS = 2.0
     BACKOFF_MAX_SECONDS = 60.0
 
-    def __init__(self, symbol: str = "XAUUSD", retries: int = 5):
+    def __init__(self, symbol: str = "XAUUSD", retries: int = 5, *,
+                 terminal: str | None = None, login: int | None = None):
         if not isinstance(symbol, str) or not symbol.strip():
             raise ValueError("Symbol must be a nonempty string")
         if isinstance(retries, (bool, np.bool_)) or not isinstance(retries, Integral) or retries <= 0:
             raise ValueError("Retries must be a positive integer")
+        # v2.5.147 (Bundle B): optional per-instance terminal/account
+        # selection, for multi-instance runs (DOCS, "Running more
+        # than one symbol"). Both default to None, which keeps the
+        # historical behaviour — attach to the already-running
+        # terminal and its logged-in account via the bare
+        # mt5.initialize() call. No password is accepted, stored or
+        # logged anywhere: selection relies on the chosen terminal
+        # already holding a session for the account, and `login`
+        # acts as an assertion verified after init (see connect()).
+        if terminal is not None and (
+            not isinstance(terminal, str) or not terminal.strip()
+        ):
+            raise ValueError("Terminal path must be a nonempty string")
+        if login is not None and (
+            isinstance(login, (bool, np.bool_))
+            or not isinstance(login, Integral) or login <= 0
+        ):
+            raise ValueError("Login must be a positive integer")
         self.symbol      = symbol.strip()
         self.retries     = int(retries)
+        self.terminal_path  = terminal.strip() if terminal is not None else None
+        self.expected_login = int(login) if login is not None else None
         self._initialized = False
         self._connected  = False
         self._symbol_ok  = False
         self._backoff_delay = self.BACKOFF_BASE_SECONDS
         self._backoff_until = 0.0
+
+    def _initialize(self) -> bool:
+        """Call mt5.initialize() with exactly the configured selection.
+
+        With no terminal/login configured this is the bare
+        mt5.initialize() of every release up to v2.5.146 — no
+        arguments at all. Otherwise only the provided arguments are
+        passed (path and/or login); a password is never passed.
+        """
+        kwargs = {}
+        if self.terminal_path is not None:
+            kwargs["path"] = self.terminal_path
+        if self.expected_login is not None:
+            kwargs["login"] = self.expected_login
+        if not kwargs:
+            return mt5.initialize()
+        return mt5.initialize(**kwargs)
+
+    def _login_matches(self, acct) -> bool:
+        """True when the connected account is the asserted login.
+
+        Fails closed: a missing or malformed login on the account
+        record counts as a mismatch, never as a pass.
+        """
+        actual = getattr(acct, "login", None)
+        if isinstance(actual, (bool, np.bool_)) or not isinstance(actual, Integral):
+            return False
+        return int(actual) == self.expected_login
 
     # ── Connection ───────────────────────────────────────────
     def connect(self) -> bool:
@@ -105,9 +154,10 @@ class MT5Feed:
             self.disconnect()
         self._connected = False
         self._symbol_ok = False
+        login_mismatch = False
         try:
             for attempt in range(1, self.retries + 1):
-                if not mt5.initialize():
+                if not self._initialize():
                     err = mt5.last_error()
                     print(f"[MT5] Init attempt {attempt}/{self.retries} failed: {err}")
                     time.sleep(2)
@@ -121,6 +171,28 @@ class MT5Feed:
                     self.disconnect()
                     time.sleep(2)
                     continue
+
+                if self.expected_login is not None and not self._login_matches(acct):
+                    # v2.5.147 (Bundle B): the asserted --login is
+                    # verified against the account the terminal is
+                    # actually connected to, at the one place the
+                    # account record is already read. A mismatch is
+                    # a deterministic configuration error, not a
+                    # transient failure: stop here instead of burning
+                    # the remaining attempts, and fail this connect()
+                    # (the backoff tail below still applies, so a
+                    # caller that retries does so on the cooldown
+                    # schedule — and succeeds if the terminal is
+                    # meanwhile logged into the asserted account).
+                    # Neither login value is printed, per the
+                    # account-privacy rule in the block below.
+                    print("[MT5] Account mismatch: the connected terminal is "
+                          "logged in to a different account than the one "
+                          "asserted by --login. Refusing to scan on the "
+                          "wrong account.")
+                    self.disconnect()
+                    login_mismatch = True
+                    break
 
                 if info:
                     print(f"[MT5] Terminal: {info.company}  Build {info.build}")
@@ -166,8 +238,12 @@ class MT5Feed:
         wait = delay * random.uniform(0.8, 1.2)
         self._backoff_until = time.monotonic() + wait
         self._backoff_delay = min(self.BACKOFF_MAX_SECONDS, delay * 2)
-        print(f"[MT5] Could not connect after {self.retries} attempts; "
-              f"reconnect backoff {wait:.0f}s (next step {self._backoff_delay:.0f}s)")
+        if login_mismatch:
+            print(f"[MT5] Startup refused on account mismatch; "
+                  f"reconnect backoff {wait:.0f}s (next step {self._backoff_delay:.0f}s)")
+        else:
+            print(f"[MT5] Could not connect after {self.retries} attempts; "
+                  f"reconnect backoff {wait:.0f}s (next step {self._backoff_delay:.0f}s)")
         return False
 
     def _resolve_symbol(self) -> str | None:

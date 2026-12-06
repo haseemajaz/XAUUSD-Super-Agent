@@ -429,8 +429,10 @@ are closed by this decision.
   pin, DOCS event catalogue.
 - `test_v25146_bundle_b.py` — Bundle B: FE4 Phase 0
   multi-instance recipe — every flag the DOCS recipe names exists
-  in `scanner.py --help` (and --terminal/--login honestly do
-  not), the recipe's honesty statements are pinned in DOCS, and
+  in `scanner.py --help` (--terminal/--login were honestly absent
+  then; v2.5.147 Bundle B added them and the pin became a
+  presence pin), the recipe's honesty statements are pinned in
+  DOCS, and
   two TradeLedger instances bound to different symbols/accounts
   provably do not cross-contaminate (journal, recovery, commit
   and profile binding all stay per-instance).

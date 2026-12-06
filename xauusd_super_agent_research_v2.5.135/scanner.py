@@ -89,6 +89,8 @@ DEFAULT_CONFIG = {
     "alert_sound":      True,
     "alert_desktop":    True,
     "alert_webhook_url": "",
+    "mt5_terminal_path": None,
+    "mt5_login":         None,
     "alert_cooldown":   15,
     "risk_pct":         0.50,
     "max_daily_loss_pct": 2.0,
@@ -212,7 +214,11 @@ class XAUUSDScanner:
             for key in ("ledger_path", "audit_path", "risk_state_path", "news_calendar"):
                 path = Path(self.cfg[key])
                 self.cfg[key] = str((path if path.is_absolute() else PROJECT_ROOT / path).resolve())
-            self.feed  = MT5Feed(symbol=self.cfg["symbol"])
+            self.feed  = MT5Feed(
+                symbol=self.cfg["symbol"],
+                terminal=self.cfg["mt5_terminal_path"],
+                login=self.cfg["mt5_login"],
+            )
             self.dedup = AlertDeduplicator(cooldown_minutes=self.cfg["alert_cooldown"])
             self.dash  = GUIDashboard() if self.cfg["dashboard"] else None
             self.sf    = SignalFilter(
@@ -999,6 +1005,21 @@ def parse_args():
                    help="POST webhook events (setup_admitted, "
                         "cycle_withheld, cycle_recovered) to this URL "
                         "(default: $XAUUSD_ALERT_WEBHOOK_URL, or off)")
+    # v2.5.147 (Bundle B): per-instance terminal/account selection
+    # for multi-instance runs. CLI + config only — deliberately no
+    # environment-variable defaults: per-instance settings inherited
+    # from a shared environment are exactly the failure mode the
+    # multi-instance recipe warns about for the webhook URL, so each
+    # instance states its terminal on its own command line.
+    p.add_argument("--terminal", default=None,
+                   help="Path to the MT5 terminal executable "
+                        "(terminal64.exe) this instance attaches to "
+                        "(default: the already-running terminal)")
+    p.add_argument("--login", default=None, type=int,
+                   help="Assert the MT5 account login this instance "
+                        "must run on; startup refuses a terminal "
+                        "logged in to a different account (default: "
+                        "the terminal's logged-in account)")
     p.add_argument("--no-dashboard", action="store_true")
     p.add_argument("--bars",       default=500, type=int)
     p.add_argument("--risk-pct",   default=0.50, type=float,
@@ -1054,6 +1075,8 @@ if __name__ == "__main__":
         "alert_sound":     not args.no_sound,
         "alert_desktop":   not args.no_desktop,
         "alert_webhook_url": args.webhook_url,
+        "mt5_terminal_path": args.terminal,
+        "mt5_login":         args.login,
         "dashboard":       not args.no_dashboard,
         "bars":            args.bars,
         "risk_pct":        args.risk_pct,

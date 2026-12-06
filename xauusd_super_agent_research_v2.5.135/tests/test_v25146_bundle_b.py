@@ -9,8 +9,10 @@ ledger / audit log / risk state / news calendar and its own
 
 These tests pin the recipe to reality:
 - every flag the DOCS recipe names exists in `scanner.py --help`
-  (run for real), and the flags the recipe honestly says do NOT
-  exist (--terminal, --login) are absent;
+  (run for real) — including --terminal / --login, which did not
+  exist when this recipe shipped in v2.5.146 (their absence was
+  pinned here then) and were added by v2.5.147 Bundle B, which
+  replaced that absence pin with the presence pin below;
 - the recipe's load-bearing facts are true in the code (the
   runtime lease + data dir are anchored to the project folder,
   which is why one folder per instance is required);
@@ -36,7 +38,8 @@ from trade_ledger import TradeLedger
 ROOT = Path(__file__).resolve().parents[1]
 
 RECIPE_FLAGS = ("--symbol", "--ledger", "--audit-log", "--risk-state",
-                "--news-calendar", "--max-spread", "--webhook-url")
+                "--news-calendar", "--max-spread", "--webhook-url",
+                "--terminal", "--login")
 
 
 def _identity(seed):
@@ -68,13 +71,17 @@ class RecipeFlagTests(unittest.TestCase):
         for flag in RECIPE_FLAGS:
             self.assertIn(flag, proc.stdout)
 
-    def test_terminal_and_login_flags_honestly_do_not_exist(self):
+    def test_terminal_and_login_flags_exist(self):
+        # v2.5.147 Bundle B replaced this test's original form
+        # (which pinned the flags' ABSENCE, the honest state of
+        # v2.5.146) with the presence pin: the feature landed, and
+        # the recipe now documents the real topology.
         proc = subprocess.run(
             [sys.executable, "scanner.py", "--help"],
             cwd=ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual(proc.returncode, 0, proc.stderr[-500:])
-        self.assertNotIn("--terminal", proc.stdout)
-        self.assertNotIn("--login", proc.stdout)
+        self.assertIn("--terminal", proc.stdout)
+        self.assertIn("--login", proc.stdout)
 
     def test_recipe_names_only_existing_flags(self):
         section = _docs_section()
@@ -106,9 +113,17 @@ class RecipeFactTests(unittest.TestCase):
         self.assertIn("XAUUSD_ALERT_WEBHOOK_URL", section)
         self.assertIn("no cross-instance dedupe", section)
         self.assertIn("each alert independently", section)
-        # The terminal honesty: no --terminal/--login flags.
-        self.assertIn("no <code>--terminal</code> or "
-                      "<code>--login</code> flags", section)
+        # The terminal topology (v2.5.147 Bundle B): one terminal
+        # copy per account, --terminal to choose, --login as an
+        # assertion that is verified after connect — never a
+        # password, never a login switch.
+        self.assertIn("One terminal copy per account", section)
+        self.assertIn("--terminal", section)
+        self.assertIn("--login", section)
+        self.assertIn("an assertion, not a switch", section)
+        self.assertIn("no password is accepted, stored or logged",
+                      section)
+        self.assertIn("refuses to start if they differ", section)
         # Dashboard honesty: scanner instances never appear in the
         # web dashboard / Scan journal panel.
         self.assertIn("Scan journal panel", section)
