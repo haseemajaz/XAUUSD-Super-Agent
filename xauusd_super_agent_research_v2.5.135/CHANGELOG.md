@@ -4,6 +4,59 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.146
+
+Both remaining scoped feature items from the v2.5.142 audit's
+feature list, picked together ("do it all"): the FE1 webhook
+stretch events and FE4 Phase 0. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; no new routes (still 35); DB schema stays v7.
+Coverage thresholds remain provisional. Bundle U (user-gated
+verification) is not part of this release: the Playwright
+Chromium download was not attempted. The known-defect count
+remains zero — this release is feature completion, not repair.
+
+- Bundle A (webhook stretch events): FE1's sink gains the two
+  journal events scoped in v2.5.142 and source-pinned in
+  v2.5.144. `cycle_withheld` fires once per recovery pass whose
+  `recover_cycles()` count is >= 1 (the scanner and web-server
+  startup call sites), payload `withheld_count` + `store` +
+  `symbol`, with a per-process 300 s throttle so a flapping peer
+  cannot spam it (suppression logged rate-limited; the event is
+  not behind the setup-scoped AlertDeduplicator).
+  `cycle_recovered` fires where `commit_cycle()`'s previously
+  discarded return is `committed_after_recovery` (both commit
+  call sites now capture it), payload `cycle_id` + `store` +
+  `symbol`; the transition happens once per cycle, so the event
+  needs no dedupe state. Both events ride the existing machinery
+  unchanged — the single `--webhook-url` /
+  `XAUUSD_ALERT_WEBHOOK_URL` config (no per-event toggles were
+  added), the same URL validation, redirect policy and
+  daemon-thread failure isolation, and the same default-off
+  posture; the web app, which has no webhook flag, resolves its
+  URL from the environment variable only. The delivery-failure
+  log now names the payload's event. DOCS' webhook section is a
+  three-event catalogue with trigger semantics and restart
+  caveats. +17 tests.
+- Bundle B (FE4 Phase 0 — multi-instance scanner recipe): a
+  DOCS section (+ nav link) documenting and pinning the recipe
+  that already works today — one standalone scanner instance
+  per symbol, each in its own project folder (the runtime lease
+  and data directory are anchored to the project folder, so two
+  scanners from one copy cannot run at once), per-instance
+  `--symbol` / `--ledger` / `--audit-log` / `--risk-state` /
+  `--news-calendar` files named for the symbol, a per-instance
+  `--webhook-url` (the shared env var is inherited by every
+  instance and there is no cross-instance dedupe), and the
+  honesty boundaries: the dashboard and Scan journal panel read
+  only the web app's one database, and detector behaviour is
+  validated for XAUUSD only. One sub-item is documented as not
+  existing rather than invented: there are no per-instance MT5
+  terminal/login flags (the feed uses the terminal's default
+  initialisation), so all instances on a machine share the
+  running terminal and its account. No code paths change.
+  +7 tests, including a two-instance ledger isolation proof.
+
 ## v2.5.145
 
 The single bundle picked from the v2.5.145 improvement audit —
