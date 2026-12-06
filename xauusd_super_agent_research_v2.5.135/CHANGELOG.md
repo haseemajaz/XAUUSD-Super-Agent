@@ -4,6 +4,71 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.147
+
+The two actionable items from the v2.5.147 improvement audit,
+picked together ("do it all"): the F1 recipe-sentence fix and
+per-instance MT5 terminal selection — the feature the FE4
+recipe's stopped sub-item made visible. Research-only safety
+boundary unchanged: execution remains disabled everywhere; no
+execution path added (terminal selection changes which terminal
+the read-only feed attaches to, nothing else); no new routes
+(still 35); DB schema stays v7. Coverage thresholds remain
+provisional. Bundle U (user-gated verification) is not part of
+this release: the Playwright Chromium download was not
+attempted. Real MT5 terminal switching can only be exercised in
+Bundle U on Windows; this release's tests run against the MT5
+stub.
+
+- Bundle A (recipe copy instruction, audit F1): the FE4
+  recipe's "copy the whole project folder" was one level too
+  small for a zip user — copying only the inner versioned
+  folder leaves doctor_cli's docs check failing, because it
+  resolves serve_browser.py via root.parent / "browser_edition",
+  a sibling present only in the full extraction layout. The
+  recipe now instructs copying the whole extracted package
+  folder (the folder containing both the project folder and
+  browser_edition\) and running SETUP / launch from the project
+  folder inside each copy, and gains the audit's
+  calendar-seeding clause (a fresh copy ships only
+  news_calendar.example.csv). Docs-only — doctor's resolution
+  logic is unchanged. +6 tests: the recipe wording is pinned
+  against doctor's sibling resolution, exercised behaviourally
+  (full package layout passes the docs check; an
+  inner-folder-only copy fails it naming serve_browser.py).
+- Bundle B (per-instance MT5 terminal selection): the codebase
+  has exactly one mt5.initialize() call site — MT5Feed.connect()
+  — so selection is plumbed through MT5Feed and every
+  construction site (scanner, server scanner_loop, the server's
+  legacy backtest worker, backtest.py) inherits identical
+  behaviour; only the scanner gains a user-facing surface
+  (--terminal / --login, mirrored as the mt5_terminal_path /
+  mt5_login config keys), because per-instance selection is a
+  scanner-instance concern and the web app is the
+  single-instance dashboard host. With neither option set,
+  connect() makes the bare mt5.initialize() of every prior
+  release; otherwise only the provided arguments are passed
+  (path= / login=). No password is accepted, stored or logged
+  anywhere. --login is an assertion, not a switch: the chosen
+  terminal must already hold a session for the account, and
+  connect() verifies account_info().login at the account read
+  it already performs — a mismatch fails the connect closed
+  (one initialize attempt, a clear message with neither login
+  value printed per the feed's account-privacy rule, terminal
+  shut down, the existing reconnect backoff), and the scanner's
+  start path turns a failed connect into a startup refusal, so
+  no scan proceeds on the wrong account; a malformed account
+  login fails closed the same way. CLI + config only, no
+  environment-variable defaults — per-instance settings
+  inherited from a shared environment are the recipe's
+  documented webhook failure mode. The DOCS recipe's
+  shared-terminal caveat is replaced by the real topology (one
+  portable terminal copy per account; --terminal to choose,
+  --login to prove). +16 tests. The v2.5.146 test that pinned
+  the flags' ABSENCE is replaced by presence/plumbing pins —
+  an expected replacement, recorded here and in the
+  implementation report's assertion ledger.
+
 ## v2.5.146
 
 Both remaining scoped feature items from the v2.5.142 audit's
