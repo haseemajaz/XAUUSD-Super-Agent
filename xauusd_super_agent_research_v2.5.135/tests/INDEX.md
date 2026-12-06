@@ -414,6 +414,27 @@ are closed by this decision.
   the page's desktop badge equals build_info.VERSION and the
   browser README has no dangling report citation.
 
+## v2.5.146 programme bundles
+
+- `test_v25146_bundle_a.py` — Bundle A: webhook stretch events —
+  cycle_withheld (once per recovery pass withholding >= 1 cycle,
+  per-process 300 s throttle, payload count + store) and
+  cycle_recovered (once per committed_after_recovery transition,
+  no dedupe state) ride the FE1 sink: payload shapes, off by
+  default, throttle suppression logged rate-limited, trigger
+  sequences against both journal stores (withheld -> recovered
+  pair fires exactly once each; plain commit and empty recovery
+  fire nothing), dead/hanging endpoints never affect the journal,
+  scanner + server call-site wiring pins, no-new-config-surface
+  pin, DOCS event catalogue.
+- `test_v25146_bundle_b.py` — Bundle B: FE4 Phase 0
+  multi-instance recipe — every flag the DOCS recipe names exists
+  in `scanner.py --help` (and --terminal/--login honestly do
+  not), the recipe's honesty statements are pinned in DOCS, and
+  two TradeLedger instances bound to different symbols/accounts
+  provably do not cross-contaminate (journal, recovery, commit
+  and profile binding all stay per-instance).
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

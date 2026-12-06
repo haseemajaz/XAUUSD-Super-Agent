@@ -1569,7 +1569,25 @@ def scanner_loop():
                 _publish_live_cycle(published,terminal_candles)
                 if DB_AVAILABLE and cycle_id:
                     try:
-                        commit_cycle(cycle_id)
+                        commit_result = commit_cycle(cycle_id)
+                        if commit_result == "committed_after_recovery":
+                            # v2.5.146 (FE1 stretch): the cycle had
+                            # been reaped as incomplete and finished
+                            # after all — fire cycle_recovered on the
+                            # FE1 sink. The web app has no --webhook-url
+                            # flag; its URL resolves from the env var
+                            # only (configured_url), so unset means
+                            # off, exactly as for the scanner.
+                            try:
+                                from webhook_alerts import (
+                                    configured_url, notify_cycle_recovered)
+                                notify_cycle_recovered(
+                                    cycle_id,
+                                    Path(data_path("scanner.db")).name,
+                                    configured_url(),
+                                    symbol=session_symbol or "")
+                            except Exception:
+                                pass
                     except Exception as exc:
                         warn_rate_limited("server_cycle_commit", f"Cycle journal commit degraded: {exc}")
                 if cycle_hb is not None:
@@ -1653,6 +1671,19 @@ def _start_runtime_locked(lease):
                 recovered = recover_cycles()
                 if recovered:
                     log.warning(f"[DB] Marked {recovered} incomplete scan cycle(s) from a previous run")
+                    # v2.5.146 (FE1 stretch): the cycle_withheld
+                    # webhook event rides the same recovery pass;
+                    # env-var config only (see the commit site).
+                    # notify never raises and never waits.
+                    try:
+                        from webhook_alerts import (
+                            configured_url, notify_cycle_withheld)
+                        notify_cycle_withheld(
+                            recovered,
+                            Path(data_path("scanner.db")).name,
+                            configured_url())
+                    except Exception:
+                        pass
             except Exception as exc:
                 warn_rate_limited("server_cycle_recover", f"Cycle recovery degraded: {exc}")
         startup_audit = AuditLogger(PROJECT_ROOT / (os.environ.get("XAUUSD_AUDIT_LOG") or "data/audit_events.jsonl"))

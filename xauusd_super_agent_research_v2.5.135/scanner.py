@@ -242,6 +242,19 @@ class XAUUSDScanner:
                         log.warning(f"[Scanner] Marked {recovered} incomplete scan cycle(s) from a previous run")
                     except Exception:
                         pass
+                    # v2.5.146 (FE1 stretch): the cycle_withheld webhook
+                    # event rides the same recovery pass. Off by
+                    # default (no URL configured -> notify returns
+                    # False); notify never raises and never waits.
+                    try:
+                        from webhook_alerts import notify_cycle_withheld
+                        notify_cycle_withheld(
+                            recovered,
+                            Path(self.cfg["ledger_path"]).name,
+                            self.cfg.get("alert_webhook_url", ""),
+                            symbol=self.cfg.get("symbol", ""))
+                    except Exception:
+                        pass
             except Exception:
                 pass
             self._flush_audit_outbox()
@@ -845,7 +858,24 @@ class XAUUSDScanner:
                     except Exception as exc:
                         log.warning(f"[Scanner] Cycle journal heartbeat degraded: {exc}")
                     try:
-                        self.ledger.commit_cycle(cycle_id)
+                        commit_result = self.ledger.commit_cycle(cycle_id)
+                        if commit_result == "committed_after_recovery":
+                            # v2.5.146 (FE1 stretch): this cycle had
+                            # been reaped as incomplete and finished
+                            # after all — the cycle_recovered webhook
+                            # event. The transition happens once per
+                            # cycle, so no dedupe is needed; notify
+                            # never raises and never waits.
+                            try:
+                                from webhook_alerts import (
+                                    notify_cycle_recovered)
+                                notify_cycle_recovered(
+                                    cycle_id,
+                                    Path(self.cfg["ledger_path"]).name,
+                                    self.cfg.get("alert_webhook_url", ""),
+                                    symbol=self.cfg.get("symbol", ""))
+                            except Exception:
+                                pass
                     except Exception as exc:
                         log.warning(f"[Scanner] Cycle journal commit degraded: {exc}")
                 if cycle_hb is not None:
@@ -966,7 +996,8 @@ def parse_args():
     # rather than through a module-level name.
     from webhook_alerts import configured_url as _webhook_default
     p.add_argument("--webhook-url", default=_webhook_default(),
-                   help="POST setup_admitted alerts to this webhook URL "
+                   help="POST webhook events (setup_admitted, "
+                        "cycle_withheld, cycle_recovered) to this URL "
                         "(default: $XAUUSD_ALERT_WEBHOOK_URL, or off)")
     p.add_argument("--no-dashboard", action="store_true")
     p.add_argument("--bars",       default=500, type=int)
