@@ -21,8 +21,7 @@ def _bt_trade(value, ident):
                          outcome='win' if value > 0 else 'loss', pnl_r=value)
 
 ROOT = Path(__file__).resolve().parents[1]
-TMP = Path("/home/hatch/workspace/.tmp-v25138")
-TMP.mkdir(parents=True, exist_ok=True)
+TMP = Path(tempfile.mkdtemp(prefix="xauusd-v25138-"))
 
 
 def _trade(i, name, tf, outcome, pnl):

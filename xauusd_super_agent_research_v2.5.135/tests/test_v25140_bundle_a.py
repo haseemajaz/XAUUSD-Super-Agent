@@ -37,8 +37,7 @@ from signal_lifecycle import evaluate_signal
 from test_v2517_startup_hotfix import run_nodes
 
 ROOT = Path(__file__).resolve().parents[1]
-TMP = Path("/home/hatch/workspace/.tmp-v25140")
-TMP.mkdir(parents=True, exist_ok=True)
+TMP = Path(tempfile.mkdtemp(prefix="xauusd-v25140-"))
 
 PROFILE = {"status": "OFFLINE_UNBOUND", "legacy_adoption": False}
 

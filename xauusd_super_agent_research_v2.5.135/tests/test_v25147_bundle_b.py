@@ -33,6 +33,7 @@ import contextlib
 import importlib.util
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -49,8 +50,7 @@ import numpy  # noqa: F401
 import pandas  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
-TMP = Path("/home/hatch/workspace/.tmp-v25147b")
-TMP.mkdir(parents=True, exist_ok=True)
+TMP = Path(tempfile.mkdtemp(prefix="xauusd-v25147b-"))
 
 ACCOUNT_LOGIN = 424242
 TERMINAL_PATH = r"C:\MT5-XAGUSD\terminal64.exe"

@@ -21,8 +21,7 @@ import database as db
 from data_snapshot import restore_data_dir, snapshot_data_dir
 
 ROOT = Path(__file__).resolve().parents[1]
-TMP = Path("/home/hatch/workspace/.tmp-v25139")
-TMP.mkdir(parents=True, exist_ok=True)
+TMP = Path(tempfile.mkdtemp(prefix="xauusd-v25139-"))
 
 
 def _classify(packet):

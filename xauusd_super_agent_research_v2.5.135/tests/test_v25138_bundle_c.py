@@ -21,7 +21,7 @@ from ledger_identity import stamp_text
 from quote_coverage import assess_coverage
 from trade_ledger import TradeLedger
 
-TMPROOT = "/home/hatch/workspace/.tmp-v25138"
+TMPROOT = tempfile.mkdtemp(prefix="xauusd-v25138-")
 
 
 def _setup(name="Fix", side="BUY"):

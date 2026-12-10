@@ -88,7 +88,7 @@ class CoveragePersistenceTests(unittest.TestCase):
         db.init_db()
 
     def test_schema_v6_and_legacy_unknown(self):
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/.tmp-v25137") as folder:
+        with tempfile.TemporaryDirectory() as folder:
             self._db(folder)
             # v2.5.138 (T3): schema bumped to v7 for the cycle-journal
             # owner/heartbeat columns; the v6-era assertions in this test
@@ -104,7 +104,7 @@ class CoveragePersistenceTests(unittest.TestCase):
             self.assertEqual(cov["coverage_version"], 0)
 
     def test_record_and_read_coverage(self):
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/.tmp-v25137") as folder:
+        with tempfile.TemporaryDirectory() as folder:
             self._db(folder)
             sid = db.save_setup({
                 "name": "Cov", "direction": "BUY", "timeframe": "M5",
@@ -135,7 +135,7 @@ class CycleRecoveryTests(unittest.TestCase):
         db.init_db()
 
     def test_crash_between_stage_and_commit_recovers_idempotently(self):
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/.tmp-v25137") as folder:
+        with tempfile.TemporaryDirectory() as folder:
             self._db(folder)
             db.begin_cycle("cycle-1", 7)
             sid = db.save_setup({
@@ -151,7 +151,7 @@ class CycleRecoveryTests(unittest.TestCase):
             self.assertEqual([r["id"] for r in rows], [sid])
 
     def test_committed_cycle_untouched_by_recovery(self):
-        with tempfile.TemporaryDirectory(dir="/home/hatch/workspace/.tmp-v25137") as folder:
+        with tempfile.TemporaryDirectory() as folder:
             self._db(folder)
             db.begin_cycle("cycle-2", 8)
             db.commit_cycle("cycle-2")

@@ -45,7 +45,7 @@ def _classify_with_node(packet):
         "process.stdout.write(m.classify(d,true).kind);"
     )
     with tempfile.NamedTemporaryFile(
-        "w", suffix=".json", delete=False, dir="/home/hatch/workspace/.tmp-v25137"
+        "w", suffix=".json", delete=False
     ) as fh:
         json.dump(packet, fh)
         name = fh.name
@@ -101,7 +101,7 @@ def _is_fresh_with_node(state):
         "process.stdout.write(String(m.isFresh(d,1000)));"
     )
     with tempfile.NamedTemporaryFile(
-        "w", suffix=".json", delete=False, dir="/home/hatch/workspace/.tmp-v25137"
+        "w", suffix=".json", delete=False
     ) as fh:
         json.dump(state, fh)
         name = fh.name

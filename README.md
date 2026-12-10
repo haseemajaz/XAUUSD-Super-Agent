@@ -1,0 +1,152 @@
+# XAUUSD Super Agent Research
+
+Research/shadow-only analysis for gold (XAUUSD): pattern scanning, setup
+scoring, backtesting, a paper-trade ledger, and a scan-cycle journal that
+records what completed, what was interrupted, and what recovered.
+
+> **Hard safety boundary:** this project has no trade-execution path. There
+> is no `order_send` call in the application, `execution_enabled` is
+> hard-coded to `False`, and the software cannot place trades. Signals,
+> alerts, paper trades, and exports are research records—not orders or
+> financial advice.
+
+The current application release is **v2.5.147**. The repository's
+**v2.5.148** tag is a Playwright-harness-only update; it does not change the
+application version.
+
+## What it does
+
+- Scans XAUUSD market structure and candidate setups, scores them, and keeps
+  the evidence behind each result available for review.
+- Runs backtests and records admitted setups in a paper-trade ledger.
+- Journals every scan cycle. The dashboard distinguishes committed cycles,
+  cycles committed after recovery, recovered-incomplete cycles, and cycles
+  still in progress, including heartbeat age.
+- Classifies analytics packets honestly—for example, verified/ready,
+  partially verified, preliminary, empty, or unavailable—rather than
+  presenting incomplete evidence as settled performance.
+- Provides a local Flask dashboard with a read-only scan-journal panel,
+  analytics, radar and terminal views, plus a standalone scanner and a
+  legacy Tkinter GUI.
+- Sends optional webhook notifications for admitted paper setups and
+  journal recovery events. Webhooks are **off by default**; nothing is sent
+  until a URL is configured.
+- Generates a self-contained HTML research digest with `digest_cli.py`.
+- Includes `doctor_cli.py`, a read-only first-run and troubleshooting
+  checklist for Python, dependencies, MetaTrader 5, databases, folders,
+  ports, and setup documentation.
+
+## Architecture
+
+The desktop/research application uses:
+
+- **Python 3.12** (64-bit on Windows)
+- **Flask**, bound to loopback by default, with 35 routes
+- **MetaTrader 5** as the desktop market-data feed
+- **SQLite**, with research-database schema v7
+- A standalone scanner, web dashboard, and Tkinter GUI
+
+The separate browser edition is a static, indicative-price viewer. It uses
+vendored Chart.js and deliberately contains no scanner logic, MT5
+connectivity, signals, alerts, or execution capability. See the
+[browser edition README](browser_edition/README.md) for its data source and
+limitations.
+
+## Quick start (Windows desktop edition)
+
+You need 64-bit Python 3.12 and MetaTrader 5. A demo account is the intended
+way to evaluate the feed integration.
+
+From the repository root:
+
+```bat
+cd xauusd_super_agent_research_v2.5.135
+SETUP_WINDOWS.bat
+.venv\Scripts\python.exe doctor_cli.py
+START.bat
+```
+
+Then open <http://127.0.0.1:5000>. The standalone scanner can be started
+from the same folder with:
+
+```bat
+.venv\Scripts\python.exe scanner.py
+```
+
+Start with the [v2.5.147 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.147.md)
+for the complete first-run sequence. The root [START_HERE.md](START_HERE.md)
+is the historical complete-package guide and explains the two editions.
+
+## Browser edition
+
+On Windows, open `browser_edition/START_BROWSER_WINDOWS.bat`. On macOS or
+Linux, run:
+
+```sh
+sh browser_edition/START_BROWSER_MAC_LINUX.sh
+```
+
+The launcher serves the edition locally. It needs internet access for its
+public indicative reference feed; those prices are not broker candles or
+executable quotes.
+
+## Running more than one symbol
+
+The web application is single-symbol by construction. For additional
+symbols, run one standalone scanner instance per symbol, each from its own
+copy of the whole package folder. A scanner can select a specific MT5
+terminal copy with `--terminal` and assert the expected account with
+`--login`; no MT5 password is accepted, stored, or logged. The full recipe,
+including per-instance ledgers and webhooks, is in
+[DOCS.html](xauusd_super_agent_research_v2.5.135/DOCS.html) under
+“Running more than one symbol.”
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.147. |
+| [`browser_edition/`](browser_edition/) | Static indicative-price browser edition and its tests. |
+| [`tools/`](tools/) | Repository tooling, including the Playwright suite runner. |
+| [`archive/`](archive/) | Historical integrity and security reports. |
+| [`validation_previews/`](validation_previews/) | Validation screenshots and preview material. |
+
+## Tests and verification status
+
+From the desktop project folder:
+
+```sh
+python -m unittest discover -s tests
+node --test tests/*.test.cjs
+```
+
+From the repository root, the browser core tests are:
+
+```sh
+node --test browser_edition/tests/core.test.cjs
+```
+
+The current verified counts are **4,517 Python tests**, **64 Node desktop
+tests**, and **13 browser-core tests**. The repository also contains **47
+Playwright suites**, but they have **not yet been executed**; Chromium still
+needs to be installed and the suites run as a separate manual gate. Native
+Windows/MT5 acceptance and a real-feed validation season also remain manual
+verification steps, so the provisional quote-coverage thresholds should not
+be treated as live-validated.
+
+## Documentation
+
+- [Current setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.147.md)
+- [Application documentation](xauusd_super_agent_research_v2.5.135/DOCS.html)
+- [Changelog](xauusd_super_agent_research_v2.5.135/CHANGELOG.md)
+- [Windows/MT5 smoke checklist](xauusd_super_agent_research_v2.5.135/WINDOWS_MT5_SMOKE.md)
+- [Browser edition README](browser_edition/README.md)
+- [Third-party notices](xauusd_super_agent_research_v2.5.135/THIRD_PARTY_NOTICES.md)
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
+
+Vendored Chart.js remains under its MIT License; see the
+[third-party notices](xauusd_super_agent_research_v2.5.135/THIRD_PARTY_NOTICES.md)
+and [browser-edition vendor note](browser_edition/VENDOR.md).

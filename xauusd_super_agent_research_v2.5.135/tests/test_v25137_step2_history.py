@@ -6,6 +6,7 @@ list recent observations as an accessible expandable list with full
 timestamps in stable producer order.
 """
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -52,8 +53,11 @@ class HistoryClarityTests(unittest.TestCase):
         self.assertIn("font-variant-numeric:tabular-nums", css)
 
     def test_renderers_behaviour(self):
-        script = Path("/home/hatch/workspace/.tmp-v25137/step2_harness.cjs")
-        script.write_text(JS_HARNESS, encoding="utf-8")
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".cjs", delete=False, encoding="utf-8"
+        ) as fh:
+            fh.write(JS_HARNESS)
+            script = Path(fh.name)
         out = subprocess.run(
             ["node", str(script), str(ROOT / "static" / "dashboard_page.js")],
             capture_output=True, text=True, timeout=60,

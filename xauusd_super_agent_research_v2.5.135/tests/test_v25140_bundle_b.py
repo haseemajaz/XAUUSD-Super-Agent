@@ -22,7 +22,7 @@ from cycle_heartbeat import CycleHeartbeat, start_cycle_heartbeat
 from trade_ledger import TradeLedger
 
 ROOT = Path(__file__).resolve().parents[1]
-TMP = "/home/hatch/workspace/.tmp-v25140/work"
+TMP = tempfile.mkdtemp(prefix="xauusd-v25140-")
 
 
 def _backdate(folder, table_db, cycle_id, seconds):
