@@ -302,7 +302,7 @@ def notify_setup_admitted(pattern, symbol, trade_id, url):
 
 
 _withheld_lock = threading.Lock()
-_withheld_last_dispatch = 0.0  # time.monotonic() of the last dispatch
+_withheld_last_dispatch = None  # time.monotonic() of last dispatch
 
 
 def notify_cycle_withheld(withheld_count, store, url, symbol=""):
@@ -320,7 +320,13 @@ def notify_cycle_withheld(withheld_count, store, url, symbol=""):
             return False
         now = time.monotonic()
         with _withheld_lock:
-            if now - _withheld_last_dispatch < WITHHELD_THROTTLE_SECONDS:
+            # None = no dispatch yet this process. A 0.0 sentinel
+            # would suppress the first dispatch on any machine
+            # booted less than WITHHELD_THROTTLE_SECONDS ago, since
+            # time.monotonic() counts from boot (first CI run).
+            if (_withheld_last_dispatch is not None
+                    and now - _withheld_last_dispatch
+                    < WITHHELD_THROTTLE_SECONDS):
                 warn_rate_limited(
                     "webhook-cycle-withheld-throttle",
                     "[Webhook] cycle_withheld suppressed by the "

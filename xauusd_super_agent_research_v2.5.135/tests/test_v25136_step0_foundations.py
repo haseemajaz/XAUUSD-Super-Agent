@@ -91,6 +91,12 @@ class TestBaselineManifest(unittest.TestCase):
             # startup database-recovery guidance helpers used by both
             # entry points, so it joins the changed set.
             "app_paths.py",
+            # CI fix (post-v2.5.148): .gitignore's data/ exclusion
+            # became data/* with example-file negations so the
+            # shipped data/*.example.* files are tracked; a fresh
+            # checkout previously lacked them and the docs/doctor
+            # checks failed on CI.
+            ".gitignore",
             "scan_engine.py",
             "scanner.py",
             "server.py",

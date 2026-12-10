@@ -1,0 +1,2 @@
+event_hash,outcome,pnl_r,actual_entry,actual_exit,fill_slippage,notes
+replace_with_audit_event_hash,WIN,2.0,0,0,0,Example only

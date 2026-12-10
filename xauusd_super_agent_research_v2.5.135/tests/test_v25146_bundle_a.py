@@ -76,7 +76,7 @@ class _Receiver:
 
 
 def _reset_throttle():
-    webhook_alerts._withheld_last_dispatch = 0.0
+    webhook_alerts._withheld_last_dispatch = None
 
 
 def _backdate(db_file, cycle_id, seconds):
@@ -166,6 +166,21 @@ class WithheldThrottleTests(unittest.TestCase):
                 5, "super_agent.db", receiver.url, symbol="XAUUSD"))
             self.assertTrue(receiver.wait_for(2))
             self.assertEqual(receiver.payloads()[1]["withheld_count"], 5)
+        finally:
+            receiver.close()
+
+    def test_first_dispatch_not_suppressed_on_fresh_boot(self):
+        # Regression (first CI run): the throttle sentinel used to
+        # be 0.0, and time.monotonic() counts from boot — so on a
+        # machine up for less than WITHHELD_THROTTLE_SECONDS the
+        # first dispatch of the process was wrongly suppressed.
+        receiver = _Receiver()
+        try:
+            with patch.object(webhook_alerts.time, "monotonic",
+                              return_value=10.0):
+                self.assertTrue(webhook_alerts.notify_cycle_withheld(
+                    1, "super_agent.db", receiver.url))
+            self.assertTrue(receiver.wait_for(1))
         finally:
             receiver.close()
 

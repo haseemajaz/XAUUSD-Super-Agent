@@ -126,7 +126,7 @@ From the repository root, the browser core tests are:
 node --test browser_edition/tests/core.test.cjs
 ```
 
-The current verified counts are **4,517 Python tests**, **64 Node desktop
+The current verified counts are **4,518 Python tests**, **64 Node desktop
 tests**, and **13 browser-core tests**. The repository also contains **47
 Playwright suites**, but they have **not yet been executed**; Chromium still
 needs to be installed and the suites run as a separate manual gate. Native
