@@ -1,5 +1,7 @@
 /* Real local launcher, synthetic provider: precision, security policy and UX. */
-const {chromium}=require('playwright'), {spawn}=require('child_process'), readline=require('readline'), assert=require('assert/strict'), path=require('path');
+const {chromium}=require('playwright'), {spawn}=require('child_process'), readline=require('readline'), assert=require('assert/strict'), path=require('path'), fs=require('fs');
+const out=process.argv[3]||process.env.EVIDENCE_OUT||'/data/test_outputs';fs.mkdirSync(out,{recursive:true});
+const shot=name=>path.join(out,name);
 (async()=>{
  const launcher=spawn('python3',['-u',path.join(__dirname,'../serve_browser.py'),'--no-browser']);
  const line=await new Promise((resolve,reject)=>{const r=readline.createInterface({input:launcher.stdout});r.once('line',resolve);launcher.once('error',reject)});
@@ -17,12 +19,12 @@ const {chromium}=require('playwright'), {spawn}=require('child_process'), readli
   const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.match(download.suggestedFilename(),/^xauusd-reference-samples-24h\.csv$/);
   await p.locator('summary').click();assert.match(await p.locator('#rows').innerText(),/3,000\.001/);assert.match(await p.locator('#chart').getAttribute('aria-label'),/3 decimal/);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await p.screenshot({path:`/data/test_outputs/ux-${theme}-${width}.png`,fullPage:true});
+  await p.screenshot({path:shot(`ux-${theme}-${width}.png`),fullPage:true});
   mode='tiny';await p.locator('#refresh').click();await p.waitForFunction(()=>!document.querySelector('#refresh').disabled);assert.match(await p.locator('#table-precision').textContent(),/may appear identical/);assert.match(await p.locator('#series-info').textContent(),/may merge/);assert(await p.locator('#download').isEnabled());
   mode='down';await p.locator('#refresh').click();await p.waitForFunction(()=>!document.querySelector('#refresh').disabled);assert.equal(await p.locator('#change').innerText(),'<0.01%');assert.match(await p.locator('#change-note').innerText(),/Decrease/);
   mode='flat';await p.locator('#refresh').click();await p.waitForFunction(()=>!document.querySelector('#refresh').disabled);assert.equal(await p.locator('#change').innerText(),'0.00%');
   mode='stale';await p.locator('#refresh').click();await p.waitForFunction(()=>!document.querySelector('#refresh').disabled);assert.equal(await p.locator('#price').innerText(),'—');assert(await p.locator('#download').isDisabled());
-  await p.screenshot({path:`/data/test_outputs/ux-stale-${theme}-${width}.png`,fullPage:true});
+  await p.screenshot({path:shot(`ux-stale-${theme}-${width}.png`),fullPage:true});
   assert.deepEqual(errors,[],errors.join('\n'));await context.close();
  } console.log('PASS real launcher CSP, precision, narrow/wide, light/dark and stale/recovery states');}
  finally {await b.close();launcher.kill();}

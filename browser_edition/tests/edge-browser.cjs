@@ -1,11 +1,13 @@
-const {chromium}=require('playwright');const assert=require('assert/strict');
+const {chromium}=require('playwright');const assert=require('assert/strict');const fs=require('fs'),path=require('path');
+const out=process.argv[3]||process.env.EVIDENCE_OUT||'/data';fs.mkdirSync(out,{recursive:true});
+const shot=name=>path.join(out,name);
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/local/bin/chromium',args:['--no-sandbox']});let count=0;const check=(a,b)=>{assert.equal(a,b);count++};
 for(const width of [320,768]){
  const ctx=await browser.newContext({viewport:{width,height:800}});const p=await ctx.newPage();let mode='gap';const base=Date.now();
  await p.addInitScript(()=>{const original=Date.now;window.__offset=0;Date.now=()=>original()+window.__offset});
  await p.route('https://xaus.com/api/v1/**',async route=>{const spot=route.request().url().includes('/spot');let points=Array.from({length:25},(_,i)=>({t:Math.floor((base-(24-i)*300000)/1000),p:3000+i}));if(mode==='gap')points.splice(10,2);if(mode==='single')points=points.slice(-1);if(mode==='corrupt')points.push({t:base/1000,p:-1},{t:base/1000+600,p:3100});if(mode==='slow')await new Promise(r=>setTimeout(r,1000));try{await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(spot?{spot_usd_oz:3010,updated_at:new Date(base).toISOString(),data_state:{status:'fresh',as_of:new Date(base).toISOString()}}:{points,data_state:{status:'fresh'}})})}catch{}});
  await p.goto('http://127.0.0.1:8766/',{waitUntil:'networkidle'});await p.waitForFunction(()=>document.querySelector('#status').textContent==='Recent');check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);check((await p.locator('#coverage').innerText()).includes('1 gap over 10 minutes'),true);check(await p.locator('#average').innerText(),'—');check(await p.evaluate(()=>Chart.getChart(document.querySelector('#chart')).data.datasets[0].data.some(x=>x.y===null)),true);check(await p.locator('.table-wrap').getAttribute('tabindex'),'0');
- await p.screenshot({path:`/data/v2-light-${width}.png`,fullPage:true});
+ await p.screenshot({path:shot(`v2-light-${width}.png`),fullPage:true});
  mode='single';await p.locator('#refresh').click();await p.waitForFunction(()=>!document.querySelector('#refresh').disabled);check(await p.locator('#rows tr').count(),1);check(await p.locator('#change').innerText(),'—');check(await p.evaluate(()=>Chart.getChart(document.querySelector('#chart')).data.datasets[0].data.length),1);
  mode='corrupt';await p.locator('#refresh').click();await p.waitForFunction(()=>!document.querySelector('#refresh').disabled);check((await p.locator('#coverage').innerText()).includes('2 invalid samples excluded'),true);
  mode='slow';await p.locator('#refresh').click();await p.evaluate(()=>dispatchEvent(new Event('offline')));check(await p.locator('#price').innerText(),'—');await p.waitForTimeout(1400);check(await p.locator('#price').innerText(),'—');

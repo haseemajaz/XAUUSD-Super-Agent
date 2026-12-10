@@ -9,9 +9,11 @@
  *                  /usr/local/bin/chromium, matching the suites' default)
  *
  * What it runs:
- *   - browser_edition/tests/browser*.cjs  (10 suites) against
- *     browser_edition/serve_browser.py on 127.0.0.1:8766, which the
- *     runner starts and stops itself.
+ *   - browser_edition/tests/browser*.cjs + edge-browser.cjs (10 suites)
+ *     against browser_edition/serve_browser.py on 127.0.0.1:8766, which
+ *     the runner starts and stops itself. Each is spawned with
+ *     positional args [browser_edition dir, evidence dir] — the suites'
+ *     root/out contract; screenshots land in the shared evidence dir.
  *   - the desktop tests/browser_*.cjs (37 suites) with
  *     APP_ROOT / EVIDENCE_OUT set. Some historical suites take extra
  *     positional arguments (root, out, 'before'); those are reported as
@@ -36,8 +38,8 @@ try { require.resolve('playwright', { paths: [WRAPPER] }); } catch { playwrightO
 if (!playwrightOk) fail('playwright is not installed — run `npm install` in this directory first.');
 if (!fs.existsSync(CHROMIUM)) fail(`Chromium not found at ${CHROMIUM} — run \`npx playwright install chromium\` (downloads a browser) or set CHROMIUM_PATH.`);
 
-function runSuite(file, env) {
-  const r = spawnSync(process.execPath, [file], {
+function runSuite(file, env, args = []) {
+  const r = spawnSync(process.execPath, [file, ...args], {
     env: { ...process.env, ...env }, encoding: 'utf8', timeout: 300000,
   });
   return r.status === 0;
@@ -51,8 +53,9 @@ async function main() {
   await new Promise(r => setTimeout(r, 1500));
   try {
     const beDir = path.join(WRAPPER, 'browser_edition', 'tests');
-    for (const f of fs.readdirSync(beDir).filter(f => f.startsWith('browser') && f.endsWith('.cjs')).sort()) {
-      const ok = runSuite(path.join(beDir, f), {});
+    const beEvidence = fs.mkdtempSync(path.join(require('os').tmpdir(), 'xauusd-browser-evidence-'));
+    for (const f of fs.readdirSync(beDir).filter(f => (f.startsWith('browser') || f === 'edge-browser.cjs') && f.endsWith('.cjs')).sort()) {
+      const ok = runSuite(path.join(beDir, f), {}, [path.join(WRAPPER, 'browser_edition'), beEvidence]);
       results.push([`browser_edition/${f}`, ok ? 'PASS' : 'FAIL']);
     }
   } finally { server.kill(); }
