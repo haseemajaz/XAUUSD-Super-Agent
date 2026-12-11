@@ -37,6 +37,7 @@ from pathlib import Path
 
 import database
 import quote_coverage
+import webhook_alerts
 from app_paths import DATA_DIR, PROJECT_ROOT
 
 _PERIOD_RE = re.compile(r"^(\d+)([dh])$")
@@ -177,6 +178,15 @@ def collect(period, requested_label=None):
                                  for r in resolved), 2),
             "by_grade": by_grade,
         },
+        # v2.5.151 Bundle B: webhook dispatch outcomes recorded
+        # in data/webhook_outcomes.jsonl during this period —
+        # every failure counted, independent of the rate-limited
+        # log WARN. Read-only; a missing history is the honest
+        # empty state, unreadable lines are reported alongside.
+        "webhook_history": _safe(
+            lambda: webhook_alerts.history_summary(
+                webhook_alerts.history_path(DATA_DIR), since=since),
+            None),
         "pending": stats.get("pending", packet.get("pending")
                              if isinstance(packet, dict) else None),
         "cycles": cycles,
@@ -332,6 +342,38 @@ def render_html(summary):
             "in progress.</p>")
     else:
         parts.append("<p>No scan cycles started in this period.</p>")
+    history = summary.get("webhook_history")
+    parts.append("<h2>Webhook alerts (this period)</h2>")
+    if history is None:
+        parts.append("<p>Webhook outcome history unavailable in "
+                     "this digest (the history file could not be "
+                     "read).</p>")
+    elif not history.get("exists"):
+        parts.append("<p>No webhook outcome history recorded yet "
+                     "(data/webhook_outcomes.jsonl does not exist) "
+                     "— the normal state when webhooks are off or "
+                     "unused.</p>")
+    elif history.get("total"):
+        counts = history["by_outcome"]
+        by_process = history["by_process"]
+        parts.append(
+            f"<p>{history['total']} webhook dispatch outcomes "
+            f"recorded: {counts['delivered']} delivered, "
+            f"{counts['failed']} failed, {counts['skipped']} "
+            f"skipped (event disabled), {counts['suppressed']} "
+            f"suppressed (throttle); by process: "
+            f"{by_process['scanner']} scanner, "
+            f"{by_process['web']} web. Failures are counted at "
+            "dispatch, independent of the rate-limited log "
+            "warning.</p>")
+    else:
+        parts.append("<p>No webhook dispatch outcomes recorded "
+                     "in this period.</p>")
+    if history and history.get("corrupt"):
+        parts.append(
+            f"<p class=\"muted\">{history['corrupt']} unreadable "
+            "history line(s) were skipped; they cannot be dated "
+            "and are not included in the counts above.</p>")
     parts.append(
         "<h2>Standing notes</h2>"
         "<p>Research, not advice. These figures summarise stored paper "

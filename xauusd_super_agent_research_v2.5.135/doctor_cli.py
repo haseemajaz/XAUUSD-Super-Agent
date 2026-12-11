@@ -4,7 +4,8 @@ Bundle A (v2.5.141) made every startup *failure* honest, one problem
 at a time, at the moment it happened. This is the pre-flight version:
 one command that checks the whole list up front — Python, the pinned
 dependencies, MetaTrader5, both databases, the data directory, the
-dashboard port, and the files the setup docs name — and prints a
+dashboard port, the webhook configuration and its recorded
+outcome history, and the files the setup docs name — and prints a
 PASS / WARN / FAIL line for each with the same actionable wording the
 startup paths use.
 
@@ -493,6 +494,55 @@ def check_webhook(env=None):
                  "URL never printed)." + events_note + caveat)
 
 
+def check_webhook_history(data_dir):
+    """Alert-history tail (v2.5.151 Bundle B).
+
+    Reads data/webhook_outcomes.jsonl under --data-dir — the
+    dispatch-time outcome record both processes append to — and
+    reports the recent outcome counts plus the latest record.
+    Read-only: a missing file is the honest fresh-install state
+    (PASS, said plainly, never created here), an empty file is
+    said as empty, and unreadable lines are counted and WARNed
+    without hiding the valid records. Host only, exactly as
+    recorded; the file never holds the URL."""
+    import webhook_alerts
+    path = webhook_alerts.history_path(data_dir)
+    summary = webhook_alerts.history_summary(path)
+    name = webhook_alerts.HISTORY_FILENAME
+    if not summary["exists"]:
+        return _line(PASS, "webhook-history",
+                     f"no {name} yet — created in the data folder "
+                     "at the first webhook dispatch outcome "
+                     "(delivered, failed, skipped or suppressed); "
+                     "nothing recorded so far is the normal state "
+                     "when webhooks are off or unused.")
+    counts = summary["by_outcome"]
+    detail = (f"{summary['total']} recorded outcomes in {name}: "
+              f"{counts['delivered']} delivered, "
+              f"{counts['failed']} failed, "
+              f"{counts['skipped']} skipped (event disabled), "
+              f"{counts['suppressed']} suppressed (throttle); "
+              f"by process: {summary['by_process']['scanner']} "
+              f"scanner, {summary['by_process']['web']} web.")
+    last = summary["last"]
+    if last is not None:
+        detail += (f" Latest: {last['ts_utc'][:19].replace('T', ' ')} "
+                   f"UTC {last['event']} outcome={last['outcome']} "
+                   f"(host: {last['host']}, {last['process']}"
+                   + (f", {last['error']}" if last["error"] else "")
+                   + ").")
+    else:
+        detail += " No valid outcome records yet."
+    if summary["corrupt"]:
+        return _line(WARN, "webhook-history",
+                     detail + f" {summary['corrupt']} unreadable "
+                     "line(s) were skipped — the valid records "
+                     "above are unaffected; unreadable lines are "
+                     "dropped at the next bounded prune. The file "
+                     "was left untouched.")
+    return _line(PASS, "webhook-history", detail)
+
+
 def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines = [check_python()]
     lines += check_dependencies(root)
@@ -503,6 +553,7 @@ def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines.append(check_port(port))
     lines.append(check_doc_references(root))
     lines.append(check_webhook())
+    lines.append(check_webhook_history(data_dir))
     return lines
 
 

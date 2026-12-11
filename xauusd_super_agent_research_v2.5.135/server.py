@@ -603,6 +603,18 @@ def api_system_status():
     snapshot=_live_view()
     with bt_lock:
         backtest_running=bool(bt_state.get('running'))
+    # v2.5.151 Bundle B: the web app's own webhook configuration
+    # for the dashboard status block, on this existing route (no
+    # new route; the count stays 35). Env-only self-report, host
+    # only — never the URL. A standalone scanner's
+    # --webhook-url/--webhook-events flags are separate and are
+    # not shown; the dashboard labels that scope.
+    try:
+        from webhook_alerts import web_status as _webhook_status
+        webhook=_webhook_status()
+    except Exception:
+        webhook={"configured": False, "url_set": False, "host": None,
+                 "enabled_events": [], "events_valid": False}
     age_seconds=snapshot['live_status']['age_seconds']
     connected=snapshot['connected'];stale=snapshot['stale'];error=snapshot.get('error') or ''
     health='healthy' if connected else 'degraded' if error and error!='No verified completed live scanner cycle' else 'waiting'
@@ -626,6 +638,7 @@ def api_system_status():
             "database_schema_version": globals().get("DB_SCHEMA_VERSION") if DB_AVAILABLE else None,
             "backup_retention": os.environ.get("XAUUSD_BACKUP_RETENTION", "10"),
         },
+        "webhook": webhook,
         "http_safety": {
             "localhost_default": os.environ.get("XAUUSD_HOST", "127.0.0.1")
             in {"127.0.0.1", "localhost", "::1"},
@@ -1642,7 +1655,8 @@ def scanner_loop():
                                     Path(data_path("scanner.db")).name,
                                     configured_url(),
                                     symbol=session_symbol or "",
-                                    events=configured_events())
+                                    events=configured_events(),
+                                    process="web")
                             except Exception:
                                 pass
                     except Exception as exc:
@@ -1740,7 +1754,8 @@ def _start_runtime_locked(lease):
                             recovered,
                             Path(data_path("scanner.db")).name,
                             configured_url(),
-                            events=configured_events())
+                            events=configured_events(),
+                            process="web")
                     except Exception:
                         pass
             except Exception as exc:

@@ -42,7 +42,14 @@ the Windows acceptance pass.*
   until a URL is configured. Per-event toggles
   (`--webhook-events` / `XAUUSD_ALERT_WEBHOOK_EVENTS`, all events on by
   default) and a scanner `--webhook-test` ping make the channel
-  operable; delivery outcomes are logged host-only.
+  operable; delivery outcomes are logged host-only and recorded
+  at dispatch in `data/webhook_outcomes.jsonl` (timestamp, event,
+  outcome, host only, error/reason class, scanner/web process;
+  bounded prune; failures counted independently of the
+  rate-limited log warning), tailed by the doctor and counted in
+  the digest. The dashboard shows the web app's own webhook
+  configuration (host only, enabled events) with scanner flags
+  labelled as separate and not shown.
 - Generates a self-contained HTML research digest with `digest_cli.py`.
 - Includes `doctor_cli.py`, a read-only first-run and troubleshooting
   checklist for Python, dependencies, MetaTrader 5, databases, folders,

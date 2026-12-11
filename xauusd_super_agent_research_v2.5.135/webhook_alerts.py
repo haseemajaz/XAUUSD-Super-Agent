@@ -56,8 +56,27 @@ v2.5.150 (Bundle D, webhook operability):
 - Every delivery outcome is logged (history-lite): INFO
   ``outcome=delivered`` / ``outcome=skipped`` lines and the
   existing rate-limited WARN for ``outcome=failed``, always
-  host-only, never the URL or payload. There is deliberately
-  no persisted history view, schema or route.
+  host-only, never the URL or payload.
+
+Alert-history lite was added in v2.5.151 (Bundle B): each
+dispatch outcome is also appended, at dispatch time, to
+``data/webhook_outcomes.jsonl`` — timestamp, event, outcome
+(delivered / failed / skipped / suppressed), host only, error
+type / reason class, and the process label (scanner / web).
+The web app's outcomes were previously stderr-only and vanished;
+the JSONL is now their persistent record (stderr behaviour is
+unchanged). Failures are recorded independently of the 300 s
+rate-limited WARN, so the history counts every failure the log
+suppresses, and toggle-skipped / throttle-suppressed dispatches
+are recorded as such rather than vanishing. The write is
+best-effort and never fails or blocks delivery. The file is
+bounded: once it grows past HISTORY_MAX_BYTES it is pruned to
+the newest HISTORY_KEEP_RECORDS records no older than
+HISTORY_MAX_AGE_DAYS days (unreadable lines are dropped at
+prune). No schema bump and no new route: the doctor tails the
+file and the digest counts it. The URL, its path/query and any
+credentials are never written — host only, exactly like the
+logs.
 
 Design constraints, all deliberate:
 
@@ -117,8 +136,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+from app_paths import DATA_DIR
 from operational_log import warn_rate_limited
 
 ENV_VAR = "XAUUSD_ALERT_WEBHOOK_URL"
@@ -389,16 +410,18 @@ def _resolve_events(events):
     return _events_checked(events)
 
 
-def _gate(event, url, events):
+def _gate(event, url, events, process="scanner"):
     """May this event dispatch to this URL? The per-event toggle
     gate every notify_* shares, so all call sites are covered.
 
     No URL means the feature is off and stays silent, exactly as
-    before toggles existed. A configured URL with the event
-    toggled off logs one INFO outcome=skipped line (host only):
-    the cadence is already bounded upstream (alert dedupe for
-    setup_admitted, the throttle/startup shape for the journal
-    events), so this cannot become per-scan spam."""
+    before toggles existed (and records nothing: no dispatch was
+    decided). A configured URL with the event toggled off logs
+    one INFO outcome=skipped line (host only) and records the
+    skipped outcome in the history JSONL: the cadence is already
+    bounded upstream (alert dedupe for setup_admitted, the
+    throttle/startup shape for the journal events), so this
+    cannot become per-scan spam."""
     if not url:
         return False
     if event not in _resolve_events(events):
@@ -406,6 +429,8 @@ def _gate(event, url, events):
             f"[Webhook] {event} outcome=skipped (event disabled "
             f"by the webhook event selection; host: "
             f"{_host_only(url)})")
+        record_outcome(event, "skipped", _host_only(url),
+                       process=process, reason="event_disabled")
         return False
     return True
 
@@ -415,6 +440,257 @@ def _host_only(url):
         return urllib.parse.urlparse(url).hostname or "<unparseable>"
     except ValueError:
         return "<unparseable>"
+
+
+# ── Alert-history lite (v2.5.151 Bundle B) ────────────────────
+# Append-only outcome JSONL in the data directory, beside the
+# databases it describes. One record per dispatch decision,
+# written at dispatch time by whichever process dispatched
+# (scanner or web), so the web app's outcomes — previously
+# stderr-only — persist too. Fields are a fixed whitelist:
+# ts_utc, event, outcome, host, process, error, reason. The URL,
+# its path/query and any credentials are never written; host is
+# validated host syntax or a fixed placeholder, error is an
+# exception type name, and reason is one of a fixed vocabulary,
+# so no secret can ride into the file through any field.
+HISTORY_FILENAME = "webhook_outcomes.jsonl"
+HISTORY_MAX_BYTES = 512 * 1024
+HISTORY_KEEP_RECORDS = 1000
+HISTORY_MAX_AGE_DAYS = 90
+_HISTORY_OUTCOMES = ("delivered", "failed", "skipped", "suppressed")
+_HISTORY_REASONS = ("event_disabled", "withheld_throttle",
+                    "redirect_refused", "not_deliverable")
+_HISTORY_PROCESSES = ("scanner", "web")
+_HISTORY_FIELDS = frozenset(
+    ("ts_utc", "event", "outcome", "host", "process", "error",
+     "reason"))
+_history_lock = threading.Lock()
+
+
+def history_path(data_dir=None):
+    """The outcome-history file for a data directory.
+
+    Defaults to the app data dir (anchored to the project folder,
+    so each multi-instance copy keeps its own history); the
+    doctor passes its --data-dir so it tails the file that
+    belongs to the installation it is checking."""
+    return Path(data_dir) / HISTORY_FILENAME if data_dir is not None \
+        else DATA_DIR / HISTORY_FILENAME
+
+
+def _history_host(host):
+    """A host safe to persist: valid host syntax, else a fixed
+    placeholder. _host_only already strips userinfo/path/query;
+    this additionally refuses arbitrary strings, so nothing but a
+    hostname (or the placeholder) can land in the file."""
+    if isinstance(host, str) and host and _host_is_valid(host):
+        return host
+    return "<invalid-host>"
+
+
+def _prune_history(path, now):
+    """Bound the history file; caller holds _history_lock.
+
+    Runs only once the file has grown past HISTORY_MAX_BYTES:
+    keeps the newest HISTORY_KEEP_RECORDS valid records no older
+    than HISTORY_MAX_AGE_DAYS, dropping unreadable lines, and
+    rewrites via a same-directory temp file + os.replace. A
+    concurrent append from the other process during the rewrite
+    can be lost — accepted and documented: this is a best-effort
+    outcome history, not a ledger, and the alternative (a lock
+    file / schema) is exactly the weight lite avoids."""
+    try:
+        if path.stat().st_size <= HISTORY_MAX_BYTES:
+            return
+    except OSError:
+        return
+    cutoff = now - timedelta(days=HISTORY_MAX_AGE_DAYS)
+    kept = []
+    for record in read_history(path)["records"]:
+        try:
+            stamp = datetime.fromisoformat(record["ts_utc"])
+        except ValueError:
+            continue
+        if stamp >= cutoff:
+            kept.append(record)
+    kept = kept[-HISTORY_KEEP_RECORDS:]
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", encoding="utf-8") as handle:
+        for record in kept:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+
+
+def record_outcome(event, outcome, host, process="scanner",
+                   error=None, reason=None, path=None, now=None):
+    """Append one dispatch outcome to the history JSONL.
+
+    Best-effort by design: returns True when the record was
+    written, False on any failure, and never raises — a history
+    write must never fail or block delivery (it runs on the
+    delivery thread for delivered/failed, and inline for the
+    gate's skipped/suppressed decisions, where it is one bounded
+    append). Recording is independent of the rate-limited WARN:
+    every failure is counted here even when the log line is
+    suppressed."""
+    try:
+        if outcome not in _HISTORY_OUTCOMES:
+            return False
+        record = {
+            "ts_utc": (now or datetime.now(timezone.utc)).isoformat(),
+            "event": event if event in ALL_EVENTS + (TEST_EVENT,)
+                     else "webhook",
+            "outcome": outcome,
+            "host": _history_host(host),
+            "process": process if process in _HISTORY_PROCESSES
+                       else "scanner",
+            "error": error if isinstance(error, str)
+                     and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", error)
+                     else None,
+            "reason": reason if reason in _HISTORY_REASONS else None,
+        }
+        target = Path(path) if path is not None else history_path()
+        line = json.dumps(record, sort_keys=True) + "\n"
+        with _history_lock:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("a", encoding="utf-8") as handle:
+                handle.write(line)
+            _prune_history(target,
+                           now or datetime.now(timezone.utc))
+        return True
+    except Exception:
+        return False
+
+
+def _valid_history_record(value):
+    """A parsed line is a history record only if it matches the
+    exact field whitelist and vocabularies — anything else
+    (hand-edited, foreign, secret-bearing) counts as corrupt and
+    is never surfaced by the doctor/digest readers."""
+    if not isinstance(value, dict) or set(value) != _HISTORY_FIELDS:
+        return False
+    if value["event"] not in ALL_EVENTS + (TEST_EVENT, "webhook"):
+        return False
+    if value["outcome"] not in _HISTORY_OUTCOMES:
+        return False
+    if value["process"] not in _HISTORY_PROCESSES:
+        return False
+    if value["host"] != "<invalid-host>" and not (
+            isinstance(value["host"], str)
+            and _host_is_valid(value["host"])):
+        return False
+    if value["error"] is not None and not (
+            isinstance(value["error"], str)
+            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*",
+                             value["error"])):
+        return False
+    if value["reason"] is not None \
+            and value["reason"] not in _HISTORY_REASONS:
+        return False
+    try:
+        stamp = datetime.fromisoformat(value["ts_utc"])
+    except (TypeError, ValueError):
+        return False
+    return stamp.tzinfo is not None
+
+
+def read_history(path=None):
+    """Read the outcome history: {exists, records, corrupt}.
+
+    Missing file is the honest fresh-install state (exists
+    False, no records), not an error. Blank lines are ignored;
+    every other line that is not a valid record counts as
+    corrupt and is skipped — one bad line never hides the rest.
+    Read-only; never creates the file."""
+    target = Path(path) if path is not None else history_path()
+    result = {"exists": False, "records": [], "corrupt": 0}
+    try:
+        text = target.read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return result
+    except OSError:
+        result["exists"] = True
+        result["corrupt"] = 1
+        return result
+    result["exists"] = True
+    for raw in text.splitlines():
+        if not raw.strip():
+            continue
+        try:
+            value = json.loads(raw)
+        except ValueError:
+            result["corrupt"] += 1
+            continue
+        if _valid_history_record(value):
+            result["records"].append(value)
+        else:
+            result["corrupt"] += 1
+    return result
+
+
+def history_summary(path=None, since=None):
+    """Outcome counts for the doctor tail / digest line.
+
+    With ``since`` (an aware datetime) only records at or after
+    it are counted — the digest's period window. Corrupt lines
+    cannot be dated, so they are reported alongside either way,
+    never silently folded into a count. ``last`` is the newest
+    counted record (file order), or None."""
+    read = read_history(path)
+    records = read["records"]
+    if since is not None:
+        records = [r for r in records
+                   if datetime.fromisoformat(r["ts_utc"]) >= since]
+    by_outcome = {name: 0 for name in _HISTORY_OUTCOMES}
+    by_event = {}
+    by_process = {name: 0 for name in _HISTORY_PROCESSES}
+    for record in records:
+        by_outcome[record["outcome"]] += 1
+        by_event[record["event"]] = by_event.get(record["event"], 0) + 1
+        by_process[record["process"]] += 1
+    return {
+        "exists": read["exists"],
+        "total": len(records),
+        "by_outcome": by_outcome,
+        "by_event": by_event,
+        "by_process": by_process,
+        "corrupt": read["corrupt"],
+        "last": records[-1] if records else None,
+    }
+
+
+def web_status(env=None):
+    """The web app's own webhook configuration, for the dashboard.
+
+    The web app reads the environment only (no --webhook-url /
+    --webhook-events flags), so this self-report is exact for
+    the web process: whether a deliverable URL is configured,
+    its host only (never the URL), and which events are enabled.
+    It says nothing about a standalone scanner's flags — the
+    dashboard labels that scope beside the block. An
+    undeliverable URL reports configured=False with url_set=True
+    and no host, mirroring the doctor; an invalid event
+    selection reports events_valid=False and no enabled events,
+    because that is what would actually dispatch."""
+    environ = os.environ if env is None else env
+    raw_url = environ.get(ENV_VAR, "").strip()
+    deliverable = bool(raw_url) and _url_problem(raw_url) is None
+    raw_events = environ.get(EVENTS_ENV_VAR, "")
+    if not str(raw_events).strip():
+        enabled, events_valid = frozenset(ALL_EVENTS), True
+    elif event_selection_problem(raw_events) is None:
+        enabled = parse_event_selection(raw_events)
+        events_valid = True
+    else:
+        enabled, events_valid = frozenset(), False
+    return {
+        "configured": deliverable,
+        "url_set": bool(raw_url),
+        "host": _host_only(raw_url) if deliverable else None,
+        "enabled_events": [name for name in ALL_EVENTS
+                           if name in enabled],
+        "events_valid": events_valid,
+    }
 
 
 def build_setup_admitted_payload(pattern, symbol, trade_id):
@@ -622,7 +898,7 @@ _REDIRECT_HANDLER = _NoDowngradeRedirectHandler()
 _OPENER = urllib.request.build_opener(_REDIRECT_HANDLER)
 
 
-def _deliver_result(url, payload):
+def _deliver_result(url, payload, process="scanner"):
     """POST the payload once; return (delivered, error, host).
 
     ``host`` is the actual host the delivery reached — the
@@ -643,7 +919,10 @@ def _deliver_result(url, payload):
     rate-limited: deliveries are already cadence-bounded
     upstream (dedupe/throttle/once-per-transition), and the
     failure WARN keeps its rate limit so a dead endpoint cannot
-    spam the log."""
+    spam the log. The outcome is also appended to the history
+    JSONL (v2.5.151 Bundle B) — every failure, independent of
+    the WARN rate limiter, host-only — by a best-effort write
+    that never changes the delivery result."""
     event = payload.get("event", "webhook")
     # The shared handler carries this delivery's redirect outcome
     # in thread-local state for the log line below.
@@ -675,31 +954,44 @@ def _deliver_result(url, payload):
             "webhook-alert-delivery",
             f"[Webhook] {event} outcome=failed ({detail}); "
             f"alerting continues locally.")
+        record_outcome(
+            event, "failed", host, process=process,
+            error=type(exc).__name__,
+            reason=("redirect_refused"
+                    if handler.refused_host is not None else
+                    "not_deliverable"
+                    if _url_problem(url) is not None else None))
         return False, type(exc).__name__, host
     host = handler.final_host or _host_only(url)
     _LOGGER.info(
         f"[Webhook] {event} outcome=delivered (host: {host})")
+    record_outcome(event, "delivered", host, process=process)
     return True, None, host
 
 
-def _deliver(url, payload):
+def _deliver(url, payload, process="scanner"):
     """Fire-and-forget delivery; True when the POST succeeded."""
-    delivered, _error, _host = _deliver_result(url, payload)
+    delivered, _error, _host = _deliver_result(url, payload,
+                                               process=process)
     return delivered
 
 
-def _dispatch(url, payload):
+def _dispatch(url, payload, process="scanner"):
     """Fire-and-forget: POST payload on a daemon thread.
 
     The caller never waits on the network and never sees a delivery
-    error; _deliver logs failures rate-limited."""
-    thread = threading.Thread(target=_deliver, args=(str(url), payload),
+    error; _deliver logs failures rate-limited and records the
+    outcome in the history JSONL under the dispatching process
+    label (scanner / web)."""
+    thread = threading.Thread(target=_deliver,
+                              args=(str(url), payload, process),
                               name="webhook-alert", daemon=True)
     thread.start()
     return True
 
 
-def notify_setup_admitted(pattern, symbol, trade_id, url, events=None):
+def notify_setup_admitted(pattern, symbol, trade_id, url, events=None,
+                          process="scanner"):
     """Dispatch setup_admitted on a daemon thread. Returns True when a
     delivery was dispatched, False when the feature is off (no URL)
     or the event is toggled off in the selection.
@@ -712,11 +1004,11 @@ def notify_setup_admitted(pattern, symbol, trade_id, url, events=None):
     the journal notifies (v2.5.151 Bundle A): a malformed pattern
     fails the payload build here, not inside fire_alert."""
     try:
-        if not _gate("setup_admitted", url, events):
+        if not _gate("setup_admitted", url, events, process=process):
             return False
         payload = build_setup_admitted_payload(pattern, symbol,
                                                trade_id)
-        return _dispatch(url, payload)
+        return _dispatch(url, payload, process=process)
     except Exception:
         return False
 
@@ -726,7 +1018,7 @@ _withheld_last_dispatch = None  # time.monotonic() of last dispatch
 
 
 def notify_cycle_withheld(withheld_count, store, url, symbol="",
-                          events=None):
+                          events=None, process="scanner"):
     """Dispatch cycle_withheld for one recovery pass. Returns True
     when a delivery was dispatched, False when the feature is off,
     the event is toggled off, the pass withheld nothing, or the
@@ -741,7 +1033,7 @@ def notify_cycle_withheld(withheld_count, store, url, symbol="",
     try:
         if not url or int(withheld_count) < 1:
             return False
-        if not _gate("cycle_withheld", url, events):
+        if not _gate("cycle_withheld", url, events, process=process):
             return False
         now = time.monotonic()
         with _withheld_lock:
@@ -758,17 +1050,22 @@ def notify_cycle_withheld(withheld_count, store, url, symbol="",
                     "per-process throttle (a recovery pass already "
                     "alerted recently); the journal itself is "
                     "unaffected.")
+                # Counted honestly in the history even though
+                # the WARN above is rate-limited (Bundle B).
+                record_outcome("cycle_withheld", "suppressed",
+                               _host_only(url), process=process,
+                               reason="withheld_throttle")
                 return False
             _withheld_last_dispatch = now
         payload = build_cycle_withheld_payload(withheld_count, store,
                                                symbol)
-        return _dispatch(url, payload)
+        return _dispatch(url, payload, process=process)
     except Exception:
         return False
 
 
 def notify_cycle_recovered(cycle_id, store, url, symbol="",
-                           events=None):
+                           events=None, process="scanner"):
     """Dispatch cycle_recovered for one committed_after_recovery
     transition. Returns True when a delivery was dispatched, False
     when the feature is off (no URL) or the event is toggled off.
@@ -777,10 +1074,10 @@ def notify_cycle_recovered(cycle_id, store, url, symbol="",
     exactly once per cycle id, so the event cannot repeat for the
     same cycle. Never raises into the journal commit path."""
     try:
-        if not _gate("cycle_recovered", url, events):
+        if not _gate("cycle_recovered", url, events, process=process):
             return False
         payload = build_cycle_recovered_payload(cycle_id, store, symbol)
-        return _dispatch(url, payload)
+        return _dispatch(url, payload, process=process)
     except Exception:
         return False
 

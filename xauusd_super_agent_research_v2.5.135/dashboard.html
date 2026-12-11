@@ -43,6 +43,7 @@
 <script src="/static/connection_help.js" defer></script>
 <link rel="stylesheet" href="/static/stored_outcomes.css">
 <link rel="stylesheet" href="/static/journal_panel.css">
+<link rel="stylesheet" href="/static/webhook_status.css">
 <link rel="stylesheet" href="/static/trust_overview.css">
 <link rel="stylesheet" href="/static/active_observations.css">
 <link rel="stylesheet" href="/static/setup_cards.css">
@@ -284,6 +285,12 @@
       </div>
       <p class="journal-empty" id="journal-empty" hidden>No scan cycles recorded yet — the journal fills as the scanner runs.</p>
       <p class="journal-caption" id="journal-caption" hidden></p>
+    </section>
+    <section id="webhook-panel" aria-labelledby="webhook-heading" data-state="unavailable">
+      <h3 id="webhook-heading">Webhook alerts</h3>
+      <p class="webhook-summary" id="webhook-summary" role="status">Loading webhook status…</p>
+      <p class="webhook-detail" id="webhook-detail"></p>
+      <p class="webhook-scope" id="webhook-scope">Web app only (environment configuration). Scanner --webhook-url / --webhook-events flags are separate and not shown; setup_admitted is scanner-only and is never sent by the web app.</p>
     </section>
 
     <!-- Tab switcher -->
@@ -529,6 +536,7 @@
 
 <script src="/static/stored_outcomes.js"></script>
 <script src="/static/journal_panel.js"></script>
+<script src="/static/webhook_status.js"></script>
 <script src="/static/trust_overview.js"></script>
 <script src="/static/live_safety.js"></script>
 <script src="/static/dashboard_view.js"></script>

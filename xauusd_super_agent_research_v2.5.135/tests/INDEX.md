@@ -551,6 +551,21 @@ are closed by this decision.
   permissions, exact trigger paths, exact _site staging write
   shape — mutation-proven), browser referrer meta + data:
   favicon, browser README version guard.
+- Bundle B (alert-history lite + toggle visibility):
+  `test_v25151_bundle_b.py` + `tests/webhook_status.test.cjs` —
+  dispatch-time outcome JSONL (`data/webhook_outcomes.jsonl`;
+  ts/event/outcome/host-only/error-or-reason/process, fixed
+  field whitelist, secret-leak probes for token-path, userinfo
+  and query-secret URLs), failures recorded independent of the
+  300 s rate limiter, skipped/suppressed counted honestly,
+  best-effort write never fails delivery, bounded prune
+  (512 KiB trigger, newest 1,000, 90-day age, corrupt dropped),
+  both processes record (server sites label `web`), doctor tail
+  (missing/empty/corrupt honest, read-only), digest period
+  counts, dashboard webhook block on the existing
+  `/api/system/status` route (routes stay 35) with scope
+  labelling (scanner flags separate, not shown;
+  `setup_admitted` scanner-only).
 
 ## Consolidation status (updated v2.5.138, T6)
 

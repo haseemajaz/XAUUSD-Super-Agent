@@ -12,3 +12,8 @@ node_modules/
 # the project .gitignore is hash-pinned by the baseline manifest, so the rule lives here)
 .coverage
 .coverage.*
+
+# Webhook outcome history (v2.5.151 Bundle B): runtime state appended
+# at dispatch; build_release already excludes .jsonl strays from zips.
+**/data/webhook_outcomes.jsonl
+**/data/webhook_outcomes.jsonl.tmp
