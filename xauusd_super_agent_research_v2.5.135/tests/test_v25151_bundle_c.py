@@ -316,9 +316,13 @@ class TestBundleCPanelAndDocs(unittest.TestCase):
         self.assertIn("same window vocabulary", docs)
         self.assertIn("24h", docs)
         self.assertIn("started_utc", docs)
-        readme = (ROOT.parent / "README.md").read_text(
-            encoding="utf-8")
-        self.assertIn("CSV", readme)
+        # The repo root README does not ship in the slim zip;
+        # skip only that assertion from an extracted package
+        # (same convention as the v2.5.150 Bundle B/D guards).
+        root_readme = ROOT.parent / "README.md"
+        if root_readme.is_file():
+            self.assertIn(
+                "CSV", root_readme.read_text(encoding="utf-8"))
         index = (ROOT / "tests" / "INDEX.md").read_text(
             encoding="utf-8")
         self.assertIn("test_v25151_bundle_c.py", index)
