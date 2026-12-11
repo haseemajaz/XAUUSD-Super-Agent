@@ -2,13 +2,19 @@
 # scipy 1.18 majors landed behind the full suite — 4,278 tests green
 # under this set, pip-audit clean). Bump deliberately, re-run the
 # suite, and re-run pip-audit before release.
-# MetaTrader5 is pinned DELIBERATELY at 5.0.45 (v2.5.139 note): PyPI
-# publishes a newer build (5.0.6231 at audit time), but the package is
-# Windows-only and this project's suite stubs it, so a bump cannot be
-# verified against a real terminal from CI/Linux. Bump only during a
-# Windows smoke pass (see WINDOWS_MT5_SMOKE.md, Setup) after checking
-# the installed terminal build, and re-run the smoke checklist.
-MetaTrader5==5.0.45; sys_platform == "win32"
+# MetaTrader5 5.0.45 -> 5.0.6231 (v2.5.151 Bundle D): the old pin
+# ships only cp36-cp311 win_amd64 wheels and no sdist, while setup
+# has required 64-bit Python 3.12 since v2.5.145 — so it could not
+# be installed at all on a clean Windows Python 3.12 machine.
+# 5.0.6231 ships a cp312 win_amd64 wheel. This bump is
+# installability-driven only: the package is Windows-only, this
+# project's suite stubs it, and the new pin is NOT yet accepted on
+# Windows. The acceptance gate is unchanged — the
+# WINDOWS_MT5_SMOKE.md checklist against a real terminal (record
+# `pip show MetaTrader5` and the terminal build there). Do not
+# bump this pin again from a non-Windows environment without the
+# same installability justification and surface re-verification.
+MetaTrader5==5.0.6231; sys_platform == "win32"
 pandas==3.1.2
 numpy==2.5.5
 scipy==1.18.1

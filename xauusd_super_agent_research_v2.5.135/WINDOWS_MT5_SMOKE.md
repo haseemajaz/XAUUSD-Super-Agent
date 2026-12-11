@@ -15,11 +15,15 @@ Release: v2.5.150 · Machine: __________ · MT5 build: ______ · Date: ______
 - [ ] `python -m unittest discover -s tests` passes on Windows too.
 - [ ] MetaTrader5 package version check (check added in v2.5.141): record
       `pip show MetaTrader5` and the MT5 terminal build. The pin in
-      requirements.txt (5.0.45) deliberately lags PyPI (5.0.6231 at
-      audit time) because it can only be verified against a real
-      terminal here. If you bump it, re-run this whole checklist and
-      note the new version + terminal build in the test record —
-      never bump it from a non-Windows environment.
+      requirements.txt is 5.0.6231 (bumped in v2.5.151 from 5.0.45
+      for installability only: 5.0.45 has no cp312 wheel and setup
+      is Python-3.12-only, so it could not install at all). The
+      bumped pin is not yet accepted on Windows — this checklist is
+      its acceptance gate, unchanged. Confirm the installed version
+      is 5.0.6231, note it + the terminal build in the test record,
+      and if you bump it again, re-run this whole checklist —
+      never bump it from a non-Windows environment without an
+      installability justification.
 
 ## MT5 connection (DEMO account only)
 - [ ] MT5 terminal open, logged into a DEMO account, XAUUSD (or the broker's

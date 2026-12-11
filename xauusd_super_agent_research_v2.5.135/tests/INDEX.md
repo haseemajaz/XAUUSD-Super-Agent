@@ -581,6 +581,17 @@ are closed by this decision.
   carrying the current filter selection at the 500 cap, and the
   digest/journal window-vocabulary parity sentence in DOCS.
 
+- Bundle D (MetaTrader5 pin installability):
+  `test_v25151_bundle_d.py` — pin 5.0.45 → 5.0.6231 with the
+  win32 marker kept (5.0.45 has no cp312 wheel; setup is
+  Python-3.12-only), honest not-yet-Windows-accepted wording in
+  requirements.txt + WINDOWS_MT5_SMOKE.md with the acceptance
+  gate unchanged, the used mt5.* surface pinned to the exact
+  read-only allowlist (verified present in the 5.0.6231 cp312
+  wheel headless; runtime behaviour still smoke-gated), only
+  mt5_feed.py imports MetaTrader5, and no order/trade call name
+  anywhere in production modules.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
