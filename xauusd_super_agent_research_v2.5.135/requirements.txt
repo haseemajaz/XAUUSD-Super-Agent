@@ -9,7 +9,7 @@
 # Windows smoke pass (see WINDOWS_MT5_SMOKE.md, Setup) after checking
 # the installed terminal build, and re-run the smoke checklist.
 MetaTrader5==5.0.45; sys_platform == "win32"
-pandas==3.1.1
+pandas==3.1.2
 numpy==2.5.5
 scipy==1.18.1
 flask==3.1.3

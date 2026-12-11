@@ -32,11 +32,19 @@ HERE = pathlib.Path(__file__).resolve().parent
 WRAPPER = HERE.parent
 VERSION_MODULE = HERE / "build_info.py"
 
-MAIN_EXCLUDE_DIRS = {"archive", "HELPING_DOCS", "docs", "logs",
-                     "__pycache__", ".ruff_cache", ".venv", "node_modules"}
+# Cache/tooling directories never ship, from any walk (v2.5.149 P1:
+# the browser walk once excluded only __pycache__, so .ruff_cache
+# strays shipped in the public v2.5.147 zip).
+CACHE_EXCLUDE_DIRS = {"__pycache__", ".ruff_cache", ".pytest_cache",
+                      ".mypy_cache", ".venv", "node_modules"}
+MAIN_EXCLUDE_DIRS = {"archive", "HELPING_DOCS", "docs", "logs"} | CACHE_EXCLUDE_DIRS
 MAIN_EXCLUDE_FILES = {"COMPLETE_PACKAGE_SHA256SUMS.txt"}
+BROWSER_EXCLUDE_DIRS = set(CACHE_EXCLUDE_DIRS)
 WRAPPER_INCLUDE_FILES = {"START_HERE.md"}
-WRAPPER_EXCLUDE_DIRS = {"archive", "validation_previews", "__pycache__"}
+WRAPPER_EXCLUDE_DIRS = {"archive", "validation_previews"} | CACHE_EXCLUDE_DIRS
+# Runtime/tooling files never ship: coverage data (embeds local paths),
+# lock files, bytecode, databases.
+EXCLUDE_SUFFIXES = (".pyc", ".pyo", ".db", ".lock")
 
 
 def read_version() -> str:
@@ -57,7 +65,9 @@ def iter_files(base: pathlib.Path, exclude_dirs, exclude_files=frozenset()):
         rel = path.relative_to(base)
         if any(part in exclude_dirs for part in rel.parts):
             continue
-        if rel.name in exclude_files or rel.suffix in (".pyc", ".db"):
+        if rel.name in exclude_files or rel.suffix in EXCLUDE_SUFFIXES:
+            continue
+        if rel.name == ".coverage" or rel.name.startswith(".coverage."):
             continue
         yield path, rel
 
@@ -123,7 +133,7 @@ def main() -> int:
     # Browser edition (Chart.js injected from the canonical vendor copy).
     browser = WRAPPER / "browser_edition"
     canonical_chart = HERE / "static" / "vendor" / "chart.umd.js"
-    for path, rel in iter_files(browser, {"__pycache__"}):
+    for path, rel in iter_files(browser, BROWSER_EXCLUDE_DIRS):
         if rel.name == "chart.umd.js":
             continue  # replaced by the canonical copy below
         items.append((path, f"{pkg_root}/browser_edition/{rel.as_posix()}"))

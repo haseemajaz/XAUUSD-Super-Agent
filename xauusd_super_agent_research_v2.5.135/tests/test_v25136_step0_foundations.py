@@ -39,7 +39,7 @@ class TestPinnedRequirements(unittest.TestCase):
 
     def test_validated_versions_are_the_pins(self):
         text = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-        for pin in ("flask==3.1.3", "flask-cors==6.0.5", "pandas==3.1.1",
+        for pin in ("flask==3.1.3", "flask-cors==6.0.5", "pandas==3.1.2",
                     "numpy==2.5.5", "scipy==1.18.1"):
             self.assertIn(pin, text)
 

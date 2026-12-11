@@ -456,6 +456,15 @@ are closed by this decision.
   message, backoff) with no scan proceeding; scanner CLI/config
   plumbing pins and per-parser isolation.
 
+## v2.5.149 programme bundles
+
+- `test_v25149_bundle_a.py` — Bundle A: packaging strays (audit
+  P1) — dirty fixture trees planted with .ruff_cache/.pytest_cache/
+  .mypy_cache/__pycache__, .coverage(+suffix), *.lock, *.db, *.pyc
+  yield none of them from the main or browser packaging walks while
+  real files still ship; browser/main share the cache exclusions;
+  pandas 3.1.2 / ruff 0.17.7 patch pins.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

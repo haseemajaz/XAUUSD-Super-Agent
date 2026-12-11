@@ -1,8 +1,9 @@
 # CI for XAUUSD Super Agent Research (added v2.5.138, Bundle E).
 #
-# STATUS: never run. The repository has no git remote, so this workflow
-# has never executed. To enable it: add a GitHub remote and push —
-#   git remote add origin <url> && git push -u origin main
+# STATUS: live since 2026-12-10 (published to
+# github.com/haseemajaz/XAUUSD-Super-Agent); runs on every push and
+# pull request and is green. Its first run caught two real issues
+# (untracked example files; a fresh-boot webhook-throttle bug).
 # The jobs mirror the local gates exactly (Python suite, ruff gate,
 # pip-audit, Node headless suites, coverage, release packaging —
 # build_release step added v2.5.139) so a green CI run means the

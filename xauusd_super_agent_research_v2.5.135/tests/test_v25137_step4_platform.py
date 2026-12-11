@@ -82,7 +82,7 @@ class LoggingAndGateTests(unittest.TestCase):
         self.assertIn("browser_edition", gate)
         self.assertTrue((WRAPPER / "browser_edition" / "ruff.toml").is_file())
         dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
-        self.assertIn("ruff==0.17.6", dev)
+        self.assertIn("ruff==0.17.7", dev)
         serve = (WRAPPER / "browser_edition" / "serve_browser.py").read_text(encoding="utf-8")
         self.assertIn("except (webbrowser.Error, OSError):", serve)
 
