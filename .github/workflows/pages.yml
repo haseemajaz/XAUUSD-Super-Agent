@@ -1,0 +1,74 @@
+# GitHub Pages demo of the static browser edition (v2.5.150 Bundle B).
+#
+# Allowlist deploy only: the four browser-edition public assets, the
+# single canonical vendored Chart.js staged at the path index.html
+# expects (chart.umd.js — it deliberately does not live in
+# browser_edition/, v2.5.136 dedup), and the Chart.js licence. Nothing
+# else from the repository is published: no scanner/desktop code, no
+# tests, no data. The staged set is pinned to serve_browser.py ASSETS
+# (+ licence) by tests/test_v25150_bundle_b.py.
+#
+# The edition contains no scanner logic, MT5 connectivity, signals, or
+# execution capability; it displays indicative reference prices fetched
+# client-side from https://xaus.com (CORS: Access-Control-Allow-Origin
+# * verified live 2026-12-11; if that provider policy changes, the page
+# falls into its existing honest error state — there is no proxy).
+#
+# One-time owner setting required before the first deploy:
+# Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "browser_edition/index.html"
+      - "browser_edition/style.css"
+      - "browser_edition/app.js"
+      - "browser_edition/research_core.js"
+      - "browser_edition/CHARTJS_LICENSE.txt"
+      - "xauusd_super_agent_research_v2.5.135/static/vendor/chart.umd.js"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# Least privilege: read-only by default; only the deploy job may
+# publish to Pages (OIDC id-token for actions/deploy-pages).
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Main only, including manual dispatch from another ref.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the allowlisted browser edition
+        run: |
+          mkdir -p _site
+          cp browser_edition/index.html _site/index.html
+          cp browser_edition/style.css _site/style.css
+          cp browser_edition/app.js _site/app.js
+          cp browser_edition/research_core.js _site/research_core.js
+          cp xauusd_super_agent_research_v2.5.135/static/vendor/chart.umd.js _site/chart.umd.js
+          cp browser_edition/CHARTJS_LICENSE.txt _site/CHARTJS_LICENSE.txt
+          find _site -type f | sort
+          test "$(find _site -type f | wc -l)" -eq 6
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

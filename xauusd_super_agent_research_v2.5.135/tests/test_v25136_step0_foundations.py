@@ -97,6 +97,9 @@ class TestBaselineManifest(unittest.TestCase):
             # checkout previously lacked them and the docs/doctor
             # checks failed on CI.
             ".gitignore",
+            # v2.5.150 Bundle B: Chart.js 4.4.1 -> 4.6.3, so the
+            # notices record the new version/provenance/hash.
+            "THIRD_PARTY_NOTICES.md",
             "scan_engine.py",
             "scanner.py",
             "server.py",

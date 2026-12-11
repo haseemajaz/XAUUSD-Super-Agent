@@ -1,6 +1,6 @@
 # Vendored assets — browser edition
 
-`chart.umd.js` (Chart.js 4.4.1) is **not** kept in this directory any more
+`chart.umd.js` (Chart.js 4.6.3) is **not** kept in this directory any more
 (v2.5.136 deduplication). The single canonical copy lives in the desktop
 project at `xauusd_super_agent_research_*/static/vendor/chart.umd.js` (the desktop project directory).
 
@@ -8,5 +8,27 @@ project at `xauusd_super_agent_research_*/static/vendor/chart.umd.js` (the deskt
   `browser_edition/chart.umd.js`, so the packaged edition is self-contained.
 - In the source tree, `serve_browser.py` falls back to the canonical copy
   in the sibling desktop project when serving `/chart.umd.js`.
+- In the GitHub Pages demo (`.github/workflows/pages.yml`, v2.5.150), the
+  canonical file is staged at the site root as `chart.umd.js`, the path
+  `index.html` expects, alongside the four public assets and
+  `CHARTJS_LICENSE.txt` — an allowlist, nothing else.
 - The desktop terminal (`xau_terminal.html`) deliberately uses a hand-drawn
   canvas chart instead of Chart.js — see the desktop README ("Charting").
+
+## Provenance (v2.5.150 swap, 4.4.1 → 4.6.3)
+
+Unmodified `dist/chart.umd.js` from the official npm package
+`chart.js@4.6.3` (https://registry.npmjs.org/chart.js/-/chart.js-4.6.3.tgz),
+verified against the registry metadata before vendoring: tarball
+`dist.integrity` sha512
+`KbF9XJ3USE/eqhh5yNJh5fNIu/yDtVabYaNk2SueG86wpmN4XPAp+EAiOsTMQWdvnhUEDfvqd3RJuM37cWEKXg==`
+and `dist.shasum` `50bcd26b173fc31dda6221ca6629af58c4e29e4a` both match.
+Vendored file: 222,339 bytes, SHA-256
+`7d1d695f6f0837c5e13dbda1b4935096bd75dd5de766104b0585a41dce46a67b`.
+Licence banner preserved in the file; full MIT text in
+`CHARTJS_LICENSE.txt`. A guard test
+(`tests/test_v25150_bundle_b.py`) pins the size/hash and the Node-load
+API surface the app relies on. Chart rendering itself is not verified
+headlessly (no canvas in the test environment; Playwright suites have
+never been executed) — the app's chart-unavailable fallbacks remain the
+mitigation until a browser eyeball.

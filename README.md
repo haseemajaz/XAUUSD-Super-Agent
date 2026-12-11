@@ -91,7 +91,16 @@ is the historical complete-package guide and explains the two editions.
 
 ## Browser edition
 
-On Windows, open `browser_edition/START_BROWSER_WINDOWS.bat`. On macOS or
+**Live demo:** <https://haseemajaz.github.io/XAUUSD-Super-Agent/> — the
+static browser edition, deployed from `main` by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) as an
+allowlist of its four public assets, the vendored Chart.js, and its
+licence. It shows indicative reference prices only: it contains no
+scanner logic, MT5 connectivity, signals, alerts, or execution
+capability, and nothing from the desktop application is published there.
+
+To run it locally instead: on Windows, open
+`browser_edition/START_BROWSER_WINDOWS.bat`. On macOS or
 Linux, run:
 
 ```sh

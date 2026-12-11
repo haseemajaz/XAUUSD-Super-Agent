@@ -63,7 +63,7 @@ commands above on your own machine.
 
 ## Vendored assets & charting
 
-Chart.js 4.4.1 is vendored exactly once, at `static/vendor/chart.umd.js`;
+Chart.js 4.6.3 is vendored exactly once, at `static/vendor/chart.umd.js`;
 the browser edition references the same build (the release builder injects
 it into `browser_edition/` at package time — see `browser_edition/VENDOR.md`).
 The desktop terminal (`xau_terminal.html`) deliberately does **not** use

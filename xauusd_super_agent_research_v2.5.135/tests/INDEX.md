@@ -499,6 +499,15 @@ are closed by this decision.
   webhook port/host validation shared by load/delivery/doctor
   with the flag-precedence caveat on every doctor line and zero
   secret leakage.
+- Bundle B (Pages demo + Chart.js 4.6.3): `test_v25150_bundle_b.py`
+  — vendored chart.umd.js pinned byte-identical to the
+  registry-verified npm chart.js@4.6.3 dist (222,339 B, SHA-256 in
+  THIRD_PARTY_NOTICES/VENDOR.md), Node-load API surface (own/
+  defaults keys, controllers auto-registered, destroy/update),
+  pages.yml staging allowlist pinned to serve_browser ASSETS +
+  licence (main-only, least-privilege), index.html meta-CSP =
+  header CSP minus frame-ancestors, README live-demo link with
+  indicative/no-scanner-logic note. Rendering unverified headless.
 
 ## Consolidation status (updated v2.5.138, T6)
 
