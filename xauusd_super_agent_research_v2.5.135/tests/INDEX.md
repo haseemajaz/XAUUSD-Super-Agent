@@ -484,6 +484,22 @@ are closed by this decision.
   leaked). Node side: filter-URL/empty-message tests in
   `tests/journal_panel.test.cjs`.
 
+## v2.5.150 programme bundles
+
+- Bundle A (hardening, audit M1/L1–L5): the dirty-tree fixture in
+  `test_v25149_bundle_a.py` now plants the full never-ship class
+  (.env*/local config, logs, runtime state, db sidecars, *.sqlite*,
+  case-insensitive variants, .git/, htmlcov/, .pyo/.venv/
+  node_modules, symlinks) and the dead WRAPPER_EXCLUDE_DIRS is
+  pinned absent. `test_v25150_bundle_a.py` — empty/repeated
+  ?state=/?limit= are 400 with strict-digit limits, panel refresh
+  race guard + persisted filter (Node side in
+  `tests/journal_panel.test.cjs`), coverage thresholds/observed
+  render independently of packet counts in digest + dashboard,
+  webhook port/host validation shared by load/delivery/doctor
+  with the flag-precedence caveat on every doctor line and zero
+  secret leakage.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

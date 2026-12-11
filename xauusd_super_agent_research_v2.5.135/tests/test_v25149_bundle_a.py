@@ -29,6 +29,53 @@ STRAYS = (
     "data/.fib_fvg_zone_state.json.lock",
     "data/scanner.db",
     "module.pyc",
+    # v2.5.150 M1/L5: every exclusion planted, so removing any one
+    # of them fails this guard (mutations for .pyo/.venv/
+    # node_modules previously survived).
+    "module.pyo",
+    ".venv/lib/site.py",
+    "venv/lib/site.py",
+    "node_modules/pkg/index.js",
+    ".tox/py312/lib/site.py",
+    ".git/config",
+    "htmlcov/index.html",
+    ".env",
+    ".env.local",
+    ".envrc",
+    "config.local.json",
+    "settings.local.json",
+    "server.log",
+    "data/runtime_state.json",
+    "runtime_state.json",
+    "risk_state.json",
+    "data/fib_fvg_zone_state.json",
+    "data/audit_events.jsonl",
+    "data/scanner.db-wal",
+    "data/scanner.db-shm",
+    "data/scanner.db-journal",
+    "data/other.sqlite",
+    "data/other.sqlite3",
+    "data/other.sqlite3-wal",
+    "data/backtest_results.json",
+    "backtest_results.json",
+    "data/notes.txt",
+    "temp.tmp",
+    "dist/pkg.whl",
+    ".DS_Store",
+    ".lock",
+    ".db",
+    # Case-insensitive variants (Windows filesystems are).
+    "MODULE.PYC",
+    "MODULE.PYO",
+    "DATA.DB",
+    ".Coverage",
+    "x.coverage",
+    "__PYCACHE__/m.py",
+    ".Ruff_Cache/x",
+    ".ENV",
+    "SERVER.LOG",
+    "HTMLCOV/index.html",
+    ".GIT/config",
 )
 LEGIT = ("index.html", "app.js", "data/news_calendar.example.csv")
 
@@ -63,6 +110,34 @@ class TestPackagingStrays(unittest.TestCase):
                            base, build_release.MAIN_EXCLUDE_DIRS,
                            build_release.MAIN_EXCLUDE_FILES)}
             self.assertEqual(yielded, set(LEGIT))
+
+    def test_symlinks_never_ship(self):
+        # v2.5.150 M1: a symlink's target content must not ship,
+        # whether it points outside the tree or inside it, and a
+        # symlinked directory's contents are skipped too.
+        with tempfile.TemporaryDirectory() as tmp, \
+                tempfile.TemporaryDirectory() as outside:
+            base = Path(tmp)
+            _plant(base)
+            secret = Path(outside) / "secret.txt"
+            secret.write_text("secret", encoding="utf-8")
+            (base / "linked.txt").symlink_to(secret)
+            (base / "alias.html").symlink_to(base / "index.html")
+            (base / "linked_dir").symlink_to(Path(outside),
+                                             target_is_directory=True)
+            self.assertEqual(
+                _yielded(base, build_release.BROWSER_EXCLUDE_DIRS),
+                set(LEGIT))
+            self.assertEqual(
+                _yielded(base, build_release.MAIN_EXCLUDE_DIRS),
+                set(LEGIT))
+
+    def test_no_dead_wrapper_exclusion_constant(self):
+        # v2.5.150 L5: there is no wrapper walk; the wrapper level
+        # contributes START_HERE.md by name only.
+        self.assertFalse(hasattr(build_release, "WRAPPER_EXCLUDE_DIRS"))
+        self.assertEqual(build_release.WRAPPER_INCLUDE_FILES,
+                         {"START_HERE.md"})
 
     def test_browser_and_main_share_cache_exclusions(self):
         self.assertTrue(

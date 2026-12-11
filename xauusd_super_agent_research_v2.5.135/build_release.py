@@ -34,17 +34,48 @@ VERSION_MODULE = HERE / "build_info.py"
 
 # Cache/tooling directories never ship, from any walk (v2.5.149 P1:
 # the browser walk once excluded only __pycache__, so .ruff_cache
-# strays shipped in the public v2.5.147 zip).
+# strays shipped in the public v2.5.147 zip; v2.5.150 M1 widened the
+# class to VCS/coverage-report/venv dirs). All matching below is
+# case-insensitive: Windows filesystems are, so __PYCACHE__/ and
+# MODULE.PYC are the same stray class there.
 CACHE_EXCLUDE_DIRS = {"__pycache__", ".ruff_cache", ".pytest_cache",
-                      ".mypy_cache", ".venv", "node_modules"}
+                      ".mypy_cache", ".venv", "venv", "node_modules",
+                      ".git", "htmlcov", ".tox"}
 MAIN_EXCLUDE_DIRS = {"archive", "HELPING_DOCS", "docs", "logs"} | CACHE_EXCLUDE_DIRS
 MAIN_EXCLUDE_FILES = {"COMPLETE_PACKAGE_SHA256SUMS.txt"}
 BROWSER_EXCLUDE_DIRS = set(CACHE_EXCLUDE_DIRS)
+# The wrapper level contributes only this file, by name — there is
+# no wrapper walk (v2.5.150 L5 removed the dead WRAPPER_EXCLUDE_DIRS
+# constant that implied one).
 WRAPPER_INCLUDE_FILES = {"START_HERE.md"}
-WRAPPER_EXCLUDE_DIRS = {"archive", "validation_previews"} | CACHE_EXCLUDE_DIRS
-# Runtime/tooling files never ship: coverage data (embeds local paths),
-# lock files, bytecode, databases.
-EXCLUDE_SUFFIXES = (".pyc", ".pyo", ".db", ".lock")
+# Runtime/tooling files never ship: bytecode, databases and their
+# sidecars, lock files, logs, audit trails, temp/build artifacts.
+EXCLUDE_SUFFIXES = (".pyc", ".pyo", ".db", ".sqlite", ".sqlite3",
+                    ".lock", ".log", ".jsonl", ".tmp", ".whl")
+# SQLite sidecars (scanner.db-wal, other.sqlite3-shm, bare -journal):
+# the suffix check above cannot see past the sidecar tail.
+EXCLUDE_NAME_TAILS = ("-wal", "-shm", "-journal")
+# Local config / runtime state / OS strays, by exact (lowercased) name.
+EXCLUDE_NAMES = {"config.local.json", "runtime_state.json",
+                 "backtest_results.json", ".ds_store", ".envrc"}
+
+
+def _excluded_name(name: str) -> bool:
+    """True if a lowercased file name is in the never-ship class:
+    secrets/local config (.env*, *.local.json), coverage data
+    (.coverage* embeds local paths), runtime state (*_state.json),
+    databases/sidecars, logs and the suffix class above."""
+    if name in EXCLUDE_NAMES or name.endswith(EXCLUDE_SUFFIXES):
+        return True
+    if name.endswith(EXCLUDE_NAME_TAILS):
+        return True
+    if name == ".env" or name.startswith(".env."):
+        return True
+    if name.endswith(".local.json") or name.endswith("_state.json"):
+        return True
+    if name.startswith(".coverage") or name.endswith(".coverage"):
+        return True
+    return False
 
 
 def read_version() -> str:
@@ -59,15 +90,28 @@ def sha256(path: pathlib.Path) -> str:
 
 
 def iter_files(base: pathlib.Path, exclude_dirs, exclude_files=frozenset()):
+    lowered_dirs = {d.lower() for d in exclude_dirs}
+    lowered_files = {f.lower() for f in exclude_files}
     for path in sorted(base.rglob("*")):
-        if not path.is_file():
+        # Symlinks never ship (v2.5.150 M1): zipfile.write would
+        # follow one and publish the target's content, which may
+        # live outside the tree. A release contains real files only.
+        if path.is_symlink() or not path.is_file():
             continue
         rel = path.relative_to(base)
-        if any(part in exclude_dirs for part in rel.parts):
+        if any((base.joinpath(*rel.parts[:i])).is_symlink()
+               for i in range(1, len(rel.parts))):
             continue
-        if rel.name in exclude_files or rel.suffix in EXCLUDE_SUFFIXES:
+        parts = tuple(part.lower() for part in rel.parts)
+        if any(part in lowered_dirs for part in parts):
             continue
-        if rel.name == ".coverage" or rel.name.startswith(".coverage."):
+        name = parts[-1]
+        if name in lowered_files or _excluded_name(name):
+            continue
+        # Runtime data never ships: under data/ only the shipped
+        # *.example.* fixtures are release content (mirrors the
+        # inner .gitignore's data/* + example exceptions).
+        if "data" in parts[:-1] and ".example." not in name:
             continue
         yield path, rel
 
@@ -138,8 +182,14 @@ def main() -> int:
             continue  # replaced by the canonical copy below
         items.append((path, f"{pkg_root}/browser_edition/{rel.as_posix()}"))
     chart_arc = f"{pkg_root}/browser_edition/chart.umd.js"
+    if canonical_chart.is_symlink():
+        raise SystemExit("canonical chart.umd.js is a symlink; "
+                         "refusing to ship a link target")
     for name in WRAPPER_INCLUDE_FILES:
         src = WRAPPER / name
+        if src.is_symlink():
+            raise SystemExit(f"wrapper {name} is a symlink; "
+                             "refusing to ship a link target")
         if src.exists():
             items.append((src, f"{pkg_root}/{name}"))
 

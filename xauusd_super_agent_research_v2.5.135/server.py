@@ -666,18 +666,31 @@ def api_system_cycles():
     # size on the existing route (no new route; the count stays 35).
     # Both are validated and capped; an unknown state or a malformed
     # limit is a 400, never a silently unfiltered/unbounded read.
-    state = request.args.get("state") or None
+    # v2.5.150 L1: an empty or repeated state is a 400, never a
+    # silently unfiltered read (the panel omits the param for All);
+    # repeated limit likewise, instead of first-value-wins.
+    states = request.args.getlist("state")
+    if len(states) > 1:
+        return jsonify({"error": "state must be given at most once",
+                        "allowed_states": list(JOURNAL_STATES)}), 400
+    state = states[0] if states else None
     if state is not None and state not in JOURNAL_STATES:
         return jsonify({"error": "unknown journal state",
                         "allowed_states": list(JOURNAL_STATES)}), 400
-    raw_limit = request.args.get("limit")
-    if raw_limit is None:
+    raw_limits = request.args.getlist("limit")
+    if len(raw_limits) > 1:
+        return jsonify({"error": "limit must be given at most once"}), 400
+    if not raw_limits:
         limit = 20
     else:
-        try:
-            limit = int(raw_limit)
-        except (TypeError, ValueError):
+        # Strict ASCII digits: int() leniency (5_0, unicode digits,
+        # surrounding space, +5) is not part of the route contract.
+        raw_limit = raw_limits[0]
+        if not raw_limit or not all("0" <= ch <= "9"
+                                    for ch in raw_limit):
             return jsonify({"error": "limit must be an integer"}), 400
+        digits = raw_limit.lstrip("0") or "0"
+        limit = 501 if len(digits) > 9 else int(digits)
         if limit < 1:
             return jsonify({"error": "limit must be at least 1"}), 400
         limit = min(limit, 500)

@@ -252,18 +252,23 @@ def check_webhook(env=None):
                      f"not configured via ${webhook_alerts.ENV_VAR} "
                      "(off by default; a scanner --webhook-url flag "
                      "would not show here). Nothing is sent.")
+    # v2.5.150 L4: the flag-over-env precedence caveat rides every
+    # line, not just the unset one — an env PASS/WARN can otherwise
+    # misrepresent a scanner whose --webhook-url flag overrides it.
+    caveat = (" A scanner --webhook-url flag overrides this "
+              "variable and would not show here.")
     problem = webhook_alerts._url_problem(value)
     if problem is not None:
         return _line(WARN, "webhook",
                      f"${webhook_alerts.ENV_VAR} is set but not "
                      f"deliverable ({problem}); webhook alerts stay "
                      "off until it is fixed. The URL is not printed "
-                     "here — check it where you set it.")
+                     "here — check it where you set it." + caveat)
     return _line(PASS, "webhook",
                  f"configured via ${webhook_alerts.ENV_VAR} "
                  f"(host: {webhook_alerts._host_only(value)}; full "
                  "URL never printed). Events: setup_admitted, "
-                 "cycle_withheld, cycle_recovered.")
+                 "cycle_withheld, cycle_recovered." + caveat)
 
 
 def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):

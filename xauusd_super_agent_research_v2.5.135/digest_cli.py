@@ -288,31 +288,38 @@ def render_html(summary):
         parts.append("<p>No setups resolved in this period. That is a "
                      "valid digest, not an error — an empty period is "
                      "reported as empty, never as zero performance.</p>")
+    # v2.5.150 L3: thresholds and observed extremes render
+    # independently of the packet's coverage counts — a packet-
+    # unavailable digest must not drop independently collected
+    # observed stats, and absent counts are said plainly.
     coverage = summary.get("coverage")
+    parts.append("<h2>Quote coverage (all stored history)</h2><p>")
     if coverage:
-        parts.append("<h2>Quote coverage (all stored history)</h2><p>")
         parts.append(", ".join(
             f"{esc(str(state))}: {count}"
             for state, count in sorted(coverage.items())))
-        thresholds = summary.get("coverage_thresholds") \
-            or quote_coverage.thresholds()
-        observed = summary.get("coverage_observed")
-        observed_text = (
-            f" Observed so far over {observed['records']} coverage "
-            f"records: largest in-window gap "
-            f"{_fmt(observed['largest_gap_seconds'], 's')}, fewest "
-            f"samples in a window {observed['fewest_samples']}."
-            if observed else
-            " No coverage records stored yet, so there are no "
-            "observed gap/sample extremes to judge them against.")
-        parts.append("</p><p class=\"muted\">Coverage states describe "
-                     "quote sampling around each setup's resolution "
-                     "window. Provisional thresholds: a window counts "
-                     "as completely covered only with at least "
-                     f"{thresholds['min_samples']} samples and no gap "
-                     f"over {_fmt(thresholds['max_gap_seconds'], 's')}. "
-                     "They remain provisional until assessed against "
-                     "a real feed." + observed_text + "</p>")
+    else:
+        parts.append("Coverage counts unavailable in this digest "
+                     "(no analytics packet counts to report).")
+    thresholds = summary.get("coverage_thresholds") \
+        or quote_coverage.thresholds()
+    observed = summary.get("coverage_observed")
+    observed_text = (
+        f" Observed so far over {observed['records']} coverage "
+        f"records: largest in-window gap "
+        f"{_fmt(observed['largest_gap_seconds'], 's')}, fewest "
+        f"samples in a window {observed['fewest_samples']}."
+        if observed else
+        " No coverage records stored yet, so there are no "
+        "observed gap/sample extremes to judge them against.")
+    parts.append("</p><p class=\"muted\">Coverage states describe "
+                 "quote sampling around each setup's resolution "
+                 "window. Provisional thresholds: a window counts "
+                 "as completely covered only with at least "
+                 f"{thresholds['min_samples']} samples and no gap "
+                 f"over {_fmt(thresholds['max_gap_seconds'], 's')}. "
+                 "They remain provisional until assessed against "
+                 "a real feed." + observed_text + "</p>")
     cycles = summary.get("cycles") or {"total": 0}
     parts.append("<h2>Scan journal (this period)</h2>")
     if cycles.get("total"):

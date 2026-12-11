@@ -70,8 +70,10 @@ Design constraints, all deliberate:
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -118,7 +120,41 @@ def _url_problem(url):
         return ("URL must not embed credentials — they cannot be "
                 "used; configure the receiver to accept the POST "
                 "without them, or use a token-in-path URL")
+    # v2.5.150 L4: port/host syntax is validated here, in the one
+    # check config load, delivery and doctor all share — a bad
+    # port (:abc, :99999) or a space/underscore host previously
+    # passed validation (doctor PASS) yet could never deliver.
+    # The problem text names neither host nor port value.
+    try:
+        port = parts.port
+    except ValueError:
+        return "URL port is invalid"
+    if port is not None and not 1 <= port <= 65535:
+        return "URL port is invalid"
+    if not _host_is_valid(parts.hostname):
+        return "URL host is invalid"
     return None
+
+
+_HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
+
+
+def _host_is_valid(hostname):
+    """DNS-name / IP-literal syntax only (hostname arrives
+    lowercased from urlparse). Single labels (localhost, a LAN
+    name) and one trailing dot (FQDN root) are valid; spaces,
+    underscores, empty labels and %-escapes are not."""
+    if ":" in hostname:  # IPv6 literal, brackets already stripped
+        try:
+            ipaddress.IPv6Address(hostname)
+        except ValueError:
+            return False
+        return True
+    host = hostname[:-1] if hostname.endswith(".") else hostname
+    if not host or len(host) > 253:
+        return False
+    return all(_HOST_LABEL.match(label) and len(label) <= 63
+               for label in host.split("."))
 
 
 def _checked(url):
