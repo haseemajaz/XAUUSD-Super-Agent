@@ -508,6 +508,20 @@ are closed by this decision.
   licence (main-only, least-privilege), index.html meta-CSP =
   header CSP minus frame-ancestors, README live-demo link with
   indicative/no-scanner-logic note. Rendering unverified headless.
+- Bundle C (journal + doctor parity): `test_v25150_bundle_c.py` —
+  ?window=24h|7d|30d on the existing cycles route (still 35;
+  empty/repeated/unknown window is 400, never all-time; bound
+  echoed as filter.since_utc), recent_cycles since_utc predicate
+  (inclusive, offset-normalised, invalid bound is ValueError;
+  state+window combine, states never upgraded), panel window
+  chips (aria-pressed, persisted, race-guarded; Node helpers in
+  `tests/journal_panel.test.cjs`), doctor coverage line
+  (provisional thresholds single-sourced + observed extremes via
+  the doctor's read-only URI against --data-dir, honest
+  unavailable states, hashes unchanged). Deliberate logged edits
+  to `test_v25149_bundle_c.py`/`test_v25150_bundle_a.py`/
+  `test_v25142_fe2_fe6.py` fakes for the expanded filter metadata
+  contract and shared chip wiring.
 
 ## Consolidation status (updated v2.5.138, T6)
 

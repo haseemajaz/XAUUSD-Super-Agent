@@ -10,9 +10,18 @@
     database.JOURNAL_STATES; '' means unfiltered. Filtering only
     narrows the read — a filtered row keeps its true state label. */
  const FILTER_STATES=Object.freeze(['','committed','committed_after_recovery','recovered_incomplete','staged']);
- function buildCyclesUrl(state,limit){
+ /* v2.5.150 Bundle C: time-window chips. The vocabulary mirrors
+    database.JOURNAL_WINDOWS; '' means all time. The window bounds
+    when a cycle started; it never rewrites a cycle's state. */
+ const FILTER_WINDOWS=Object.freeze(['','24h','7d','30d']);
+ const WINDOW_LABELS=Object.freeze({'24h':'last 24 hours','7d':'last 7 days','30d':'last 30 days'});
+ function windowLabel(window){
+  return FILTER_WINDOWS.includes(window)&&window?WINDOW_LABELS[window]:'';
+ }
+ function buildCyclesUrl(state,limit,window){
   const params=new URLSearchParams();
   if(FILTER_STATES.includes(state)&&state)params.set('state',state);
+  if(FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
   const n=Number.isSafeInteger(limit)?Math.max(1,Math.min(limit,500)):20;
   params.set('limit',String(n));
   return '/api/system/cycles?'+params.toString();
@@ -34,9 +43,24 @@
  function storedFilterState(value){
   return FILTER_STATES.includes(value)?value:'';
  }
- function emptyMessage(state){
-  if(!state||!FILTER_STATES.includes(state))return EMPTY_MESSAGE;
-  return 'No cycles in state '+stateInfo(state,null,300).label.toLowerCase()+' in the recent journal.';
+ const WINDOW_STORAGE_KEY='xau-journal-window';
+ function storedFilterWindow(value){
+  return FILTER_WINDOWS.includes(value)?value:'';
+ }
+ /* Human description of the active filters, '' when unfiltered —
+    the summary/empty wording keys off this so the label can never
+    disagree with the request that produced the rows. */
+ function filterDescription(state,window){
+  const parts=[];
+  if(state&&FILTER_STATES.includes(state))parts.push(stateInfo(state,null,300).label);
+  const label=windowLabel(window);
+  if(label)parts.push(label);
+  return parts.join(' · ');
+ }
+ function emptyMessage(state,window){
+  const description=filterDescription(state,window);
+  if(!description)return EMPTY_MESSAGE;
+  return 'No cycles match this filter ('+description+') in the journal.';
  }
  function heartbeatAgeSeconds(heartbeatUtc,nowMs){
   const t=Date.parse(heartbeatUtc);
@@ -86,24 +110,34 @@
   let stopped=false;
   let filterState='';
   try{filterState=storedFilterState(localStorage.getItem(FILTER_STORAGE_KEY));}catch(error){filterState='';}
+  let filterWindow='';
+  try{filterWindow=storedFilterWindow(localStorage.getItem(WINDOW_STORAGE_KEY));}catch(error){filterWindow='';}
   const guard=createRefreshGuard();
-  const filterButtons=panel.querySelectorAll('[data-journal-state]');
-  for(const btn of filterButtons){
-   btn.setAttribute('aria-pressed',String(storedFilterState(btn.dataset.journalState)===filterState&&FILTER_STATES.includes(btn.dataset.journalState)));
-   btn.addEventListener('click',()=>{
-    filterState=storedFilterState(btn.dataset.journalState);
-    for(const b of filterButtons)b.setAttribute('aria-pressed',String(b===btn&&FILTER_STATES.includes(b.dataset.journalState)));
-    try{localStorage.setItem(FILTER_STORAGE_KEY,filterState);}catch(error){}
-    refresh();
-   });
+  /* Both chip groups share the wiring: validated value, aria-pressed
+     on exactly the active chip, persisted choice, then refresh —
+     the refresh guard makes a slow earlier response harmless. */
+  function wireChips(selector,datasetKey,validate,storageKey,get,set){
+   const buttons=panel.querySelectorAll(selector);
+   for(const btn of buttons){
+    btn.setAttribute('aria-pressed',String(btn.dataset[datasetKey]===get()));
+    btn.addEventListener('click',()=>{
+     set(validate(btn.dataset[datasetKey]));
+     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset[datasetKey]===get()));
+     try{localStorage.setItem(storageKey,get());}catch(error){}
+     refresh();
+    });
+   }
   }
+  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;});
+  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;});
   async function refresh(){
    if(stopped)return;
    const token=guard.next();
    const requestedFilter=filterState;
+   const requestedWindow=filterWindow;
    let data=null;
    try{
-    const response=await fetch(buildCyclesUrl(requestedFilter,20),{method:'GET',cache:'no-store'});
+    const response=await fetch(buildCyclesUrl(requestedFilter,20,requestedWindow),{method:'GET',cache:'no-store'});
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
    if(stopped||!guard.isCurrent(token))return;
@@ -116,14 +150,15 @@
    const lease=Number.isFinite(data.lease_seconds)?data.lease_seconds:300;
    if(leaseEl)leaseEl.textContent='Heartbeat lease '+lease+'s';
    const view=summarise(data.cycles,now,lease);
+   const description=filterDescription(requestedFilter,requestedWindow);
    if(view.empty){
-    summary.textContent=requestedFilter?'No cycles match this filter.':'No cycles yet.';
-    rows.replaceChildren();empty.hidden=false;empty.textContent=emptyMessage(requestedFilter);caption.hidden=true;
+    summary.textContent=description?'No cycles match this filter.':'No cycles yet.';
+    rows.replaceChildren();empty.hidden=false;empty.textContent=emptyMessage(requestedFilter,requestedWindow);caption.hidden=true;
     return;
    }
    empty.hidden=true;
    const info=stateInfo(view.latest.state,view.heartbeatAge,lease);
-   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+' · '+data.cycles.length+' recent cycles shown'+(requestedFilter?' (filtered: '+stateInfo(requestedFilter,null,lease).label+')':'')+'.';
+   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+' · '+data.cycles.length+' recent cycles shown'+(description?' (filtered: '+description+')':'')+'.';
    rows.replaceChildren();
    for(const c of data.cycles){
     const age=heartbeatAgeSeconds(c.heartbeat_utc,now);
@@ -148,5 +183,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,buildCyclesUrl,createRefreshGuard,storedFilterState,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
 });

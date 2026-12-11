@@ -28,8 +28,8 @@ class TestCyclesRouteStrictParams(unittest.TestCase):
     def _get(self, query):
         calls = []
 
-        def fake(limit=20, state=None):
-            calls.append((limit, state))
+        def fake(limit=20, state=None, since_utc=None):
+            calls.append((limit, state, since_utc))
             return [{"cycle_id": "x", "state": state or "committed"}]
 
         with patch.object(self.server, "DB_AVAILABLE", True), \
@@ -68,10 +68,10 @@ class TestCyclesRouteStrictParams(unittest.TestCase):
     def test_limit_leading_zeros_and_huge_still_work(self):
         resp, calls = self._get("?limit=005")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(calls, [(5, None)])
+        self.assertEqual(calls, [(5, None, None)])
         resp, calls = self._get("?limit=" + "9" * 5000)
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(calls, [(500, None)])
+        self.assertEqual(calls, [(500, None, None)])
         resp, calls = self._get("?limit=" + "0" * 5000)
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(calls, [])
@@ -84,7 +84,9 @@ class TestPanelRaceGuardAndPersistence(unittest.TestCase):
         self.assertIn("createRefreshGuard", js)
         self.assertIn("guard.isCurrent(token)", js)
         self.assertIn("localStorage.getItem(FILTER_STORAGE_KEY)", js)
-        self.assertIn("localStorage.setItem(FILTER_STORAGE_KEY", js)
+        # Bundle C shares chip wiring; persistence is via storageKey.
+        self.assertIn("localStorage.setItem(storageKey,get())", js)
+        self.assertIn("FILTER_STORAGE_KEY,()=>filterState", js)
         self.assertIn("storedFilterState", js)
 
 

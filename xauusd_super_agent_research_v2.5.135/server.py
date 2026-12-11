@@ -89,7 +89,7 @@ try:
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
-        recent_cycles, JOURNAL_STATES,
+        recent_cycles, JOURNAL_STATES, JOURNAL_WINDOWS,
         DEFAULT_CYCLE_LEASE_SECONDS,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
     )
@@ -658,8 +658,8 @@ def api_system_cycles():
     judged against. GET only, like every read route; the host guard
     and the mutating-request guard keep their existing posture — this
     route adds no write surface and exposes no account identity (the
-    v2.5.149 ?state=/?limit= params only narrow the read; the
-    journal's owner field is a process label).
+    v2.5.149 ?state=/?limit= and v2.5.150 ?window= params only narrow
+    the read; the journal's owner field is a process label).
     """
     if not DB_AVAILABLE: return jsonify({"error": "DB not available"}), 503
     # v2.5.149: optional ?state= exact-state filter and ?limit= page
@@ -669,6 +669,13 @@ def api_system_cycles():
     # v2.5.150 L1: an empty or repeated state is a 400, never a
     # silently unfiltered read (the panel omits the param for All);
     # repeated limit likewise, instead of first-value-wins.
+    # v2.5.150 Bundle C: optional ?window= time-window filter, one of
+    # JOURNAL_WINDOWS (24h/7d/30d look-backs from the server clock,
+    # bounding started_utc inclusively). The same strictness: empty,
+    # repeated or unknown is a 400, never silently all-time. The
+    # response's filter block echoes the exact since_utc bound the
+    # window resolved to, so the metadata cannot disagree with the
+    # rows; filtering selects rows and never upgrades a state.
     states = request.args.getlist("state")
     if len(states) > 1:
         return jsonify({"error": "state must be given at most once",
@@ -677,6 +684,14 @@ def api_system_cycles():
     if state is not None and state not in JOURNAL_STATES:
         return jsonify({"error": "unknown journal state",
                         "allowed_states": list(JOURNAL_STATES)}), 400
+    windows = request.args.getlist("window")
+    if len(windows) > 1:
+        return jsonify({"error": "window must be given at most once",
+                        "allowed_windows": list(JOURNAL_WINDOWS)}), 400
+    window = windows[0] if windows else None
+    if window is not None and window not in JOURNAL_WINDOWS:
+        return jsonify({"error": "unknown journal window",
+                        "allowed_windows": list(JOURNAL_WINDOWS)}), 400
     raw_limits = request.args.getlist("limit")
     if len(raw_limits) > 1:
         return jsonify({"error": "limit must be given at most once"}), 400
@@ -694,16 +709,20 @@ def api_system_cycles():
         if limit < 1:
             return jsonify({"error": "limit must be at least 1"}), 400
         limit = min(limit, 500)
+    now = datetime.now(timezone.utc)
+    since_utc = (now - JOURNAL_WINDOWS[window]).isoformat() \
+        if window is not None else None
     try:
-        cycles = (recent_cycles(limit) if state is None
-                  else recent_cycles(limit, state=state))
+        cycles = recent_cycles(limit, state=state, since_utc=since_utc)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     return jsonify({
         "cycles": cycles,
-        "filter": {"state": state, "limit": limit},
+        "count": len(cycles),
+        "filter": {"state": state, "limit": limit,
+                   "window": window, "since_utc": since_utc},
         "lease_seconds": int(DEFAULT_CYCLE_LEASE_SECONDS),
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": now.isoformat(),
     })
 
 

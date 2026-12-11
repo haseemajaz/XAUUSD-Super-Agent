@@ -31,7 +31,8 @@ the Windows acceptance pass.*
 - Runs backtests and records admitted setups in a paper-trade ledger.
 - Journals every scan cycle. The dashboard distinguishes committed cycles,
   cycles committed after recovery, recovered-incomplete cycles, and cycles
-  still in progress, including heartbeat age.
+  still in progress, including heartbeat age, with state and time-window
+  (24 hours / 7 days / 30 days) filters that never relabel a cycle.
 - Classifies analytics packets honestly—for example, verified/ready,
   partially verified, preliminary, empty, or unavailable—rather than
   presenting incomplete evidence as settled performance.
@@ -44,7 +45,8 @@ the Windows acceptance pass.*
 - Generates a self-contained HTML research digest with `digest_cli.py`.
 - Includes `doctor_cli.py`, a read-only first-run and troubleshooting
   checklist for Python, dependencies, MetaTrader 5, databases, folders,
-  ports, and setup documentation.
+  ports, setup documentation, webhook configuration, and the provisional
+  quote-coverage thresholds with their observed extremes.
 
 ## Architecture
 

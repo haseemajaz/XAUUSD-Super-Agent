@@ -110,8 +110,8 @@ class TestCyclesRouteParams(unittest.TestCase):
     def _get(self, query):
         calls = []
 
-        def fake(limit=20, state=None):
-            calls.append((limit, state))
+        def fake(limit=20, state=None, since_utc=None):
+            calls.append((limit, state, since_utc))
             return [{"cycle_id": "x", "state": state or "committed"}]
 
         with patch.object(self.server, "DB_AVAILABLE", True), \
@@ -122,24 +122,27 @@ class TestCyclesRouteParams(unittest.TestCase):
     def test_state_and_limit_params_pass_through(self):
         resp, calls = self._get("?state=recovered_incomplete&limit=50")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(calls, [(50, "recovered_incomplete")])
+        self.assertEqual(calls, [(50, "recovered_incomplete", None)])
         payload = resp.get_json()
+        # filter metadata gained window/since_utc in v2.5.150 Bundle C
         self.assertEqual(payload["filter"],
-                         {"state": "recovered_incomplete", "limit": 50})
+                         {"state": "recovered_incomplete", "limit": 50,
+                          "window": None, "since_utc": None})
         self.assertEqual(payload["cycles"][0]["state"],
                          "recovered_incomplete")
 
     def test_defaults_unchanged(self):
         resp, calls = self._get("")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(calls, [(20, None)])
+        self.assertEqual(calls, [(20, None, None)])
         self.assertEqual(resp.get_json()["filter"],
-                         {"state": None, "limit": 20})
+                         {"state": None, "limit": 20,
+                          "window": None, "since_utc": None})
 
     def test_limit_is_capped(self):
         resp, calls = self._get("?limit=99999")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(calls, [(500, None)])
+        self.assertEqual(calls, [(500, None, None)])
 
     def test_bad_params_are_400_never_unfiltered(self):
         for query in ("?state=bogus", "?state=COMMITTED", "?limit=abc",

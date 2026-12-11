@@ -269,6 +269,12 @@
         <button type="button" class="journal-filter" data-journal-state="recovered_incomplete" aria-pressed="false">Recovered incomplete</button>
         <button type="button" class="journal-filter" data-journal-state="staged" aria-pressed="false">In progress</button>
       </div>
+      <div class="journal-filters" role="group" aria-label="Filter scan journal by time window">
+        <button type="button" class="journal-filter" data-journal-window="" aria-pressed="true">All time</button>
+        <button type="button" class="journal-filter" data-journal-window="24h" aria-pressed="false">Last 24 hours</button>
+        <button type="button" class="journal-filter" data-journal-window="7d" aria-pressed="false">Last 7 days</button>
+        <button type="button" class="journal-filter" data-journal-window="30d" aria-pressed="false">Last 30 days</button>
+      </div>
       <p class="journal-summary" id="journal-summary" role="status">Loading scan journal…</p>
       <div class="journal-table-wrap">
         <table class="journal-table">

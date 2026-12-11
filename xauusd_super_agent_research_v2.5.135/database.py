@@ -18,7 +18,7 @@ from ledger_identity import utc_stamp, stamp_text, stored_stamp
 import os
 import uuid
 import sqlite3, json, time, threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from app_paths import DATA_DIR, atomic_write_json
 from operational_log import warn_rate_limited
@@ -906,8 +906,47 @@ def cycle_state(cycle_id):
 JOURNAL_STATES = ("committed", "committed_after_recovery",
                   "recovered_incomplete", "staged")
 
+# The journal's time-window vocabulary (v2.5.150 Bundle C): the
+# explicit windows the API accepts and the panel offers, named once
+# for the same reason. Labels follow the digest's period spelling
+# (24h / 7d); the window is a look-back from the server's clock,
+# applied to started_utc — the same stamp cycle_summary_since()
+# windows on.
+JOURNAL_WINDOWS = {"24h": timedelta(hours=24),
+                   "7d": timedelta(days=7),
+                   "30d": timedelta(days=30)}
 
-def recent_cycles(limit=20, state=None):
+
+def _normalise_since_utc(since_utc):
+    """Validate a journal window bound; return it as a UTC ISO stamp.
+
+    Accepts a timezone-aware datetime or an ISO-8601 string carrying
+    an offset ('Z' allowed). Anything else — empty, naive,
+    unparseable, wrong type — is a caller error (ValueError), never
+    silently an unbounded read. Normalising to UTC matters: the
+    predicate compares ISO strings (the cycle_summary_since
+    precedent), which is only chronological when every stamp shares
+    the +00:00 offset begin_cycle() writes."""
+    if isinstance(since_utc, datetime):
+        stamp = since_utc
+    elif isinstance(since_utc, str) and since_utc.strip():
+        text = since_utc.strip()
+        if text.endswith(("Z", "z")):
+            text = text[:-1] + "+00:00"
+        try:
+            stamp = datetime.fromisoformat(text)
+        except ValueError:
+            raise ValueError(
+                f"invalid journal since_utc: {since_utc!r}") from None
+    else:
+        raise ValueError(f"invalid journal since_utc: {since_utc!r}")
+    if stamp.tzinfo is None:
+        raise ValueError(
+            f"journal since_utc must carry a timezone: {since_utc!r}")
+    return stamp.astimezone(timezone.utc).isoformat()
+
+
+def recent_cycles(limit=20, state=None, since_utc=None):
     """Newest scan-cycle journal rows, newest first (v2.5.142, FE2).
 
     The journal's first list read: until now the only read API was
@@ -920,7 +959,15 @@ def recent_cycles(limit=20, state=None):
     v2.5.149: optional exact-state filter. Filtering selects rows; it
     never rewrites a state — a recovered_incomplete cycle found via
     the filter is still recovered_incomplete. An unknown state is a
-    caller error (ValueError), never silently an unfiltered read."""
+    caller error (ValueError), never silently an unfiltered read.
+
+    v2.5.150 Bundle C: optional time window. since_utc bounds
+    started_utc from below, inclusive — the cycle_summary_since()
+    predicate — so a cycle that started exactly at the bound is in
+    the window. State and window combine (both predicates, limit
+    applied after filtering). An invalid bound is a ValueError,
+    never silently an unbounded read; filtering still never
+    rewrites a state."""
     try:
         count = int(limit)
     except (TypeError, ValueError, OverflowError):
@@ -928,12 +975,19 @@ def recent_cycles(limit=20, state=None):
     count = max(1, min(count, 500))
     if state is not None and state not in JOURNAL_STATES:
         raise ValueError(f"unknown journal state: {state!r}")
+    since = None if since_utc is None else _normalise_since_utc(since_utc)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles ")
+    clauses = []
     params = []
     if state is not None:
-        query += "WHERE state=? "
+        clauses.append("state=?")
         params.append(state)
+    if since is not None:
+        clauses.append("started_utc>=?")
+        params.append(since)
+    if clauses:
+        query += "WHERE " + " AND ".join(clauses) + " "
     query += "ORDER BY rowid DESC LIMIT ?"
     params.append(count)
     with _read_connection() as conn:

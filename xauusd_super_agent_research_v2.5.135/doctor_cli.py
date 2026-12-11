@@ -9,10 +9,11 @@ PASS / WARN / FAIL line for each with the same actionable wording the
 startup paths use.
 
 Read-only by design, and by test: databases are opened through a
-read-only SQLite URI and only PRAGMA reads are issued, so the check
-itself can never migrate, repair or mutate them (the v2.5.141 F3
-lesson applied to the checker). No network access, no MetaTrader5
-connection attempt (import check only), no execution surface.
+read-only SQLite URI and only PRAGMA/SELECT reads are issued, so
+the check itself can never migrate, repair or mutate them (the
+v2.5.141 F3 lesson applied to the checker). No network access, no
+MetaTrader5 connection attempt (import check only), no execution
+surface.
 
     python doctor_cli.py [--data-dir DIR] [--port N]
 
@@ -22,6 +23,7 @@ that has not installed it) do not fail the run — they are the normal
 state of a fresh install, and each says what to do next.
 """
 import argparse
+import math
 import os
 import importlib
 import re
@@ -171,6 +173,85 @@ def check_databases(data_dir):
     ]
 
 
+def _fmt_number(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("non-finite stored value")
+    return str(int(number)) if number == int(number) \
+        else f"{number:g}"
+
+
+def check_coverage(data_dir):
+    """Quote-coverage thresholds + observed extremes (v2.5.150 C).
+
+    Parity with the digest/dashboard: the provisional thresholds
+    (single-sourced from quote_coverage.thresholds(), always
+    labelled provisional) and the observed gap/sample extremes they
+    will be judged against. The extremes are read here, through the
+    doctor's own read-only URI against --data-dir — deliberately
+    not the database module's observed-stats helper, which reads
+    the app's configured DB path and would ignore --data-dir.
+    Read-only, no network; nothing is reclassified and no
+    threshold changes.
+
+    Status posture: this is an informational line. A missing
+    database or no coverage records yet is the normal fresh-install
+    state (PASS, with the unavailable extremes said plainly — the
+    database line already WARNs). A database that exists but whose
+    coverage records cannot be read is a WARN; the database line
+    carries the integrity verdict and recovery advice."""
+    import quote_coverage
+    thresholds = quote_coverage.thresholds()
+    head = ("provisional coverage thresholds: at least "
+            f"{thresholds['min_samples']} samples and no gap over "
+            f"{_fmt_number(thresholds['max_gap_seconds'])}s for a "
+            "completely covered window — not yet validated against "
+            "a real feed; ")
+    path = Path(data_dir) / "scanner.db"
+    if not path.exists() or path.stat().st_size == 0:
+        return _line(PASS, "coverage",
+                     head + "observed extremes unavailable — no "
+                     "research database yet (scanner.db), so no "
+                     "coverage records to judge them against.")
+    uri = f"file:{path.as_posix()}?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True)
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) AS records,"
+                " MAX(max_gap_seconds) AS largest_gap,"
+                " MIN(sample_count) AS fewest_samples"
+                " FROM setup_coverage"
+                " WHERE coverage_version>=1").fetchone()
+        finally:
+            conn.close()
+        records = int(row[0]) if row else 0
+        observed = None
+        if records:
+            # Formatted inside the try: corrupt stored extremes
+            # (text, non-finite) are reported unavailable, never
+            # guessed at. Finite values report as stored, exactly
+            # like the digest — including a corrupt negative gap.
+            observed = (f"observed over {records} coverage "
+                        f"records: largest in-window gap "
+                        f"{_fmt_number(row[1] or 0)}s, fewest "
+                        f"samples in a window "
+                        f"{_fmt_number(row[2] or 0)}.")
+    except (sqlite3.Error, TypeError, ValueError, OverflowError) \
+            as exc:
+        return _line(WARN, "coverage",
+                     head + "observed extremes unavailable — "
+                     f"scanner.db coverage records could not be "
+                     f"read read-only ({exc}); see the database "
+                     "check above. The file was left untouched.")
+    if observed is None:
+        return _line(PASS, "coverage",
+                     head + "observed extremes unavailable — no "
+                     "coverage records (coverage_version>=1) stored "
+                     "yet to judge them against.")
+    return _line(PASS, "coverage", head + observed)
+
+
 def check_data_dir(data_dir):
     data_dir = Path(data_dir)
     if not data_dir.exists():
@@ -276,6 +357,7 @@ def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines += check_dependencies(root)
     lines.append(check_mt5())
     lines += check_databases(data_dir)
+    lines.append(check_coverage(data_dir))
     lines.append(check_data_dir(data_dir))
     lines.append(check_port(port))
     lines.append(check_doc_references(root))
