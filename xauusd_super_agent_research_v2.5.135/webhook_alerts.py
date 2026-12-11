@@ -77,11 +77,21 @@ Design constraints, all deliberate:
 - Delivery honesty (v2.5.143): only http/https URLs with a host are
   deliverable — anything else is a configuration error, logged at
   config load with the feature left off, never a per-alert thread
-  traceback. A redirect that would downgrade the POST to a GET
-  (301/302/303) is refused and logged as the delivery failure it
-  is, instead of masquerading as success while the payload is
-  silently dropped; method-preserving 307/308 redirects are
-  followed with the body intact.
+  traceback. The explicit --webhook-url flag is validated at load
+  too (v2.5.151 Bundle A): an undeliverable flag value is a usage
+  error, exactly like an invalid --webhook-events list, and an
+  explicit ``--webhook-url ""`` is the documented off switch that
+  overrides a configured environment variable. A redirect that
+  would downgrade the POST to a GET (301/302/303) is refused and
+  logged as the delivery failure it is, instead of masquerading
+  as success while the payload is silently dropped;
+  method-preserving 307/308 redirects are followed with the body
+  intact only when the target passes the same validation as the
+  configured URL, stays on the same host, and does not downgrade
+  https to http (v2.5.151 Bundle A, B-L1) — a receiver must not be
+  able to forward the payload somewhere the user never configured.
+  The outcome log names the actual target host (host only, as
+  always) when a redirect is refused or followed.
 - Config completeness (v2.5.144): a URL with embedded
   credentials (http://user:pass@host/…) is likewise a
   configuration error. urllib cannot use URL userinfo — it
@@ -214,15 +224,42 @@ def _checked(url):
 def configured_url(config=None):
     """Resolve the webhook URL: explicit config wins, then the env var.
 
-    Empty/unset means the feature is off — the default state. A
-    configured value that fails _url_problem is logged once as a
-    configuration error and also resolves to off, so a typo'd URL
-    surfaces at startup instead of dying per-alert (W2)."""
-    if config:
-        value = config.get("alert_webhook_url")
-        if value:
-            return _checked(str(value).strip())
+    Empty/unset means the feature is off — the default state. An
+    explicit empty config value is the documented off switch: it
+    overrides a configured environment variable instead of falling
+    through to it (v2.5.151 Bundle A; the scanner's
+    ``--webhook-url ""``). A configured value that fails
+    _url_problem is logged once as a configuration error and also
+    resolves to off, so a typo'd URL surfaces at startup instead
+    of dying per-alert (W2)."""
+    if config and config.get("alert_webhook_url") is not None:
+        return _checked(str(config["alert_webhook_url"]).strip())
     return _checked(os.environ.get(ENV_VAR, "").strip())
+
+
+def parse_webhook_url_arg(value):
+    """Validate an explicit --webhook-url flag value at load.
+
+    Load-time parity with the env form and with --webhook-events
+    (v2.5.151 Bundle A): an undeliverable explicit URL used to be
+    accepted at parse and only surfaced at the first delivery
+    attempt. Now it raises ValueError (the scanner turns it into
+    an argparse usage error, exit 2) — the message carries the
+    _url_problem text only, never the URL itself, whose path may
+    hold a secret token. An empty/blank value is the documented
+    off switch: it returns "" and overrides any URL configured
+    via $XAUUSD_ALERT_WEBHOOK_URL for that process."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    problem = _url_problem(text)
+    if problem is not None:
+        raise ValueError(
+            f"webhook URL is not deliverable ({problem}); "
+            "configure an http(s) URL without embedded "
+            "credentials, or pass --webhook-url \"\" to turn "
+            "webhook alerts off")
+    return text
 
 
 def parse_event_selection(value):
@@ -463,7 +500,7 @@ def build_webhook_test_payload(enabled_events=None):
 
 
 class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Refuse redirects that would downgrade the webhook POST.
+    """Refuse redirects that would downgrade or divert the POST.
 
     urllib's default handler follows a 301/302/303 to a POST by
     re-issuing it as a GET with an empty body; the receiver's 200
@@ -473,13 +510,82 @@ class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
     response instead, which _deliver logs as the delivery failure
     it is. Method-preserving 307/308 redirects are followed with
     the body intact — the one redirect class that cannot lose the
-    payload."""
+    payload — but only after the target is revalidated
+    (v2.5.151 Bundle A, B-L1): it must pass the same _url_problem
+    check as the configured URL (scheme, host syntax, port, no
+    embedded credentials), stay on the same host the user
+    configured, and never downgrade https to http. Anything else
+    is refused rather than forwarding the payload somewhere the
+    user never pointed it. The handler records the actual target
+    host (host only) so the outcome log can name where the
+    delivery really went, or was refused from going."""
+
+    def __init__(self):
+        super().__init__()
+        # Host of the last followed redirect target, and of a
+        # refused one with its refusal reason — for the outcome
+        # log. Hosts only; a target URL may carry secrets.
+        # Thread-local: one opener serves every delivery thread,
+        # and each delivery reads back only its own outcome.
+        self._state = threading.local()
+
+    @property
+    def final_host(self):
+        return getattr(self._state, "final_host", None)
+
+    @final_host.setter
+    def final_host(self, value):
+        self._state.final_host = value
+
+    @property
+    def refused_host(self):
+        return getattr(self._state, "refused_host", None)
+
+    @refused_host.setter
+    def refused_host(self, value):
+        self._state.refused_host = value
+
+    @property
+    def refused_reason(self):
+        return getattr(self._state, "refused_reason", None)
+
+    @refused_reason.setter
+    def refused_reason(self, value):
+        self._state.refused_reason = value
+
+    def reset(self):
+        self.final_host = None
+        self.refused_host = None
+        self.refused_reason = None
+
+    def _refuse(self, newurl, reason):
+        self.refused_host = _host_only(newurl)
+        self.refused_reason = reason
+        return None
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if req.get_method() == "POST":
             if code in (301, 302, 303):
-                return None
+                return self._refuse(
+                    newurl,
+                    f"POST-downgrading redirect ({code})")
             if code in (307, 308):
+                problem = _url_problem(newurl)
+                if problem is not None:
+                    return self._refuse(
+                        newurl,
+                        f"redirect target is not deliverable "
+                        f"({problem})")
+                origin = urllib.parse.urlparse(req.full_url)
+                target = urllib.parse.urlparse(newurl)
+                if target.hostname != origin.hostname:
+                    return self._refuse(
+                        newurl, "cross-host redirect")
+                if (origin.scheme.lower() == "https"
+                        and target.scheme.lower() == "http"):
+                    return self._refuse(
+                        newurl, "https-to-http downgrade redirect")
+                self.final_host = target.hostname
                 return urllib.request.Request(
                     newurl, data=req.data, method="POST",
                     headers={"Content-Type": "application/json",
@@ -487,16 +593,43 @@ class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers,
                                         newurl)
 
-    # The stock handler covers 301/302/303/307; route 308 through
-    # the same path so redirect_request above gets to decide.
-    http_error_308 = urllib.request.HTTPRedirectHandler.http_error_302
+    def _http_error_redirect(self, req, fp, code, msg, headers):
+        # urllib refuses a non-http(s) redirect target before
+        # redirect_request ever sees it; record the refusal first
+        # so the outcome log still names the actual target host.
+        newurl = headers.get("Location") or headers.get("URI")
+        if req.get_method() == "POST" and newurl:
+            joined = urllib.parse.urljoin(req.full_url, newurl)
+            if urllib.parse.urlparse(joined).scheme.lower() \
+                    not in _ALLOWED_SCHEMES:
+                self._refuse(
+                    joined,
+                    "redirect target is not deliverable "
+                    "(scheme is not http/https)")
+        return super().http_error_302(req, fp, code, msg, headers)
+
+    # The stock handler covers 301/302/303/307; route every code
+    # (308 included) through the recorder above, which delegates
+    # to the stock implementation and thus to redirect_request.
+    http_error_301 = _http_error_redirect
+    http_error_302 = _http_error_redirect
+    http_error_303 = _http_error_redirect
+    http_error_307 = _http_error_redirect
+    http_error_308 = _http_error_redirect
 
 
-_OPENER = urllib.request.build_opener(_NoDowngradeRedirectHandler())
+_REDIRECT_HANDLER = _NoDowngradeRedirectHandler()
+_OPENER = urllib.request.build_opener(_REDIRECT_HANDLER)
 
 
 def _deliver_result(url, payload):
-    """POST the payload once; return (delivered, error_type_name).
+    """POST the payload once; return (delivered, error, host).
+
+    ``host`` is the actual host the delivery reached — the
+    followed redirect target's host, or a refused redirect's
+    target host — falling back to the configured host. Host only,
+    always: neither the configured URL nor a redirect target is
+    ever logged in full.
 
     Never raises. Everything — scheme check, body encoding,
     Request construction — lives inside the try on purpose:
@@ -512,6 +645,10 @@ def _deliver_result(url, payload):
     failure WARN keeps its rate limit so a dead endpoint cannot
     spam the log."""
     event = payload.get("event", "webhook")
+    # The shared handler carries this delivery's redirect outcome
+    # in thread-local state for the log line below.
+    handler = _REDIRECT_HANDLER
+    handler.reset()
     try:
         problem = _url_problem(url)
         if problem is not None:
@@ -524,21 +661,30 @@ def _deliver_result(url, payload):
         with _OPENER.open(request, timeout=TIMEOUT_SECONDS) as resp:
             resp.read()
     except Exception as exc:  # delivery is best-effort by design
+        if handler.refused_host is not None:
+            detail = (f"redirect to {handler.refused_host} refused "
+                      f"({handler.refused_reason}); delivery to "
+                      f"{_host_only(url)} failed, "
+                      f"{type(exc).__name__}")
+            host = handler.refused_host
+        else:
+            host = handler.final_host or _host_only(url)
+            detail = (f"delivery to {host} failed, "
+                      f"{type(exc).__name__}")
         warn_rate_limited(
             "webhook-alert-delivery",
-            f"[Webhook] {event} outcome=failed (delivery to "
-            f"{_host_only(url)} failed, {type(exc).__name__}); "
+            f"[Webhook] {event} outcome=failed ({detail}); "
             f"alerting continues locally.")
-        return False, type(exc).__name__
+        return False, type(exc).__name__, host
+    host = handler.final_host or _host_only(url)
     _LOGGER.info(
-        f"[Webhook] {event} outcome=delivered "
-        f"(host: {_host_only(url)})")
-    return True, None
+        f"[Webhook] {event} outcome=delivered (host: {host})")
+    return True, None, host
 
 
 def _deliver(url, payload):
     """Fire-and-forget delivery; True when the POST succeeded."""
-    delivered, _error = _deliver_result(url, payload)
+    delivered, _error, _host = _deliver_result(url, payload)
     return delivered
 
 
@@ -562,11 +708,17 @@ def notify_setup_admitted(pattern, symbol, trade_id, url, events=None):
     parsed --webhook-events flag); None resolves it from
     $XAUUSD_ALERT_WEBHOOK_EVENTS, defaulting to all events.
     Fire-and-forget: the caller (a scan cycle) never waits on the
-    network and never sees a delivery error."""
-    if not _gate("setup_admitted", url, events):
+    network and never sees a delivery error. Never raises, like
+    the journal notifies (v2.5.151 Bundle A): a malformed pattern
+    fails the payload build here, not inside fire_alert."""
+    try:
+        if not _gate("setup_admitted", url, events):
+            return False
+        payload = build_setup_admitted_payload(pattern, symbol,
+                                               trade_id)
+        return _dispatch(url, payload)
+    except Exception:
         return False
-    payload = build_setup_admitted_payload(pattern, symbol, trade_id)
-    return _dispatch(url, payload)
 
 
 _withheld_lock = threading.Lock()
@@ -690,15 +842,15 @@ def run_webhook_test(url, events=None, env=None, out=print):
             "test ping is not gated by the toggles and will "
             "still be sent.")
     payload = build_webhook_test_payload(enabled)
-    delivered, error = _deliver_result(url, payload)
+    delivered, error, host = _deliver_result(url, payload)
     toggle_note = (
         "Event toggles do not gate the test ping"
         + (f"; enabled events: {format_events(enabled)}."
            if enabled is not None else "."))
     if delivered:
         out(f"[Webhook test] {TEST_EVENT} outcome=delivered "
-            f"(host: {_host_only(url)}). {toggle_note}")
+            f"(host: {host}). {toggle_note}")
         return 0
     out(f"[Webhook test] {TEST_EVENT} outcome=failed "
-        f"(host: {_host_only(url)}; {error}). {toggle_note}")
+        f"(host: {host}; {error}). {toggle_note}")
     return 1

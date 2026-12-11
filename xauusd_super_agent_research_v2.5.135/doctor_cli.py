@@ -9,9 +9,17 @@ PASS / WARN / FAIL line for each with the same actionable wording the
 startup paths use.
 
 Read-only by design, and by test: databases are opened through a
-read-only SQLite URI and only PRAGMA/SELECT reads are issued, so
-the check itself can never migrate, repair or mutate them (the
-v2.5.141 F3 lesson applied to the checker). No network access, no
+read-only SQLite URI (percent-quoted, so a data-dir path holding
+``#``, ``%`` or spaces opens the real file and creates nothing)
+and only PRAGMA/SELECT reads are issued, so the check itself can
+never migrate, repair or mutate them (the v2.5.141 F3 lesson
+applied to the checker). A closed database (no live ``-wal`` /
+``-journal`` sidecar) is opened ``immutable=1`` as well, so the
+check leaves no ``-shm``/``-wal`` sidecars behind and still reads
+a database sitting in a read-only directory; a live WAL is read
+through its existing sidecars with ``mode=ro`` and nothing is
+removed. "Left untouched" covers the database file and, for a
+closed database, its directory. No network access, no
 MetaTrader5 connection attempt (import check only), no execution
 surface.
 
@@ -30,6 +38,7 @@ import re
 import socket
 import sqlite3
 import sys
+import urllib.parse
 from pathlib import Path
 
 from app_paths import DATA_DIR, PROJECT_ROOT
@@ -119,21 +128,97 @@ def check_mt5():
                  "importable (import check only — no connection attempted)")
 
 
+# Lock wait for the read-only probes. Without it a locked database
+# stalls each probe for sqlite3's 5s default (~15s for a full run);
+# the doctor is a pre-flight check, so one second is plenty to tell
+# "locked" from "readable" (v2.5.151 Bundle A).
+_CONNECT_TIMEOUT_SECONDS = 1.0
+
+
+def _ro_uri(path, immutable=False):
+    """Read-only SQLite URI for path, percent-quoted.
+
+    The path must be quoted (v2.5.151 Bundle A, B-L2): a ``#`` in
+    the data-dir path otherwise starts a URI fragment, swallowing
+    ``mode=ro`` so the doctor created a stray empty file at the
+    truncated path and PASSed against it; ``%41``/``%20`` decoded
+    to a different directory. quote() keeps ``/`` separators and
+    the Windows drive-letter ``:``."""
+    uri = "file:" + urllib.parse.quote(Path(path).as_posix(),
+                                       safe="/:") + "?mode=ro"
+    if immutable:
+        uri += "&immutable=1"
+    return uri
+
+
+def _has_live_sidecar(path):
+    """True when a -wal with content or a -journal sits beside path.
+
+    Only then must the read go through SQLite's locking/WAL
+    machinery (mode=ro, existing sidecars). A closed database —
+    the app's normal state when the doctor runs — has neither, so
+    it can be opened immutable=1: no -shm/-wal sidecars created,
+    and a read-only directory still reads (B-L3). Any doubt
+    (stat failure) answers True, the conservative mode=ro path."""
+    try:
+        wal = Path(str(path) + "-wal")
+        if wal.exists() and wal.stat().st_size > 0:
+            return True
+        return Path(str(path) + "-journal").exists()
+    except OSError:
+        return True
+
+
+def _connect_readonly(path, immutable=None):
+    """Open path read-only; return (connection, immutable_used).
+
+    immutable defaults to "no live sidecar" (see
+    _has_live_sidecar); pass False to force the locking mode=ro
+    read (the integrity retry in _probe_database)."""
+    if immutable is None:
+        immutable = not _has_live_sidecar(path)
+    conn = sqlite3.connect(_ro_uri(path, immutable), uri=True,
+                           timeout=_CONNECT_TIMEOUT_SECONDS)
+    return conn, immutable
+
+
 def _probe_database(path, supported_version, label, missing_advice,
                     corrupt_advice):
     """Read-only open + PRAGMA reads. Never creates, migrates or writes."""
     path = Path(path)
+    if path.is_dir():
+        return _line(FAIL, label, f"{path.name} is a directory, not "
+                                  "a database file — the app cannot "
+                                  "use it. The directory was left "
+                                  "untouched; move it aside (do not "
+                                  "delete it) and let the app create "
+                                  "the database, or restore a backup "
+                                  "in its place.")
     if not path.exists() or path.stat().st_size == 0:
         return _line(WARN, label, f"not present yet ({path.name}) — "
                                   f"{missing_advice}")
-    uri = f"file:{path.as_posix()}?mode=ro"
-    try:
-        conn = sqlite3.connect(uri, uri=True)
+
+    def _read(immutable=None):
+        conn, used_immutable = _connect_readonly(path, immutable)
         try:
             quick = conn.execute("PRAGMA quick_check").fetchone()[0]
-            version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            version = int(conn.execute(
+                "PRAGMA user_version").fetchone()[0])
         finally:
             conn.close()
+        return quick, version, used_immutable
+
+    try:
+        quick, version, used_immutable = _read()
+        if quick != "ok" and used_immutable:
+            # An immutable read assumes the file is not changing
+            # under it; if a writer checkpointed mid-read the
+            # integrity verdict could be spurious. Re-check once
+            # through the locking read before reporting FAIL.
+            try:
+                quick, version, _ = _read(immutable=False)
+            except sqlite3.Error:
+                pass  # keep the immutable verdict
     except sqlite3.Error as exc:
         return _line(FAIL, label, f"could not be opened read-only: {exc}. "
                                   f"{corrupt_advice}")
@@ -177,8 +262,12 @@ def _fmt_number(value):
     number = float(value)
     if not math.isfinite(number):
         raise ValueError("non-finite stored value")
-    return str(int(number)) if number == int(number) \
-        else f"{number:g}"
+    # Integral values print exactly at sane magnitudes; a corrupt
+    # stored extreme (1e308) must not print as a ~300-digit integer
+    # — %g gives the honest scientific form (v2.5.151 Bundle A).
+    if number == int(number) and abs(number) < 1e15:
+        return str(int(number))
+    return f"{number:g}"
 
 
 def check_coverage(data_dir):
@@ -208,14 +297,18 @@ def check_coverage(data_dir):
             "completely covered window — not yet validated against "
             "a real feed; ")
     path = Path(data_dir) / "scanner.db"
+    if path.is_dir():
+        return _line(WARN, "coverage",
+                     head + "observed extremes unavailable — "
+                     "scanner.db is a directory, not a database "
+                     "file; see the database check above.")
     if not path.exists() or path.stat().st_size == 0:
         return _line(PASS, "coverage",
                      head + "observed extremes unavailable — no "
                      "research database yet (scanner.db), so no "
                      "coverage records to judge them against.")
-    uri = f"file:{path.as_posix()}?mode=ro"
     try:
-        conn = sqlite3.connect(uri, uri=True)
+        conn, _immutable = _connect_readonly(path)
         try:
             row = conn.execute(
                 "SELECT COUNT(*) AS records,"
@@ -232,11 +325,17 @@ def check_coverage(data_dir):
             # (text, non-finite) are reported unavailable, never
             # guessed at. Finite values report as stored, exactly
             # like the digest — including a corrupt negative gap.
+            # A NULL extreme is missing data, said plainly, never
+            # presented as a measured 0 (v2.5.151 Bundle A).
+            gap = ("largest in-window gap not recorded (NULL)"
+                   if row[1] is None else
+                   f"largest in-window gap {_fmt_number(row[1])}s")
+            samples = ("fewest samples in a window not recorded "
+                       "(NULL)" if row[2] is None else
+                       f"fewest samples in a window "
+                       f"{_fmt_number(row[2])}")
             observed = (f"observed over {records} coverage "
-                        f"records: largest in-window gap "
-                        f"{_fmt_number(row[1] or 0)}s, fewest "
-                        f"samples in a window "
-                        f"{_fmt_number(row[2] or 0)}.")
+                        f"records: {gap}, {samples}.")
     except (sqlite3.Error, TypeError, ValueError, OverflowError) \
             as exc:
         return _line(WARN, "coverage",

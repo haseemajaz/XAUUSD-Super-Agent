@@ -1,6 +1,6 @@
 # Test suite index (v2.5.150)
 
-Generated map of the 226 test modules in this directory to the
+Generated map of the 227 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -532,6 +532,25 @@ are closed by this decision.
   (`outcome=delivered|skipped`, rate-limited
   `outcome=failed`, host-only), doctor line reflects selection
   with zero secret leakage.
+
+## v2.5.151 programme bundles
+
+- Bundle A (hardening, audit B-L1/B-L2/B-L3 + Info):
+  `test_v25151_bundle_a.py` — 307/308 redirect target revalidation
+  (cross-host / https-to-http / credential-bearing refused,
+  outcome log names the actual target host, same-host payload
+  intact), explicit `--webhook-url` load-time validation +
+  `--webhook-url ""` off switch overriding the env var,
+  `notify_setup_admitted` never-raise parity, doctor read-only
+  URI percent-quoting (`#`/`%`/space paths, no stray file, no
+  false PASS), closed-WAL doctor leaves no -shm/-wal and reads
+  read-only dirs (immutable when no live sidecar; live WAL still
+  read through sidecars), connect timeout= on locked DB, NULL
+  coverage extremes and huge-gap wording, directory-as-scanner.db
+  not "no database yet", Pages guard pinning (exact top/job
+  permissions, exact trigger paths, exact _site staging write
+  shape — mutation-proven), browser referrer meta + data:
+  favicon, browser README version guard.
 
 ## Consolidation status (updated v2.5.138, T6)
 

@@ -1012,6 +1012,20 @@ def parse_args():
     from webhook_alerts import configured_url as _webhook_default
     from webhook_alerts import (
         parse_event_selection as _parse_webhook_events)
+    from webhook_alerts import (
+        parse_webhook_url_arg as _parse_webhook_url)
+
+    def _webhook_url_arg(value):
+        # Load-time validation parity (v2.5.151 Bundle A): an
+        # explicit undeliverable URL is a usage error (exit 2)
+        # here, not a surprise at the first delivery attempt.
+        # An explicit "" is the documented off switch overriding
+        # $XAUUSD_ALERT_WEBHOOK_URL. The error never echoes the
+        # URL (its path may hold a secret token).
+        try:
+            return _parse_webhook_url(value)
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError(str(exc))
 
     def _webhook_events_arg(value):
         # Fail fast at the command line: an unknown/empty/
@@ -1025,9 +1039,13 @@ def parse_args():
             raise argparse.ArgumentTypeError(str(exc))
 
     p.add_argument("--webhook-url", default=_webhook_default(),
+                   type=_webhook_url_arg, metavar="URL",
                    help="POST webhook events (setup_admitted, "
                         "cycle_withheld, cycle_recovered) to this URL "
-                        "(default: $XAUUSD_ALERT_WEBHOOK_URL, or off)")
+                        "(default: $XAUUSD_ALERT_WEBHOOK_URL, or off; "
+                        "an explicit empty value --webhook-url \"\" "
+                        "turns webhook alerts off even when the "
+                        "environment variable is set)")
     p.add_argument("--webhook-events", default=None,
                    type=_webhook_events_arg, metavar="LIST",
                    help="Comma-separated webhook events to enable: "
