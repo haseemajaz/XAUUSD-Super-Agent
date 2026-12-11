@@ -4,6 +4,58 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.150
+
+Bundles A→B→C→D from the v2.5.150 improvement audit, picked
+together ("do it all"). The audit covered only new ground — the
+v2.5.149 surface adversarially, freshness, the two previously
+gated items (Pages CORS, Chart.js), and deferred features
+re-priced. Research-only safety boundary unchanged: execution
+remains disabled everywhere; no execution path added; no new
+routes (still 35); DB schema stays v7. Coverage thresholds remain
+provisional and unchanged. The Playwright Chromium download was
+not attempted; chart/panel rendering stays headless-unverified.
+
+- Bundle A (hardening): all findings closed — M1 packaging walks
+  exclude the full dirty-tree stray class (.env*, logs, db
+  sidecars, *.sqlite*, case-insensitive variants, .git/, htmlcov/,
+  symlinks) with the ~50-stray class planted in the guard; L1
+  empty/repeated journal state/limit parameters are a 400; L2
+  journal panel sequence-token race guard + persisted filter; L3
+  coverage thresholds/observed render independently with honest
+  "unavailable" wording; L4 _url_problem port/host validation
+  shared by load/delivery/doctor, precedence caveat on every
+  doctor line, zero secret leakage re-probed; L5 dead
+  WRAPPER_EXCLUDE_DIRS deleted. +19 Python, +2 Node tests.
+- Bundle B (Pages demo + Chart.js): pages.yml allowlist deploy of
+  the browser edition (4 files + canonical chart.umd.js staged at
+  the expected path + licence; main-only, least-privilege,
+  meta-CSP = header CSP minus frame-ancestors), README live-demo
+  link with indicative/no-scanner-logic note (CORS verified live:
+  Access-Control-Allow-Origin: * for the Pages origin; one-time
+  owner Pages-source setting still required). Chart.js vendored
+  4.4.1 → 4.6.3, registry integrity verified, provenance in
+  THIRD_PARTY_NOTICES/VENDOR.md, Node-load API-surface guard.
+  +9 tests. Rendering unverified headless.
+- Bundle C (journal + doctor parity): ?window=24h|7d|30d on the
+  existing cycles route (empty/repeated/unknown is a 400, bound
+  echoed as filter.since_utc, states never upgraded), panel window
+  chips (aria-pressed, persisted, race-guarded); doctor coverage
+  line (provisional thresholds single-sourced + observed extremes
+  via the doctor's read-only URI, honest unavailable states).
+  +17 Python, +3 Node tests.
+- Bundle D (webhook operability): per-event toggles
+  (--webhook-events / XAUUSD_ALERT_WEBHOOK_EVENTS, default all-on,
+  invalid selection disables all and never echoes unknown tokens),
+  gating inside notify_* covering all call sites; scanner
+  --webhook-test labelled ping (exit 0/1/2, same
+  URL/redirect/credential rules, not gated by toggles, no
+  scanner/MT5 needed); INFO outcome log lines
+  (outcome=delivered|skipped, rate-limited outcome=failed,
+  host-only); doctor line reflects the selection. The v2.5.146
+  no-toggles pin updated deliberately. +34 tests. Full alert
+  history view stays deferred (L).
+
 ## v2.5.149
 
 Bundles A→B→C from the v2.5.149 improvement audit, picked together

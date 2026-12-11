@@ -1,6 +1,6 @@
-# Test suite index (v2.5.149)
+# Test suite index (v2.5.150)
 
-Generated map of the 222 test modules in this directory to the
+Generated map of the 226 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests

@@ -583,10 +583,12 @@ class DocsTests(unittest.TestCase):
                        "outcome=delivered", "outcome=skipped",
                        "outcome=failed"):
             self.assertIn(needle, docs)
-        readme = (ROOT.parent / "README.md").read_text(
-            encoding="utf-8")
-        self.assertIn("--webhook-events", readme)
-        self.assertIn("--webhook-test", readme)
+        # Root README is repo-only (does not ship in the slim zip).
+        readme_path = ROOT.parent / "README.md"
+        if readme_path.is_file():
+            readme = readme_path.read_text(encoding="utf-8")
+            self.assertIn("--webhook-events", readme)
+            self.assertIn("--webhook-test", readme)
 
 
 if __name__ == "__main__":
