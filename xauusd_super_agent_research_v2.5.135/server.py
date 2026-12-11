@@ -89,7 +89,8 @@ try:
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
-        recent_cycles, JOURNAL_STATES, JOURNAL_WINDOWS,
+        recent_cycles, recent_cycles_with_total,
+        JOURNAL_STATES, JOURNAL_WINDOWS,
         DEFAULT_CYCLE_LEASE_SECONDS,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
     )
@@ -689,6 +690,21 @@ def api_system_cycles():
     # response's filter block echoes the exact since_utc bound the
     # window resolved to, so the metadata cannot disagree with the
     # rows; filtering selects rows and never upgrades a state.
+    # v2.5.151 Bundle C: optional ?format=csv renders the same
+    # filtered rows as a spreadsheet-safe CSV download (states
+    # verbatim, formula-injection escaping, truncation stated in
+    # X-Journal-* headers and a trailing marker row, never silent);
+    # ?format=json and no format are the unchanged JSON payload.
+    # Empty, repeated or unknown format is a 400 with the same
+    # discipline as state/window/limit — never a silent fallback.
+    formats = request.args.getlist("format")
+    if len(formats) > 1:
+        return jsonify({"error": "format must be given at most once",
+                        "allowed_formats": ["json", "csv"]}), 400
+    fmt = formats[0] if formats else "json"
+    if fmt not in ("json", "csv"):
+        return jsonify({"error": "unknown journal format",
+                        "allowed_formats": ["json", "csv"]}), 400
     states = request.args.getlist("state")
     if len(states) > 1:
         return jsonify({"error": "state must be given at most once",
@@ -725,6 +741,33 @@ def api_system_cycles():
     now = datetime.now(timezone.utc)
     since_utc = (now - JOURNAL_WINDOWS[window]).isoformat() \
         if window is not None else None
+    if fmt == "csv":
+        from journal_csv import InvalidJournalExport, journal_csv
+        try:
+            cycles, total = recent_cycles_with_total(
+                limit, state=state, since_utc=since_utc)
+            content = journal_csv(cycles, total=total, limit=limit)
+        except InvalidJournalExport:
+            return jsonify({"error": "Journal contains a row that "
+                            "cannot be exported faithfully. "
+                            "No CSV was produced."}), 422
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+        return Response(
+            content,
+            mimetype="text/csv",
+            headers={
+                "Content-Disposition":
+                    "attachment; filename="
+                    f"xauusd_scan_journal_{now:%Y%m%d}.csv",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Journal-Total": str(total),
+                "X-Journal-Returned": str(len(cycles)),
+                "X-Journal-Truncated":
+                    "true" if total > len(cycles) else "false",
+            },
+        )
     try:
         cycles = recent_cycles(limit, state=state, since_utc=since_utc)
     except Exception as e:

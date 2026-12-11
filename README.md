@@ -31,6 +31,10 @@ the Windows acceptance pass.*
   cycles committed after recovery, recovered-incomplete cycles, and cycles
   still in progress, including heartbeat age, with state and time-window
   (24 hours / 7 days / 30 days) filters that never relabel a cycle.
+  The panel's Download CSV link (or `GET /api/system/cycles?format=csv`
+  with the same filters, limit capped at 500) exports the filtered
+  journal with states verbatim, spreadsheet formula-injection
+  escaping, and any truncation marked in the file — never silent.
 - Classifies analytics packets honestly—for example, verified/ready,
   partially verified, preliminary, empty, or unavailable—rather than
   presenting incomplete evidence as settled performance.

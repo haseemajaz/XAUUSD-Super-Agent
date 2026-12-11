@@ -276,6 +276,7 @@
         <button type="button" class="journal-filter" data-journal-window="7d" aria-pressed="false">Last 7 days</button>
         <button type="button" class="journal-filter" data-journal-window="30d" aria-pressed="false">Last 30 days</button>
       </div>
+      <p class="journal-export"><a class="journal-download" id="journal-download" href="/api/system/cycles?format=csv&amp;limit=500" download>Download CSV</a> <span class="journal-export-note">up to 500 cycles matching the current filters; any truncation is marked in the file</span></p>
       <p class="journal-summary" id="journal-summary" role="status">Loading scan journal…</p>
       <div class="journal-table-wrap">
         <table class="journal-table">

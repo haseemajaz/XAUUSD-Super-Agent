@@ -26,6 +26,20 @@
   params.set('limit',String(n));
   return '/api/system/cycles?'+params.toString();
  }
+ /* v2.5.151 Bundle C: CSV download of the same filtered journal.
+    The export asks for the route's 500-row cap (not the 20 rows the
+    panel displays); the server marks any truncation in the file, so
+    the download never silently passes off a capped slice as the
+    whole journal. Bogus filter values drop out exactly as in
+    buildCyclesUrl — the link can only carry validated vocabulary. */
+ function buildCyclesCsvUrl(state,window){
+  const params=new URLSearchParams();
+  params.set('format','csv');
+  if(FILTER_STATES.includes(state)&&state)params.set('state',state);
+  if(FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
+  params.set('limit','500');
+  return '/api/system/cycles?'+params.toString();
+ }
  /* v2.5.150 L2: refresh race guard. Each refresh takes a sequence
     token; only the latest token may render, so a slow earlier
     response cannot overwrite a later filter's rows. */
@@ -128,8 +142,17 @@
     });
    }
   }
-  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;});
-  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;});
+  /* The download link mirrors the current (possibly restored)
+     filter selection; it is re-pointed synchronously on every chip
+     change, before the refresh fetch, so it can never lag behind
+     the selection the chips show — no race with the row refresh. */
+  const download=document.getElementById('journal-download');
+  function syncDownload(){
+   if(download)download.href=buildCyclesCsvUrl(filterState,filterWindow);
+  }
+  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;syncDownload();});
+  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;syncDownload();});
+  syncDownload();
   async function refresh(){
    if(stopped)return;
    const token=guard.next();
@@ -183,5 +206,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
 });

@@ -968,6 +968,22 @@ def recent_cycles(limit=20, state=None, since_utc=None):
     applied after filtering). An invalid bound is a ValueError,
     never silently an unbounded read; filtering still never
     rewrites a state."""
+    count, where, params = _journal_filter(limit, state, since_utc)
+    query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
+             "owner,heartbeat_utc FROM scan_cycles " + where +
+             "ORDER BY rowid DESC LIMIT ?")
+    with _read_connection() as conn:
+        rows = conn.execute(query, params + [count]).fetchall()
+    return [dict(row) for row in rows]
+
+
+def _journal_filter(limit, state, since_utc):
+    """Validate the journal read filters once for every reader.
+
+    Returns (capped limit, WHERE fragment or "", bound params). An
+    unknown state or an invalid bound is a ValueError, never a
+    silently unfiltered/unbounded read.
+    """
     try:
         count = int(limit)
     except (TypeError, ValueError, OverflowError):
@@ -976,8 +992,6 @@ def recent_cycles(limit=20, state=None, since_utc=None):
     if state is not None and state not in JOURNAL_STATES:
         raise ValueError(f"unknown journal state: {state!r}")
     since = None if since_utc is None else _normalise_since_utc(since_utc)
-    query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
-             "owner,heartbeat_utc FROM scan_cycles ")
     clauses = []
     params = []
     if state is not None:
@@ -986,13 +1000,29 @@ def recent_cycles(limit=20, state=None, since_utc=None):
     if since is not None:
         clauses.append("started_utc>=?")
         params.append(since)
-    if clauses:
-        query += "WHERE " + " AND ".join(clauses) + " "
-    query += "ORDER BY rowid DESC LIMIT ?"
-    params.append(count)
+    where = "WHERE " + " AND ".join(clauses) + " " if clauses else ""
+    return count, where, params
+
+
+def recent_cycles_with_total(limit=20, state=None, since_utc=None):
+    """recent_cycles() plus how many cycles match the filters in all.
+
+    v2.5.151 Bundle C, for the CSV export: the rows and the matching
+    total are read on one connection under the same predicates, so
+    the export can state its truncation honestly (showing X of Y)
+    instead of silently capping at the limit. Same validation, same
+    ordering, same never-upgrade-a-state rule as recent_cycles().
+    Returns (rows, total)."""
+    count, where, params = _journal_filter(limit, state, since_utc)
+    query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
+             "owner,heartbeat_utc FROM scan_cycles " + where +
+             "ORDER BY rowid DESC LIMIT ?")
     with _read_connection() as conn:
-        rows = conn.execute(query, params).fetchall()
-    return [dict(row) for row in rows]
+        rows = conn.execute(query, params + [count]).fetchall()
+        total = conn.execute(
+            "SELECT COUNT(*) FROM scan_cycles " + where,
+            params).fetchone()[0]
+    return [dict(row) for row in rows], int(total)
 
 
 def cycle_summary_since(since_utc):

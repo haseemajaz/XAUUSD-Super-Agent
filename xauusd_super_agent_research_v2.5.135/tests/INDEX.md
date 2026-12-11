@@ -567,6 +567,20 @@ are closed by this decision.
   labelling (scanner flags separate, not shown;
   `setup_admitted` scanner-only).
 
+- Bundle C (journal CSV export + docs parity):
+  `test_v25151_bundle_c.py` + `tests/journal_panel.test.cjs` —
+  `?format=csv` on the existing `/api/system/cycles` (routes stay
+  35; `format=json`/absent is the unchanged JSON), same
+  state/window/limit filters and 400 discipline for
+  empty/repeated/unknown format/state/window/limit, states
+  verbatim (never upgraded), quote/comma/newline/unicode escaping,
+  formula-injection escaping (`= + - @`, tab/CR/LF lead), header
+  row, `text/csv` + dated attachment filename, truncation stated
+  in `X-Journal-*` headers and a trailing `# truncated:` marker
+  row (rows+total read under one filter), panel Download CSV link
+  carrying the current filter selection at the 500 cap, and the
+  digest/journal window-vocabulary parity sentence in DOCS.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
