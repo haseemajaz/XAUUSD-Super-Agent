@@ -45,6 +45,18 @@ DEFAULT_CONFIG = {
 STATES = ("observed-crossing", "insufficient-or-unknown", "expiry", "error", "unknown")
 
 
+def thresholds():
+    """The provisional coverage thresholds, for display (v2.5.149).
+
+    Single source for every surface that prints the numbers (digest,
+    dashboard guard): max_gap_seconds / min_samples from
+    DEFAULT_CONFIG, always labelled provisional — they have not been
+    validated against a real feed."""
+    return {"max_gap_seconds": float(DEFAULT_CONFIG["max_gap_seconds"]),
+            "min_samples": int(DEFAULT_CONFIG["min_samples"]),
+            "provisional": True}
+
+
 def _utc(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).isoformat()
 

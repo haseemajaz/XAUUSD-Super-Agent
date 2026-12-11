@@ -14,3 +14,7 @@
 #app .journal-chip[data-tone="warn"]{color:var(--orange);border-color:var(--orange);background:color-mix(in srgb,var(--orange) 10%,var(--panel))}
 #app .journal-empty{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
 #app .journal-caption{margin:10px 0 0;color:var(--orange);font-size:13px;line-height:1.55}
+#app .journal-filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#app .journal-filter{border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.5;font-weight:650;border:1px solid var(--line);color:var(--muted);background:var(--panel2);cursor:pointer}
+#app .journal-filter[aria-pressed="true"]{color:var(--text);border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--panel))}
+#app .journal-filter:focus-visible{outline:2px solid var(--green);outline-offset:2px}

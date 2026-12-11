@@ -89,7 +89,7 @@ try:
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
-        recent_cycles,
+        recent_cycles, JOURNAL_STATES,
         DEFAULT_CYCLE_LEASE_SECONDS,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
     )
@@ -658,15 +658,37 @@ def api_system_cycles():
     judged against. GET only, like every read route; the host guard
     and the mutating-request guard keep their existing posture — this
     route adds no write surface and exposes no account identity (the
+    v2.5.149 ?state=/?limit= params only narrow the read; the
     journal's owner field is a process label).
     """
     if not DB_AVAILABLE: return jsonify({"error": "DB not available"}), 503
+    # v2.5.149: optional ?state= exact-state filter and ?limit= page
+    # size on the existing route (no new route; the count stays 35).
+    # Both are validated and capped; an unknown state or a malformed
+    # limit is a 400, never a silently unfiltered/unbounded read.
+    state = request.args.get("state") or None
+    if state is not None and state not in JOURNAL_STATES:
+        return jsonify({"error": "unknown journal state",
+                        "allowed_states": list(JOURNAL_STATES)}), 400
+    raw_limit = request.args.get("limit")
+    if raw_limit is None:
+        limit = 20
+    else:
+        try:
+            limit = int(raw_limit)
+        except (TypeError, ValueError):
+            return jsonify({"error": "limit must be an integer"}), 400
+        if limit < 1:
+            return jsonify({"error": "limit must be at least 1"}), 400
+        limit = min(limit, 500)
     try:
-        cycles = recent_cycles(20)
+        cycles = (recent_cycles(limit) if state is None
+                  else recent_cycles(limit, state=state))
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     return jsonify({
         "cycles": cycles,
+        "filter": {"state": state, "limit": limit},
         "lease_seconds": int(DEFAULT_CYCLE_LEASE_SECONDS),
         "generated_at": datetime.now(timezone.utc).isoformat(),
     })

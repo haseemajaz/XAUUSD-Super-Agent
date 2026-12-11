@@ -6,6 +6,21 @@
  'use strict';
  const RECOVERY_CAPTION='Finished after a restart — its heartbeat had expired, and the completed result was kept.';
  const EMPTY_MESSAGE='No scan cycles recorded yet — the journal fills as the scanner runs.';
+ /* v2.5.149: exact-state filter chips. The vocabulary mirrors
+    database.JOURNAL_STATES; '' means unfiltered. Filtering only
+    narrows the read — a filtered row keeps its true state label. */
+ const FILTER_STATES=Object.freeze(['','committed','committed_after_recovery','recovered_incomplete','staged']);
+ function buildCyclesUrl(state,limit){
+  const params=new URLSearchParams();
+  if(FILTER_STATES.includes(state)&&state)params.set('state',state);
+  const n=Number.isSafeInteger(limit)?Math.max(1,Math.min(limit,500)):20;
+  params.set('limit',String(n));
+  return '/api/system/cycles?'+params.toString();
+ }
+ function emptyMessage(state){
+  if(!state||!FILTER_STATES.includes(state))return EMPTY_MESSAGE;
+  return 'No cycles in state '+stateInfo(state,null,300).label.toLowerCase()+' in the recent journal.';
+ }
  function heartbeatAgeSeconds(heartbeatUtc,nowMs){
   const t=Date.parse(heartbeatUtc);
   if(!Number.isFinite(t)||!Number.isFinite(nowMs))return null;
@@ -52,11 +67,18 @@
         leaseEl=document.getElementById('journal-lease');
   if(!summary||!rows||!empty||!caption)return;
   let stopped=false;
+  let filterState='';
+  const filterButtons=panel.querySelectorAll('[data-journal-state]');
+  for(const btn of filterButtons)btn.addEventListener('click',()=>{
+   filterState=FILTER_STATES.includes(btn.dataset.journalState)?btn.dataset.journalState:'';
+   for(const b of filterButtons)b.setAttribute('aria-pressed',String(b===btn));
+   refresh();
+  });
   async function refresh(){
    if(stopped)return;
    let data=null;
    try{
-    const response=await fetch('/api/system/cycles',{method:'GET',cache:'no-store'});
+    const response=await fetch(buildCyclesUrl(filterState,20),{method:'GET',cache:'no-store'});
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
    if(stopped)return;
@@ -70,13 +92,13 @@
    if(leaseEl)leaseEl.textContent='Heartbeat lease '+lease+'s';
    const view=summarise(data.cycles,now,lease);
    if(view.empty){
-    summary.textContent='No cycles yet.';
-    rows.replaceChildren();empty.hidden=false;empty.textContent=EMPTY_MESSAGE;caption.hidden=true;
+    summary.textContent=filterState?'No cycles match this filter.':'No cycles yet.';
+    rows.replaceChildren();empty.hidden=false;empty.textContent=emptyMessage(filterState);caption.hidden=true;
     return;
    }
    empty.hidden=true;
    const info=stateInfo(view.latest.state,view.heartbeatAge,lease);
-   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+' · '+data.cycles.length+' recent cycles shown.';
+   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+' · '+data.cycles.length+' recent cycles shown'+(filterState?' (filtered: '+info.label+')':'')+'.';
    rows.replaceChildren();
    for(const c of data.cycles){
     const age=heartbeatAgeSeconds(c.heartbeat_utc,now);
@@ -101,5 +123,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,buildCyclesUrl,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
 });

@@ -762,6 +762,28 @@ def coverage_summary(setup_ids):
     return counts
 
 
+def coverage_observed_stats():
+    """Observed quote-coverage extremes over stored records (v2.5.149).
+
+    Read-only companion to the provisional thresholds
+    (quote_coverage.DEFAULT_CONFIG): how many coverage records exist,
+    the largest in-window gap any of them saw, and the fewest samples
+    any window had. This is the evidence a real-feed season judges
+    the thresholds against; it changes no threshold and classifies
+    nothing. Legacy/absent records (coverage_version 0) are excluded.
+    Returns None when no coverage record exists yet."""
+    with _read_connection() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS records, MAX(max_gap_seconds) AS largest_gap,"
+            " MIN(sample_count) AS fewest_samples FROM setup_coverage "
+            "WHERE coverage_version>=1").fetchone()
+    if not row or not row["records"]:
+        return None
+    return {"records": int(row["records"]),
+            "largest_gap_seconds": float(row["largest_gap"] or 0.0),
+            "fewest_samples": int(row["fewest_samples"] or 0)}
+
+
 # --- Scan-cycle journal (v2.5.137 Step 3b; ownership/lease v2.5.138 T3) ---
 # Per-cycle writes (ticks, setups, resolutions, publication) are not one
 # transaction. The journal gives each cycle a durable ID and staged /
@@ -879,7 +901,13 @@ def cycle_state(cycle_id):
     return row["state"] if row else None
 
 
-def recent_cycles(limit=20):
+# The journal's state vocabulary (v2.5.149: named once so the API
+# filter, the panel chips and this read cannot drift apart).
+JOURNAL_STATES = ("committed", "committed_after_recovery",
+                  "recovered_incomplete", "staged")
+
+
+def recent_cycles(limit=20, state=None):
     """Newest scan-cycle journal rows, newest first (v2.5.142, FE2).
 
     The journal's first list read: until now the only read API was
@@ -887,17 +915,29 @@ def recent_cycles(limit=20):
     v2.5.137–140 (leases, recovery, committed_after_recovery) was
     invisible outside the database file. Read-only; ordering is by
     insertion (rowid), which matches begin order even when two cycles
-    share a start timestamp."""
+    share a start timestamp.
+
+    v2.5.149: optional exact-state filter. Filtering selects rows; it
+    never rewrites a state — a recovered_incomplete cycle found via
+    the filter is still recovered_incomplete. An unknown state is a
+    caller error (ValueError), never silently an unfiltered read."""
     try:
         count = int(limit)
     except (TypeError, ValueError, OverflowError):
         count = 20
     count = max(1, min(count, 500))
+    if state is not None and state not in JOURNAL_STATES:
+        raise ValueError(f"unknown journal state: {state!r}")
+    query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
+             "owner,heartbeat_utc FROM scan_cycles ")
+    params = []
+    if state is not None:
+        query += "WHERE state=? "
+        params.append(state)
+    query += "ORDER BY rowid DESC LIMIT ?"
+    params.append(count)
     with _read_connection() as conn:
-        rows = conn.execute(
-            "SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
-            "owner,heartbeat_utc FROM scan_cycles ORDER BY rowid DESC "
-            "LIMIT ?", (count,)).fetchall()
+        rows = conn.execute(query, params).fetchall()
     return [dict(row) for row in rows]
 
 

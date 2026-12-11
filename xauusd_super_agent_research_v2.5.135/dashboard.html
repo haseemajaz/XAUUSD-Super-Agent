@@ -262,6 +262,13 @@
         <h3 id="journal-heading">Scan journal</h3>
         <span class="journal-lease" id="journal-lease">Heartbeat lease 300s</span>
       </div>
+      <div class="journal-filters" role="group" aria-label="Filter scan journal by cycle state">
+        <button type="button" class="journal-filter" data-journal-state="" aria-pressed="true">All</button>
+        <button type="button" class="journal-filter" data-journal-state="committed" aria-pressed="false">Committed</button>
+        <button type="button" class="journal-filter" data-journal-state="committed_after_recovery" aria-pressed="false">Committed after recovery</button>
+        <button type="button" class="journal-filter" data-journal-state="recovered_incomplete" aria-pressed="false">Recovered incomplete</button>
+        <button type="button" class="journal-filter" data-journal-state="staged" aria-pressed="false">In progress</button>
+      </div>
       <p class="journal-summary" id="journal-summary" role="status">Loading scan journal…</p>
       <div class="journal-table-wrap">
         <table class="journal-table">

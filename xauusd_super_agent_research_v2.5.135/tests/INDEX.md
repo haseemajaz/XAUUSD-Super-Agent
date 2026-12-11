@@ -473,6 +473,17 @@ are closed by this decision.
   1280x640 PNG. Skips cleanly from an extracted slim zip (root
   community files do not ship).
 
+- `test_v25149_bundle_c.py` — Bundle C: journal filtering +
+  honesty visibility — exact-state filter in recent_cycles and
+  validated/capped ?state=/?limit= params on the existing cycles
+  route (bad params are 400, never unfiltered; filtering never
+  upgrades a state), panel chips cover every journal state,
+  provisional coverage thresholds (300 s / 2 samples) single-sourced
+  and printed in digest + dashboard with observed gap/sample
+  extremes, doctor webhook line (host only, credentials never
+  leaked). Node side: filter-URL/empty-message tests in
+  `tests/journal_panel.test.cjs`.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

@@ -1484,7 +1484,7 @@ function btRenderStats(d){
     // v2.5.137 Step 3: quote-coverage states over completed observations.
     // v2.5.139: render all five producer states — expiry and error were
     // silently dropped from this line before.
-    if(d.coverage)text+=' Coverage: '+(d.coverage['observed-crossing']||0)+' observed crossings, '+(d.coverage['insufficient-or-unknown']||0)+' insufficient/unknown, '+(d.coverage['expiry']||0)+' expiry, '+(d.coverage['error']||0)+' error, '+(d.coverage['unknown']||0)+' legacy unknown.';
+    if(d.coverage)text+=' Coverage: '+(d.coverage['observed-crossing']||0)+' observed crossings, '+(d.coverage['insufficient-or-unknown']||0)+' insufficient/unknown, '+(d.coverage['expiry']||0)+' expiry, '+(d.coverage['error']||0)+' error, '+(d.coverage['unknown']||0)+' legacy unknown. Provisional coverage thresholds: at least 2 samples and no gap over 300s for a completely covered window — not yet validated against a real feed.';
     den.textContent=text;}
   const badge=document.getElementById('bt-sample-badge');
   if(badge){

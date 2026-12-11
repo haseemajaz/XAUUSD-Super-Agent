@@ -22,6 +22,7 @@ that has not installed it) do not fail the run — they are the normal
 state of a fresh install, and each says what to do next.
 """
 import argparse
+import os
 import importlib
 import re
 import socket
@@ -175,7 +176,6 @@ def check_data_dir(data_dir):
     if not data_dir.exists():
         return _line(WARN, "data-dir", f"{data_dir} does not exist yet — "
                                        "it is created on first run.")
-    import os
     if not os.access(data_dir, os.W_OK):
         return _line(FAIL, "data-dir", f"{data_dir} is not writable — the "
                                        "app stores its databases there. "
@@ -235,6 +235,37 @@ def check_doc_references(root):
     return _line(PASS, "docs", "every file the setup docs name is present")
 
 
+def check_webhook(env=None):
+    """Webhook configuration line (v2.5.149, audit f1).
+
+    Validates the environment-variable form with the same
+    _url_problem the delivery path uses. The URL itself is never
+    printed — host only, exactly like the delivery logs — because
+    the path often carries a secret token. The scanner's
+    --webhook-url flag is per-process and invisible here; the line
+    says so rather than claiming the feature is off everywhere."""
+    import webhook_alerts
+    value = (os.environ if env is None else env).get(
+        webhook_alerts.ENV_VAR, "").strip()
+    if not value:
+        return _line(PASS, "webhook",
+                     f"not configured via ${webhook_alerts.ENV_VAR} "
+                     "(off by default; a scanner --webhook-url flag "
+                     "would not show here). Nothing is sent.")
+    problem = webhook_alerts._url_problem(value)
+    if problem is not None:
+        return _line(WARN, "webhook",
+                     f"${webhook_alerts.ENV_VAR} is set but not "
+                     f"deliverable ({problem}); webhook alerts stay "
+                     "off until it is fixed. The URL is not printed "
+                     "here — check it where you set it.")
+    return _line(PASS, "webhook",
+                 f"configured via ${webhook_alerts.ENV_VAR} "
+                 f"(host: {webhook_alerts._host_only(value)}; full "
+                 "URL never printed). Events: setup_admitted, "
+                 "cycle_withheld, cycle_recovered.")
+
+
 def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines = [check_python()]
     lines += check_dependencies(root)
@@ -243,6 +274,7 @@ def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines.append(check_data_dir(data_dir))
     lines.append(check_port(port))
     lines.append(check_doc_references(root))
+    lines.append(check_webhook())
     return lines
 
 

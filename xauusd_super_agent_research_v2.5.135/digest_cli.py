@@ -36,6 +36,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import database
+import quote_coverage
 from app_paths import DATA_DIR, PROJECT_ROOT
 
 _PERIOD_RE = re.compile(r"^(\d+)([dh])$")
@@ -163,6 +164,13 @@ def collect(period, requested_label=None):
         "all_time": all_time,
         "coverage": packet.get("coverage") if isinstance(packet, dict)
                     else None,
+        # v2.5.149: the provisional thresholds and the observed
+        # extremes they will be judged against, printed where the
+        # coverage counts already appear. Read-only; no threshold
+        # changes, nothing reclassified.
+        "coverage_thresholds": quote_coverage.thresholds(),
+        "coverage_observed": _safe(database.coverage_observed_stats,
+                                   None),
         "period_resolved": {
             "total": len(resolved), "wins": wins, "losses": losses,
             "total_r": round(sum(float(r.get("pnl_r") or 0.0)
@@ -286,10 +294,25 @@ def render_html(summary):
         parts.append(", ".join(
             f"{esc(str(state))}: {count}"
             for state, count in sorted(coverage.items())))
+        thresholds = summary.get("coverage_thresholds") \
+            or quote_coverage.thresholds()
+        observed = summary.get("coverage_observed")
+        observed_text = (
+            f" Observed so far over {observed['records']} coverage "
+            f"records: largest in-window gap "
+            f"{_fmt(observed['largest_gap_seconds'], 's')}, fewest "
+            f"samples in a window {observed['fewest_samples']}."
+            if observed else
+            " No coverage records stored yet, so there are no "
+            "observed gap/sample extremes to judge them against.")
         parts.append("</p><p class=\"muted\">Coverage states describe "
                      "quote sampling around each setup's resolution "
-                     "window. The coverage thresholds remain provisional "
-                     "until assessed against a real feed.</p>")
+                     "window. Provisional thresholds: a window counts "
+                     "as completely covered only with at least "
+                     f"{thresholds['min_samples']} samples and no gap "
+                     f"over {_fmt(thresholds['max_gap_seconds'], 's')}. "
+                     "They remain provisional until assessed against "
+                     "a real feed." + observed_text + "</p>")
     cycles = summary.get("cycles") or {"total": 0}
     parts.append("<h2>Scan journal (this period)</h2>")
     if cycles.get("total"):
