@@ -381,15 +381,14 @@ class WiringPinTests(unittest.TestCase):
         self.assertIn("recovered = recover_cycles()", src)
 
     def test_no_new_config_surface(self):
-        # One URL config, shared by all three events: no per-event
-        # toggles were added to the scanner config or the sink.
+        # v2.5.146: one URL config, no per-event toggles. Superseded
+        # deliberately by v2.5.150 Bundle D, which added exactly one
+        # events key (default all-on) — pin the surface at that.
         import re
         src = (ROOT / "scanner.py").read_text(encoding="utf-8")
         keys = set(re.findall(r'"(alert_webhook_\w+)"', src))
-        self.assertEqual(keys, {"alert_webhook_url"})
-        sink = (ROOT / "webhook_alerts.py").read_text(encoding="utf-8")
-        self.assertNotIn("alert_webhook_events", sink)
-        self.assertNotIn("webhook_events", src)
+        self.assertEqual(keys, {"alert_webhook_url",
+                                "alert_webhook_events"})
 
 
 class DocsTests(unittest.TestCase):

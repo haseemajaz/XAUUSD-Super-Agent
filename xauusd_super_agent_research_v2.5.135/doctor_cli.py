@@ -320,36 +320,78 @@ def check_webhook(env=None):
     """Webhook configuration line (v2.5.149, audit f1).
 
     Validates the environment-variable form with the same
-    _url_problem the delivery path uses. The URL itself is never
-    printed — host only, exactly like the delivery logs — because
-    the path often carries a secret token. The scanner's
-    --webhook-url flag is per-process and invisible here; the line
-    says so rather than claiming the feature is off everywhere."""
+    _url_problem / parse_event_selection the delivery path uses.
+    The URL itself is never printed — host only, exactly like the
+    delivery logs — because the path often carries a secret
+    token, and an unknown event token is never echoed either (a
+    URL pasted into the events variable must not leak). The
+    scanner's --webhook-url / --webhook-events flags are
+    per-process and invisible here; every line says so rather
+    than claiming the feature is off everywhere (v2.5.150 L4,
+    extended to the events flag in Bundle D). Read-only: this
+    check sends nothing — the test ping is scanner.py
+    --webhook-test, deliberately not here."""
     import webhook_alerts
-    value = (os.environ if env is None else env).get(
-        webhook_alerts.ENV_VAR, "").strip()
+    environ = os.environ if env is None else env
+    value = environ.get(webhook_alerts.ENV_VAR, "").strip()
+    events_raw = environ.get(webhook_alerts.EVENTS_ENV_VAR, "")
+    events_set = bool(str(events_raw).strip())
+    events_problem = (webhook_alerts.event_selection_problem(events_raw)
+                      if events_set else None)
+    enabled = (webhook_alerts.parse_event_selection(events_raw)
+               if events_set and events_problem is None
+               else frozenset(webhook_alerts.ALL_EVENTS))
+    caveat = (" Scanner --webhook-url / --webhook-events flags "
+              "override these variables and would not show here.")
+    if events_problem is not None:
+        events_note = (
+            f" ${webhook_alerts.EVENTS_ENV_VAR} is set but "
+            f"invalid ({events_problem}); every webhook event "
+            "stays off until it is fixed.")
+    elif events_set:
+        disabled = [name for name in webhook_alerts.ALL_EVENTS
+                    if name not in enabled]
+        events_note = (
+            f" Events enabled via "
+            f"${webhook_alerts.EVENTS_ENV_VAR}: "
+            f"{webhook_alerts.format_events(enabled)}"
+            + (f" (disabled: {', '.join(disabled)})."
+               if disabled else " (all events)."))
+    else:
+        events_note = (
+            " Events: setup_admitted, cycle_withheld, "
+            "cycle_recovered (all enabled; restrict with "
+            f"--webhook-events or "
+            f"${webhook_alerts.EVENTS_ENV_VAR}).")
     if not value:
+        if events_problem is not None:
+            return _line(WARN, "webhook",
+                         f"not configured via "
+                         f"${webhook_alerts.ENV_VAR} (off by "
+                         "default; nothing is sent)." + events_note
+                         + caveat)
         return _line(PASS, "webhook",
                      f"not configured via ${webhook_alerts.ENV_VAR} "
-                     "(off by default; a scanner --webhook-url flag "
-                     "would not show here). Nothing is sent.")
-    # v2.5.150 L4: the flag-over-env precedence caveat rides every
-    # line, not just the unset one — an env PASS/WARN can otherwise
-    # misrepresent a scanner whose --webhook-url flag overrides it.
-    caveat = (" A scanner --webhook-url flag overrides this "
-              "variable and would not show here.")
+                     "(off by default). Nothing is sent."
+                     + events_note + caveat)
     problem = webhook_alerts._url_problem(value)
     if problem is not None:
         return _line(WARN, "webhook",
                      f"${webhook_alerts.ENV_VAR} is set but not "
                      f"deliverable ({problem}); webhook alerts stay "
                      "off until it is fixed. The URL is not printed "
-                     "here — check it where you set it." + caveat)
+                     "here — check it where you set it."
+                     + events_note + caveat)
+    if events_problem is not None:
+        return _line(WARN, "webhook",
+                     f"configured via ${webhook_alerts.ENV_VAR} "
+                     f"(host: {webhook_alerts._host_only(value)}; "
+                     "full URL never printed)." + events_note
+                     + caveat)
     return _line(PASS, "webhook",
                  f"configured via ${webhook_alerts.ENV_VAR} "
                  f"(host: {webhook_alerts._host_only(value)}; full "
-                 "URL never printed). Events: setup_admitted, "
-                 "cycle_withheld, cycle_recovered." + caveat)
+                 "URL never printed)." + events_note + caveat)
 
 
 def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):

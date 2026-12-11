@@ -41,7 +41,10 @@ the Windows acceptance pass.*
   legacy Tkinter GUI.
 - Sends optional webhook notifications for admitted paper setups and
   journal recovery events. Webhooks are **off by default**; nothing is sent
-  until a URL is configured.
+  until a URL is configured. Per-event toggles
+  (`--webhook-events` / `XAUUSD_ALERT_WEBHOOK_EVENTS`, all events on by
+  default) and a scanner `--webhook-test` ping make the channel
+  operable; delivery outcomes are logged host-only.
 - Generates a self-contained HTML research digest with `digest_cli.py`.
 - Includes `doctor_cli.py`, a read-only first-run and troubleshooting
   checklist for Python, dependencies, MetaTrader 5, databases, folders,

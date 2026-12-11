@@ -1629,17 +1629,20 @@ def scanner_loop():
                             # been reaped as incomplete and finished
                             # after all — fire cycle_recovered on the
                             # FE1 sink. The web app has no --webhook-url
-                            # flag; its URL resolves from the env var
-                            # only (configured_url), so unset means
-                            # off, exactly as for the scanner.
+                            # flag; its URL and event selection resolve
+                            # from the env vars only (configured_url /
+                            # configured_events), so unset means off /
+                            # all events, exactly as for the scanner.
                             try:
                                 from webhook_alerts import (
-                                    configured_url, notify_cycle_recovered)
+                                    configured_events, configured_url,
+                                    notify_cycle_recovered)
                                 notify_cycle_recovered(
                                     cycle_id,
                                     Path(data_path("scanner.db")).name,
                                     configured_url(),
-                                    symbol=session_symbol or "")
+                                    symbol=session_symbol or "",
+                                    events=configured_events())
                             except Exception:
                                 pass
                     except Exception as exc:
@@ -1731,11 +1734,13 @@ def _start_runtime_locked(lease):
                     # notify never raises and never waits.
                     try:
                         from webhook_alerts import (
-                            configured_url, notify_cycle_withheld)
+                            configured_events, configured_url,
+                            notify_cycle_withheld)
                         notify_cycle_withheld(
                             recovered,
                             Path(data_path("scanner.db")).name,
-                            configured_url())
+                            configured_url(),
+                            events=configured_events())
                     except Exception:
                         pass
             except Exception as exc:

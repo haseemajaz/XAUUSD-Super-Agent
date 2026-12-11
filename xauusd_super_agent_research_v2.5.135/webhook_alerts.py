@@ -32,6 +32,33 @@ Neither journal event fires when no webhook URL is configured —
 the default-off posture covers all three events, and with the
 feature off the journal paths behave exactly as before.
 
+Per-event toggles, a test ping and outcome logging were added in
+v2.5.150 (Bundle D, webhook operability):
+
+- ``--webhook-events`` / ``XAUUSD_ALERT_WEBHOOK_EVENTS`` select
+  which of the three events may dispatch (comma-separated). Unset
+  means all three — the back-compatible default when a URL is
+  configured. The gate lives inside the ``notify_*`` functions,
+  so every call site (scanner setup/withheld/recovered, web-app
+  withheld/recovered) is covered by construction. An invalid
+  selection (unknown, empty or duplicated name) is a
+  configuration error: it is logged and every event stays off,
+  rather than silently enabling events the user tried to
+  restrict or silently dropping the ones they named.
+- ``scanner.py --webhook-test`` sends one synchronous, labelled
+  ``webhook_test`` ping to the configured URL and exits without
+  starting the scanner or touching MT5. The test event is not
+  one of the toggleable events and the toggles deliberately do
+  not gate it — its whole purpose is verifying the receiver —
+  but an invalid event selection is still reported in its
+  output, and the URL goes through the same validation,
+  credential rejection and redirect refusal as a real delivery.
+- Every delivery outcome is logged (history-lite): INFO
+  ``outcome=delivered`` / ``outcome=skipped`` lines and the
+  existing rate-limited WARN for ``outcome=failed``, always
+  host-only, never the URL or payload. There is deliberately
+  no persisted history view, schema or route.
+
 Design constraints, all deliberate:
 
 - OFF by default. No URL is configured anywhere in the shipped code;
@@ -72,6 +99,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import os
 import re
 import threading
@@ -84,7 +112,17 @@ from datetime import datetime, timezone
 from operational_log import warn_rate_limited
 
 ENV_VAR = "XAUUSD_ALERT_WEBHOOK_URL"
+EVENTS_ENV_VAR = "XAUUSD_ALERT_WEBHOOK_EVENTS"
+# The toggleable events, in catalogue order. webhook_test is
+# deliberately not among them: it is the explicit --webhook-test
+# ping, not a research/journal event, and cannot be selected (or
+# deselected) through the event list.
+ALL_EVENTS = ("setup_admitted", "cycle_withheld", "cycle_recovered")
+TEST_EVENT = "webhook_test"
 TIMEOUT_SECONDS = 5.0
+# Same logger operational_log uses, so outcome lines land wherever
+# the host process already sends its operational log.
+_LOGGER = logging.getLogger("xauusd")
 # Minimum seconds between cycle_withheld dispatches in one process.
 # Matches the warn_rate_limited default interval: a recovery pass is
 # a once-per-startup event, so this only bites a peer flapping in a
@@ -187,6 +225,154 @@ def configured_url(config=None):
     return _checked(os.environ.get(ENV_VAR, "").strip())
 
 
+def parse_event_selection(value):
+    """Parse a webhook event selection into a frozenset of events.
+
+    Accepts the comma-separated string form (the
+    --webhook-events flag / $XAUUSD_ALERT_WEBHOOK_EVENTS shape)
+    or an iterable of names (the internal config shape).
+    Whitespace around names is ignored and names are matched
+    case-insensitively. Anything else is a ValueError: an empty
+    selection, an empty entry (``a,,b``), an unknown name, or a
+    duplicated name — a duplicate usually means a mistyped
+    second event, so it is refused rather than silently
+    deduplicated. The error text never echoes an unknown token:
+    a URL pasted into the events variable by mistake must not
+    leak its secret path into a log or the doctor line (only
+    valid event names, which are public, are ever named).
+
+    One deliberate exception: an empty set/frozenset is the
+    already-resolved "no events enabled" state
+    configured_events() returns for an invalid selection, so it
+    parses to itself instead of erroring again at every gate."""
+    valid = ", ".join(ALL_EVENTS)
+    if isinstance(value, (set, frozenset)):
+        names = list(value)
+        if not names:
+            return frozenset()
+    elif isinstance(value, str):
+        if not value.strip():
+            raise ValueError(
+                "webhook event list is empty — name at least one "
+                f"of {valid}, or omit the setting entirely to "
+                "enable all events")
+        names = value.split(",")
+    elif isinstance(value, (list, tuple)):
+        names = list(value)
+        if not names:
+            raise ValueError(
+                "webhook event list is empty — name at least one "
+                f"of {valid}, or omit the setting entirely to "
+                "enable all events")
+    else:
+        raise ValueError(
+            "webhook event selection must be a comma-separated "
+            f"list of event names ({valid})")
+    selected = set()
+    for raw in names:
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError(
+                "webhook event list contains an empty entry — "
+                f"name events from {valid}, separated by commas")
+        name = raw.strip().lower()
+        if name not in ALL_EVENTS:
+            raise ValueError(
+                "unknown webhook event name — valid events are "
+                f"{valid} (the test ping is not selectable; it is "
+                "sent only by an explicit --webhook-test)")
+        if name in selected:
+            raise ValueError(
+                f"webhook event '{name}' is listed more than "
+                "once — list each event at most once")
+        selected.add(name)
+    return frozenset(selected)
+
+
+def event_selection_problem(value):
+    """Why this event selection is invalid, or None (doctor)."""
+    try:
+        parse_event_selection(value)
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
+def format_events(events):
+    """Enabled events in catalogue order, for logs/doctor/help."""
+    ordered = [name for name in ALL_EVENTS if name in events]
+    return ", ".join(ordered) if ordered else "none"
+
+
+def _events_checked(value):
+    """Parse a selection; on error log a configuration error and
+    return the empty set (every event off). Mirrors _checked for
+    the URL: a typo surfaces once, rate-limited, and the feature
+    stays off instead of guessing which events were meant."""
+    try:
+        return parse_event_selection(value)
+    except ValueError as exc:
+        warn_rate_limited(
+            "webhook-event-config",
+            f"[Webhook] alert webhook event selection is invalid "
+            f"({exc}); webhook alerts are off. Configure a "
+            f"comma-separated list via --webhook-events or "
+            f"${EVENTS_ENV_VAR}, or omit it to enable all events.")
+        return frozenset()
+
+
+def configured_events(config=None, env=None):
+    """Resolve the enabled webhook events: explicit config wins,
+    then the env var, then all events (the back-compatible
+    default when a URL is configured).
+
+    ``config`` is the scanner config dict; its
+    ``alert_webhook_events`` value is the parsed --webhook-events
+    flag, so flag-over-env precedence falls out of the same
+    shape configured_url uses. An unset or blank env var means
+    "not configured" (all events), matching the URL variable's
+    convention; a non-blank invalid value is a configuration
+    error that turns every event off (see _events_checked)."""
+    if config:
+        value = config.get("alert_webhook_events")
+        if value is not None:
+            return _events_checked(value)
+    raw = (os.environ if env is None else env).get(EVENTS_ENV_VAR)
+    if raw is None or not str(raw).strip():
+        return frozenset(ALL_EVENTS)
+    return _events_checked(raw)
+
+
+def _resolve_events(events):
+    """The enabled set for one notify call: None resolves from
+    the environment (the web app's shape; the scanner passes its
+    parsed flag explicitly), anything else is parsed strictly,
+    with an invalid selection logging once and disabling all."""
+    if events is None:
+        return configured_events()
+    return _events_checked(events)
+
+
+def _gate(event, url, events):
+    """May this event dispatch to this URL? The per-event toggle
+    gate every notify_* shares, so all call sites are covered.
+
+    No URL means the feature is off and stays silent, exactly as
+    before toggles existed. A configured URL with the event
+    toggled off logs one INFO outcome=skipped line (host only):
+    the cadence is already bounded upstream (alert dedupe for
+    setup_admitted, the throttle/startup shape for the journal
+    events), so this cannot become per-scan spam."""
+    if not url:
+        return False
+    if event not in _resolve_events(events):
+        _LOGGER.info(
+            f"[Webhook] {event} outcome=skipped (event disabled "
+            f"by the webhook event selection; host: "
+            f"{_host_only(url)})")
+        return False
+    return True
+
+
 def _host_only(url):
     try:
         return urllib.parse.urlparse(url).hostname or "<unparseable>"
@@ -254,6 +440,28 @@ def build_cycle_recovered_payload(cycle_id, store, symbol=""):
     }
 
 
+def build_webhook_test_payload(enabled_events=None):
+    """The webhook_test ping body: labelled as a test, carrying
+    no research data. ``enabled_events`` (when the selection
+    resolved cleanly) tells the receiver which real events are
+    toggled on; it is omitted when the selection is invalid, so
+    the payload never claims a configuration that is not in
+    effect."""
+    payload = {
+        "event": TEST_EVENT,
+        "version": 1,
+        "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "test": True,
+        "note": ("Webhook test ping sent by an explicit "
+                 "--webhook-test run — not a research signal, "
+                 "not an order. Execution remains disabled."),
+    }
+    if enabled_events is not None:
+        payload["enabled_events"] = [name for name in ALL_EVENTS
+                                     if name in enabled_events]
+    return payload
+
+
 class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Refuse redirects that would downgrade the webhook POST.
 
@@ -287,14 +495,23 @@ class _NoDowngradeRedirectHandler(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_NoDowngradeRedirectHandler())
 
 
-def _deliver(url, payload):
-    """POST the payload once. Never raises; failures are rate-logged.
+def _deliver_result(url, payload):
+    """POST the payload once; return (delivered, error_type_name).
 
-    Everything — scheme check, body encoding, Request construction
-    — lives inside the try on purpose: construction used to sit
-    outside it, so a malformed URL raised ValueError before the
-    try, killing the delivery thread with a stderr traceback and
-    no log line (v2.5.143 audit, W2)."""
+    Never raises. Everything — scheme check, body encoding,
+    Request construction — lives inside the try on purpose:
+    construction used to sit outside it, so a malformed URL
+    raised ValueError before the try, killing the delivery
+    thread with a stderr traceback and no log line (v2.5.143
+    audit, W2). The outcome is logged history-lite style
+    (v2.5.150 Bundle D): INFO outcome=delivered on success, the
+    rate-limited WARN outcome=failed on failure — host only,
+    never the URL or payload. The success line is not
+    rate-limited: deliveries are already cadence-bounded
+    upstream (dedupe/throttle/once-per-transition), and the
+    failure WARN keeps its rate limit so a dead endpoint cannot
+    spam the log."""
+    event = payload.get("event", "webhook")
     try:
         problem = _url_problem(url)
         if problem is not None:
@@ -309,9 +526,20 @@ def _deliver(url, payload):
     except Exception as exc:  # delivery is best-effort by design
         warn_rate_limited(
             "webhook-alert-delivery",
-            f"[Webhook] {payload.get('event', 'webhook')} delivery to "
-            f"{_host_only(url)} failed ({type(exc).__name__}); "
+            f"[Webhook] {event} outcome=failed (delivery to "
+            f"{_host_only(url)} failed, {type(exc).__name__}); "
             f"alerting continues locally.")
+        return False, type(exc).__name__
+    _LOGGER.info(
+        f"[Webhook] {event} outcome=delivered "
+        f"(host: {_host_only(url)})")
+    return True, None
+
+
+def _deliver(url, payload):
+    """Fire-and-forget delivery; True when the POST succeeded."""
+    delivered, _error = _deliver_result(url, payload)
+    return delivered
 
 
 def _dispatch(url, payload):
@@ -325,13 +553,17 @@ def _dispatch(url, payload):
     return True
 
 
-def notify_setup_admitted(pattern, symbol, trade_id, url):
+def notify_setup_admitted(pattern, symbol, trade_id, url, events=None):
     """Dispatch setup_admitted on a daemon thread. Returns True when a
-    delivery was dispatched, False when the feature is off (no URL).
+    delivery was dispatched, False when the feature is off (no URL)
+    or the event is toggled off in the selection.
 
+    ``events`` is the enabled-event selection (the scanner's
+    parsed --webhook-events flag); None resolves it from
+    $XAUUSD_ALERT_WEBHOOK_EVENTS, defaulting to all events.
     Fire-and-forget: the caller (a scan cycle) never waits on the
     network and never sees a delivery error."""
-    if not url:
+    if not _gate("setup_admitted", url, events):
         return False
     payload = build_setup_admitted_payload(pattern, symbol, trade_id)
     return _dispatch(url, payload)
@@ -341,18 +573,23 @@ _withheld_lock = threading.Lock()
 _withheld_last_dispatch = None  # time.monotonic() of last dispatch
 
 
-def notify_cycle_withheld(withheld_count, store, url, symbol=""):
+def notify_cycle_withheld(withheld_count, store, url, symbol="",
+                          events=None):
     """Dispatch cycle_withheld for one recovery pass. Returns True
     when a delivery was dispatched, False when the feature is off,
-    the pass withheld nothing, or the per-process throttle is still
-    cooling down (the suppressed dispatch is logged rate-limited).
+    the event is toggled off, the pass withheld nothing, or the
+    per-process throttle is still cooling down (the suppressed
+    dispatch is logged rate-limited).
 
-    Called from the journal recovery paths at startup; like every
-    notify here it never raises into its caller and never waits on
-    the network."""
+    The toggle gate runs before the throttle, so a skipped pass
+    does not consume the throttle window. Called from the journal
+    recovery paths at startup; like every notify here it never
+    raises into its caller and never waits on the network."""
     global _withheld_last_dispatch
     try:
         if not url or int(withheld_count) < 1:
+            return False
+        if not _gate("cycle_withheld", url, events):
             return False
         now = time.monotonic()
         with _withheld_lock:
@@ -378,18 +615,90 @@ def notify_cycle_withheld(withheld_count, store, url, symbol=""):
         return False
 
 
-def notify_cycle_recovered(cycle_id, store, url, symbol=""):
+def notify_cycle_recovered(cycle_id, store, url, symbol="",
+                           events=None):
     """Dispatch cycle_recovered for one committed_after_recovery
     transition. Returns True when a delivery was dispatched, False
-    when the feature is off (no URL).
+    when the feature is off (no URL) or the event is toggled off.
 
     No dedupe or throttle: commit_cycle reports the transition
     exactly once per cycle id, so the event cannot repeat for the
     same cycle. Never raises into the journal commit path."""
     try:
-        if not url:
+        if not _gate("cycle_recovered", url, events):
             return False
         payload = build_cycle_recovered_payload(cycle_id, store, symbol)
         return _dispatch(url, payload)
     except Exception:
         return False
+
+
+def run_webhook_test(url, events=None, env=None, out=print):
+    """Send one labelled webhook_test ping; return an exit code.
+
+    The scanner's --webhook-test path (v2.5.150 Bundle D):
+    synchronous, explicit opt-in, and nothing else starts — no
+    scanner, no MT5, no lease, no journal. Exit codes: 0 the
+    ping was delivered, 1 delivery was attempted and failed
+    (including a POST-downgrading redirect, refused exactly as
+    for a real event), 2 configuration error (no URL, or a URL
+    that fails the same _url_problem validation — embedded
+    credentials included — so nothing was sent).
+
+    The event toggles deliberately do not gate the ping:
+    webhook_test is not a selectable event, and verifying the
+    receiver is the point of the run. What the toggles would do
+    to real events is still reported — the enabled list rides
+    in the payload and the output line, and an invalid selection
+    is called out (real events would all stay off) without
+    blocking the ping. Output is host-only; the URL is never
+    printed."""
+    url = str(url or "").strip()
+    if not url:
+        out("[Webhook test] No deliverable webhook URL is "
+            f"configured (--webhook-url or ${ENV_VAR}); nothing "
+            "sent. If you set one, check it where you set it — "
+            "an undeliverable URL is rejected at load and logged, "
+            "never printed.")
+        return 2
+    problem = _url_problem(url)
+    if problem is not None:
+        out(f"[Webhook test] The configured webhook URL is not "
+            f"deliverable ({problem}); nothing sent. Fix it "
+            f"where you set it (--webhook-url or ${ENV_VAR}); "
+            "the URL is not printed here.")
+        return 2
+    # Resolve the toggle state for reporting only (see docstring):
+    # flag selection wins over the env var, blank env means all.
+    enabled = None
+    if events is not None:
+        problem = event_selection_problem(events)
+        if problem is None:
+            enabled = parse_event_selection(events)
+    else:
+        raw = (os.environ if env is None else env).get(EVENTS_ENV_VAR)
+        if raw is None or not str(raw).strip():
+            enabled = frozenset(ALL_EVENTS)
+        else:
+            problem = event_selection_problem(raw)
+            if problem is None:
+                enabled = parse_event_selection(raw)
+    if enabled is None:
+        out(f"[Webhook test] Warning: the webhook event "
+            f"selection is invalid ({problem}); real webhook "
+            "events would all stay off until it is fixed. The "
+            "test ping is not gated by the toggles and will "
+            "still be sent.")
+    payload = build_webhook_test_payload(enabled)
+    delivered, error = _deliver_result(url, payload)
+    toggle_note = (
+        "Event toggles do not gate the test ping"
+        + (f"; enabled events: {format_events(enabled)}."
+           if enabled is not None else "."))
+    if delivered:
+        out(f"[Webhook test] {TEST_EVENT} outcome=delivered "
+            f"(host: {_host_only(url)}). {toggle_note}")
+        return 0
+    out(f"[Webhook test] {TEST_EVENT} outcome=failed "
+        f"(host: {_host_only(url)}; {error}). {toggle_note}")
+    return 1

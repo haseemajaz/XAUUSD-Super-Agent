@@ -522,6 +522,16 @@ are closed by this decision.
   to `test_v25149_bundle_c.py`/`test_v25150_bundle_a.py`/
   `test_v25142_fe2_fe6.py` fakes for the expanded filter metadata
   contract and shared chip wiring.
+- Bundle D (webhook operability): `test_v25150_bundle_d.py` —
+  per-event toggles (`--webhook-events` /
+  `XAUUSD_ALERT_WEBHOOK_EVENTS`, default all-on, invalid selection
+  disables all and never echoes unknown tokens), gating inside
+  `notify_*` covering all call sites, scanner `--webhook-test`
+  labelled ping (exit 0/1/2, same URL/redirect/credential rules,
+  not gated by toggles), INFO outcome log lines
+  (`outcome=delivered|skipped`, rate-limited
+  `outcome=failed`, host-only), doctor line reflects selection
+  with zero secret leakage.
 
 ## Consolidation status (updated v2.5.138, T6)
 

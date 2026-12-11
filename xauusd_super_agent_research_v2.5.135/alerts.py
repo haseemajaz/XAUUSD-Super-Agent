@@ -180,6 +180,7 @@ def fire_alert(pattern: Pattern,
                sound: bool = True,
                desktop: bool = True,
                webhook_url: str | None = None,
+               webhook_events=None,
                symbol: str | None = None,
                trade_id=None):
     console_alert(pattern)
@@ -198,5 +199,8 @@ def fire_alert(pattern: Pattern,
         # URL configured -> this branch never runs and behaviour is
         # bit-identical). Fire-and-forget on a daemon thread inside
         # webhook_alerts, so delivery can never stall the scan cycle.
+        # v2.5.150 (Bundle D): webhook_events is the per-event
+        # toggle selection; the gate lives in notify_setup_admitted.
         from webhook_alerts import notify_setup_admitted
-        notify_setup_admitted(pattern, symbol, trade_id, webhook_url)
+        notify_setup_admitted(pattern, symbol, trade_id, webhook_url,
+                              events=webhook_events)

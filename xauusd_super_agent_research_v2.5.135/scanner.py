@@ -89,6 +89,9 @@ DEFAULT_CONFIG = {
     "alert_sound":      True,
     "alert_desktop":    True,
     "alert_webhook_url": "",
+    # None = no --webhook-events flag: all events enabled, or the
+    # $XAUUSD_ALERT_WEBHOOK_EVENTS selection when that is set.
+    "alert_webhook_events": None,
     "mt5_terminal_path": None,
     "mt5_login":         None,
     "alert_cooldown":   15,
@@ -258,7 +261,9 @@ class XAUUSDScanner:
                             recovered,
                             Path(self.cfg["ledger_path"]).name,
                             self.cfg.get("alert_webhook_url", ""),
-                            symbol=self.cfg.get("symbol", ""))
+                            symbol=self.cfg.get("symbol", ""),
+                            events=self.cfg.get(
+                                "alert_webhook_events"))
                     except Exception:
                         pass
             except Exception:
@@ -842,6 +847,8 @@ class XAUUSDScanner:
                                         sound=self.cfg["alert_sound"],
                                         desktop=self.cfg["alert_desktop"],
                                         webhook_url=self.cfg.get("alert_webhook_url", ""),
+                                        webhook_events=self.cfg.get(
+                                            "alert_webhook_events"),
                                         symbol=self.feed.symbol,
                                         trade_id=trade_id,
                                     )
@@ -879,7 +886,9 @@ class XAUUSDScanner:
                                     cycle_id,
                                     Path(self.cfg["ledger_path"]).name,
                                     self.cfg.get("alert_webhook_url", ""),
-                                    symbol=self.cfg.get("symbol", ""))
+                                    symbol=self.cfg.get("symbol", ""),
+                                    events=self.cfg.get(
+                                        "alert_webhook_events"))
                             except Exception:
                                 pass
                     except Exception as exc:
@@ -1001,10 +1010,38 @@ def parse_args():
     # with a fixed global surface, so the env default is resolved here
     # rather than through a module-level name.
     from webhook_alerts import configured_url as _webhook_default
+    from webhook_alerts import (
+        parse_event_selection as _parse_webhook_events)
+
+    def _webhook_events_arg(value):
+        # Fail fast at the command line: an unknown/empty/
+        # duplicated event name is a usage error (exit 2), never
+        # a silently widened or narrowed selection. The env-var
+        # form cannot fail fast, so it logs a configuration
+        # error and leaves every event off instead.
+        try:
+            return _parse_webhook_events(value)
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError(str(exc))
+
     p.add_argument("--webhook-url", default=_webhook_default(),
                    help="POST webhook events (setup_admitted, "
                         "cycle_withheld, cycle_recovered) to this URL "
                         "(default: $XAUUSD_ALERT_WEBHOOK_URL, or off)")
+    p.add_argument("--webhook-events", default=None,
+                   type=_webhook_events_arg, metavar="LIST",
+                   help="Comma-separated webhook events to enable: "
+                        "setup_admitted, cycle_withheld, "
+                        "cycle_recovered (default: "
+                        "$XAUUSD_ALERT_WEBHOOK_EVENTS, or all events "
+                        "when a URL is configured)")
+    p.add_argument("--webhook-test", action="store_true",
+                   help="Send one labelled webhook_test ping to the "
+                        "configured webhook URL and exit (0 "
+                        "delivered, 1 delivery failed, 2 no/"
+                        "undeliverable URL); does not start the "
+                        "scanner or connect to MT5, and is not "
+                        "gated by --webhook-events")
     # v2.5.147 (Bundle B): per-instance terminal/account selection
     # for multi-instance runs. CLI + config only — deliberately no
     # environment-variable defaults: per-instance settings inherited
@@ -1058,6 +1095,14 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args   = parse_args()
+    if args.webhook_test:
+        # v2.5.150 (Bundle D): explicit opt-in test ping. Runs
+        # before the MT5 check and the runtime lease on purpose:
+        # verifying a webhook receiver must not require the
+        # scanner, a terminal, or a free lease.
+        from webhook_alerts import run_webhook_test
+        sys.exit(run_webhook_test(args.webhook_url,
+                                  events=args.webhook_events))
     if not MT5_AVAILABLE:
         # v2.5.141 (audit F2): the same guidance the web server's
         # banner prints; the standalone scanner cannot run at all
@@ -1075,6 +1120,7 @@ if __name__ == "__main__":
         "alert_sound":     not args.no_sound,
         "alert_desktop":   not args.no_desktop,
         "alert_webhook_url": args.webhook_url,
+        "alert_webhook_events": args.webhook_events,
         "mt5_terminal_path": args.terminal,
         "mt5_login":         args.login,
         "dashboard":       not args.no_dashboard,
