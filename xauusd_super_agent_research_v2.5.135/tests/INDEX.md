@@ -465,6 +465,14 @@ are closed by this decision.
   real files still ship; browser/main share the cache exclusions;
   pandas 3.1.2 / ruff 0.17.7 patch pins.
 
+- `test_v25149_bundle_b.py` — Bundle B: GitHub presentation —
+  CI badge points at this repo's ci.yml, README screenshot is a
+  tracked file captioned as synthetic demo data, latest-release
+  link present, safety boundary + honest-gaps wording intact,
+  SECURITY.md boundary/secrets rules, social preview exactly
+  1280x640 PNG. Skips cleanly from an extracted slim zip (root
+  community files do not ship).
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

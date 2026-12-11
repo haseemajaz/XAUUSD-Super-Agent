@@ -1,5 +1,7 @@
 # XAUUSD Super Agent Research
 
+[![ci](https://github.com/haseemajaz/XAUUSD-Super-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/haseemajaz/XAUUSD-Super-Agent/actions/workflows/ci.yml)
+
 Research/shadow-only analysis for gold (XAUUSD): pattern scanning, setup
 scoring, backtesting, a paper-trade ledger, and a scan-cycle journal that
 records what completed, what was interrupted, and what recovered.
@@ -13,6 +15,14 @@ records what completed, what was interrupted, and what recovered.
 The current application release is **v2.5.147**. The repository's
 **v2.5.148** tag is a Playwright-harness-only update; it does not change the
 application version.
+
+![Browser edition market overview (dark theme)](validation_previews/refresh_revision/dark-1280-fresh.png)
+
+*The static browser edition's market overview, captured with synthetic
+demo data (the straight-line $3,000 series is a fixture, not a market
+price). Prices there are indicative reference rates, not broker quotes.
+No fresh capture of the desktop dashboard exists yet; that waits for
+the Windows acceptance pass.*
 
 ## What it does
 
@@ -55,7 +65,9 @@ limitations.
 ## Quick start (Windows desktop edition)
 
 You need 64-bit Python 3.12 and MetaTrader 5. A demo account is the intended
-way to evaluate the feed integration.
+way to evaluate the feed integration. A packaged slim zip is attached to
+the [latest GitHub release](https://github.com/haseemajaz/XAUUSD-Super-Agent/releases/latest)
+(SHA-256 in the release notes); cloning this repository works too.
 
 From the repository root:
 
