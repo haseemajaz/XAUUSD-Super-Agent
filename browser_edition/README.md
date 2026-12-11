@@ -40,4 +40,4 @@ A correct device clock and honest, available provider are essential. Browser sus
 
 ## Complete desktop app
 
-The full project ZIP includes the current desktop source (v2.5.150). Start with `START_HERE_SESSION_CONSISTENCY.md`, then `START_HERE_v2.5.150.md` in the desktop directory. MT5 and dependencies require separate setup. Historical test reports in the desktop tree are not fresh certification of this release. Execution remains disabled.
+The full project ZIP includes the current desktop source (v2.5.151). Start with `START_HERE_SESSION_CONSISTENCY.md`, then `START_HERE_v2.5.151.md` in the desktop directory. MT5 and dependencies require separate setup. Historical test reports in the desktop tree are not fresh certification of this release. Execution remains disabled.

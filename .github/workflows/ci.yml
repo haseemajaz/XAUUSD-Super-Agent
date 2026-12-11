@@ -56,8 +56,8 @@ jobs:
           for f in $(find static tests ../browser_edition -name "*.js" -o -name "*.cjs" | grep -v node_modules); do
             node --check "$f"
           done
-        # The headless Node assertions (desktop 71 / browser edition 13
-        # at v2.5.150) run inside the Python suite via node -e harnesses,
+        # The headless Node assertions (desktop 79 / browser edition 13
+        # at v2.5.151) run inside the Python suite via node -e harnesses,
         # so the python job above covers them. The Playwright browser
         # suites are intentionally NOT run here: they need the pinned
         # Chromium download and are a manual gate

@@ -4,6 +4,76 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.151
+
+Bundles A→B→C→D from the v2.5.151 improvement audit, picked
+together ("do it all"). The audit covered only new ground — the
+v2.5.150 surface adversarially (Pages demo, Chart.js 4.6.3,
+journal window filter, doctor coverage line, webhook toggles +
+`--webhook-test`), freshness, and deferred items re-priced.
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; no new routes
+(still 35); DB schema stays v7. Coverage thresholds remain
+provisional and unchanged. The Playwright Chromium download was
+not attempted; chart/panel rendering stays headless-unverified.
+
+- Bundle A (hardening): all findings closed — B-L1 webhook
+  307/308 redirect target revalidation (cross-host /
+  https-to-http / credential-bearing refused, outcome log names
+  the actual target host, same-host payload intact); B-L2 doctor
+  read-only URI percent-quoting (`#`/`%`/space paths, no stray
+  file, no false PASS); B-L3 closed-WAL doctor leaves no
+  -shm/-wal and reads read-only directories (immutable when no
+  live sidecar; live WAL still read through sidecars); doctor
+  connect timeout on locked DB, NULL coverage extremes and
+  huge-gap wording, directory-as-scanner.db no longer "no
+  database yet"; explicit `--webhook-url` load-time validation
+  + `--webhook-url ""` off switch overriding the env var;
+  `notify_setup_admitted` never-raise parity; Pages guard
+  pinning (exact top/job permissions, exact trigger paths,
+  exact `_site` staging write shape — mutation-proven), browser
+  referrer meta + `data:` favicon, browser README version
+  guard. +29 tests.
+- Bundle B (alert-history lite + toggle visibility):
+  dispatch-time outcome JSONL (`data/webhook_outcomes.jsonl`;
+  ts/event/outcome/host-only/error-or-reason/process, fixed
+  field whitelist, secret-leak probes), failures recorded
+  independent of the 300 s rate limiter, skipped/suppressed
+  counted honestly, best-effort write never fails delivery,
+  bounded prune (512 KiB trigger, newest 1,000, 90-day age,
+  corrupt dropped), both processes record (server sites label
+  `web`), doctor tail (missing/empty/corrupt honest,
+  read-only), digest period counts, dashboard webhook block on
+  the existing `/api/system/status` route with scope labelling
+  (scanner flags separate, not shown; `setup_admitted`
+  scanner-only). No schema bump. +23 Python, +7 Node tests.
+- Bundle C (journal CSV export + docs parity): `?format=csv`
+  on the existing `/api/system/cycles` (routes stay 35;
+  `format=json`/absent is the unchanged JSON), same
+  state/window/limit filters and 400 discipline for
+  empty/repeated/unknown format/state/window/limit, states
+  verbatim (never upgraded), quote/comma/newline/unicode
+  escaping, formula-injection escaping, header row, `text/csv`
+  + dated attachment filename, truncation stated in
+  `X-Journal-*` headers and a trailing `# truncated:` marker
+  row, panel Download CSV link carrying the current filter
+  selection at the 500 cap, digest/journal window-vocabulary
+  parity sentence in DOCS. +15 Python, +1 Node test.
+- Bundle D (MetaTrader5 pin installability): pin 5.0.45 →
+  5.0.6231, win32 marker kept. 5.0.45 ships only cp36–cp311
+  win_amd64 wheels and no sdist, while setup has required
+  64-bit Python 3.12 since v2.5.145 — so it could not be
+  installed at all on a clean Windows Python 3.12 machine;
+  5.0.6231 ships a cp312 wheel. Installability-driven only:
+  the bumped pin is NOT yet accepted on Windows and the
+  WINDOWS_MT5_SMOKE.md checklist remains the acceptance gate,
+  unchanged. The used `mt5.*` surface was verified present in
+  the 5.0.6231 cp312 wheel headless (constants in
+  `MetaTrader5/__init__.py`; functions incl. `initialize`
+  path/login kwargs in the `_core` extension) and is pinned to
+  the exact read-only allowlist; no order/trade call anywhere
+  in production. +6 tests.
+
 ## v2.5.150
 
 Bundles A→B→C→D from the v2.5.150 improvement audit, picked

@@ -17,13 +17,13 @@ class V23HardeningTests(unittest.TestCase):
     def test_build_identity_and_configuration_fingerprint_are_stable(self):
         left = {"timeframes": ["M5", "H1"], "risk_pct": 1.0}
         right = {"risk_pct": 1.0, "timeframes": ["M5", "H1"]}
-        self.assertEqual(VERSION, "2.5.150")
+        self.assertEqual(VERSION, "2.5.151")
         self.assertEqual(
             configuration_fingerprint(left),
             configuration_fingerprint(right),
         )
         metadata = provenance(left, broker="demo")
-        self.assertEqual(metadata["build_version"], "2.5.150")
+        self.assertEqual(metadata["build_version"], "2.5.151")
         self.assertEqual(metadata["broker"], "demo")
         self.assertEqual(len(metadata["configuration_sha256"]), 64)
 
