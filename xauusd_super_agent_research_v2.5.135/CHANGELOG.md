@@ -4,6 +4,55 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.149
+
+Bundles A→B→C from the v2.5.149 improvement audit, picked together
+("do it all"). The audit covered only new ground — post-publish
+state, the two bug classes CI's first run exposed (both verified
+closed), dependency freshness, GitHub presentation, and a
+verified-first feature pick list. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; no new routes (still 35); DB schema stays v7.
+Coverage thresholds remain provisional and unchanged — this
+release only makes them visible. The Playwright Chromium download
+was not attempted; the Chart.js 4.6.3 swap and a GitHub Pages demo
+remain gated on rendering/CORS verification respectively.
+
+- Bundle A (packaging + refresh): the shipped/public v2.5.147 slim
+  zip contained 8 stray working-tree files a clean build excludes
+  (browser_edition/.ruff_cache x6, .coverage embedding local
+  paths, a data/*.lock) — the browser packaging walk excluded only
+  __pycache__ and the suffix exclusions missed .coverage/*.lock
+  (audit P1). All walks now share the cache exclusions and exclude
+  .coverage(+suffix) and *.lock/*.pyo; +4 tests plant the stray
+  class in dirty fixture trees. pandas 3.1.1→3.1.2 and ruff
+  0.17.6→0.17.7 patch bumps (pins + guard assertions in agreement,
+  pip-audit clean); the stale "CI never run / no remote" ci.yml
+  header comment corrected. The rebuilt release asset replaces
+  the stray-carrying download.
+- Bundle B (GitHub presentation): CI status badge, captioned
+  synthetic-data browser-edition screenshot, and latest-release
+  link on the repository front page (safety boundary and
+  honest-gaps disclosure intact); SECURITY.md (private reporting,
+  boundary restatement, never paste webhook URLs/MT5 logins,
+  webhook handling rules accurate to the code), CONTRIBUTING.md
+  with the boundary fence, bug-report issue template, and a
+  prepared 1280x640 social-preview image (.github/social-preview.png)
+  for the owner's Settings upload. +5 tests (skip cleanly from an
+  extracted slim zip, where root community files do not ship).
+- Bundle C (journal + honesty visibility): Scan journal panel
+  state filter chips backed by validated/capped ?state=/?limit=
+  parameters on the existing GET /api/system/cycles (unknown state
+  or malformed limit is a 400, never a silently unfiltered read;
+  filtering selects rows and never upgrades a cycle's state);
+  provisional coverage thresholds (300 s / 2 samples, single-sourced
+  in quote_coverage.thresholds()) printed in the research digest
+  and on the dashboard coverage line, with observed gap/sample
+  extremes (database.coverage_observed_stats) in the digest;
+  doctor_cli webhook line validating $XAUUSD_ALERT_WEBHOOK_URL with
+  the delivery path's _url_problem, host only, never the URL.
+  +16 Python tests, +2 Node journal-panel tests.
+
 ## v2.5.147
 
 The two actionable items from the v2.5.147 improvement audit,

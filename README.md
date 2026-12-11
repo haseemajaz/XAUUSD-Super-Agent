@@ -12,9 +12,9 @@ records what completed, what was interrupted, and what recovered.
 > alerts, paper trades, and exports are research records—not orders or
 > financial advice.
 
-The current application release is **v2.5.147**. The repository's
-**v2.5.148** tag is a Playwright-harness-only update; it does not change the
-application version.
+The current application release is **v2.5.149**. (The **v2.5.148**
+tag was a Playwright-harness-only update between application
+releases.)
 
 ![Browser edition market overview (dark theme)](validation_previews/refresh_revision/dark-1280-fresh.png)
 
@@ -85,7 +85,7 @@ from the same folder with:
 .venv\Scripts\python.exe scanner.py
 ```
 
-Start with the [v2.5.147 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.147.md)
+Start with the [v2.5.149 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.149.md)
 for the complete first-run sequence. The root [START_HERE.md](START_HERE.md)
 is the historical complete-package guide and explains the two editions.
 
@@ -117,7 +117,7 @@ including per-instance ledgers and webhooks, is in
 
 | Path | Contents |
 | --- | --- |
-| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.147. |
+| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.149. |
 | [`browser_edition/`](browser_edition/) | Static indicative-price browser edition and its tests. |
 | [`tools/`](tools/) | Repository tooling, including the Playwright suite runner. |
 | [`archive/`](archive/) | Historical integrity and security reports. |
@@ -138,7 +138,7 @@ From the repository root, the browser core tests are:
 node --test browser_edition/tests/core.test.cjs
 ```
 
-The current verified counts are **4,518 Python tests**, **64 Node desktop
+The current verified counts are **4,543 Python tests**, **66 Node desktop
 tests**, and **13 browser-core tests**. The repository also contains **47
 Playwright suites**, but they have **not yet been executed**; Chromium still
 needs to be installed and the suites run as a separate manual gate. Native
@@ -148,7 +148,7 @@ be treated as live-validated.
 
 ## Documentation
 
-- [Current setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.147.md)
+- [Current setup guide](xauusd_super_agent_research_v2.5.149.md)
 - [Application documentation](xauusd_super_agent_research_v2.5.135/DOCS.html)
 - [Changelog](xauusd_super_agent_research_v2.5.135/CHANGELOG.md)
 - [Windows/MT5 smoke checklist](xauusd_super_agent_research_v2.5.135/WINDOWS_MT5_SMOKE.md)
