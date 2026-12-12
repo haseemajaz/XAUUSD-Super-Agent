@@ -356,19 +356,52 @@ def render_html(summary):
     elif history.get("total"):
         counts = history["by_outcome"]
         by_process = history["by_process"]
-        parts.append(
+        # v2.5.152 Bundle B: digest/doctor parity — by-event
+        # counts and the latest record in the period, host only
+        # exactly as recorded (the reader's whitelist guarantees
+        # no URL/token/credential; the error value is truncated
+        # again here, as in the doctor).
+        by_event = history.get("by_event") or {}
+        event_parts = ", ".join(
+            f"{esc(name)} {by_event[name]}"
+            for name in webhook_alerts.ALL_EVENTS
+            + (webhook_alerts.TEST_EVENT, "webhook")
+            if by_event.get(name))
+        detail = (
             f"<p>{history['total']} webhook dispatch outcomes "
             f"recorded: {counts['delivered']} delivered, "
             f"{counts['failed']} failed, {counts['skipped']} "
             f"skipped (event disabled), {counts['suppressed']} "
-            f"suppressed (throttle); by process: "
+            f"suppressed (throttle); by event: "
+            f"{event_parts or 'none'}; by process: "
             f"{by_process['scanner']} scanner, "
             f"{by_process['web']} web. Failures are counted at "
             "dispatch, independent of the rate-limited log "
-            "warning.</p>")
+            "warning.")
+        last = history.get("last")
+        if last is not None:
+            error = last.get("error") or ""
+            cap = webhook_alerts.HISTORY_ERROR_MAX_CHARS
+            if len(error) > cap:
+                error = error[:cap] + "…"
+            detail += (
+                f" Latest in this period: "
+                f"{esc(str(last['ts_utc'])[:19].replace('T', ' '))} "
+                f"UTC {esc(str(last['event']))} "
+                f"outcome={esc(str(last['outcome']))} "
+                f"(host: {esc(str(last['host']))}, "
+                f"{esc(str(last['process']))}"
+                + (f", {esc(error)}" if error else "")
+                + ").")
+        parts.append(detail + "</p>")
     else:
         parts.append("<p>No webhook dispatch outcomes recorded "
                      "in this period.</p>")
+    if history and history.get("truncated"):
+        parts.append(
+            "<p class=\"muted\">The history file is larger than "
+            "the bounded read cap, so the counts above cover its "
+            "newest tail only.</p>")
     if history and history.get("corrupt"):
         parts.append(
             f"<p class=\"muted\">{history['corrupt']} unreadable "

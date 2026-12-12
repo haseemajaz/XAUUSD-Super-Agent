@@ -1,15 +1,22 @@
-/* Webhook status block (v2.5.151 Bundle B). Display-only; GET only.
-   Renders the web app's own webhook configuration from the existing
-   /api/system/status route (no new route): configured or not, the
-   host only (never the URL), and the enabled events. The web app
-   reads the environment only, so this is an exact self-report for
-   the web process — a standalone scanner's --webhook-url /
-   --webhook-events flags are separate and are labelled as not
-   shown, and setup_admitted is scanner-only. */
+/* Webhook status block (v2.5.151 Bundle B; outcomes v2.5.152
+   Bundle B). Display-only; GET only. Renders, from the existing
+   /api/system/status route (no new route): the web app's own
+   webhook configuration — configured or not, the host only
+   (never the URL), and the enabled events — and the recorded
+   outcome counts. The scopes differ and are labelled as such:
+   the configuration is the web process's environment only (a
+   standalone scanner's --webhook-url / --webhook-events flags
+   are separate and not shown, and setup_admitted is
+   scanner-only), while recorded outcomes cover BOTH processes,
+   which append to the same history file. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.XauWebhookStatus=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
- const SCOPE_NOTE='Web app only (environment configuration). Scanner --webhook-url / --webhook-events flags are separate and not shown; setup_admitted is scanner-only and is never sent by the web app.';
+ const SCOPE_NOTE='Configuration above: web app only (environment configuration). Scanner --webhook-url / --webhook-events flags are separate and not shown; setup_admitted is scanner-only and is never sent by the web app. Recorded outcomes cover both the scanner and the web app, which append to the same history file.';
  const EVENTS=Object.freeze(['setup_admitted','cycle_withheld','cycle_recovered']);
+ const OUTCOME_EVENTS=Object.freeze(EVENTS.concat(['webhook_test','webhook']));
+ const OUTCOMES=Object.freeze(['delivered','failed','skipped','suppressed']);
+ const PROCESSES=Object.freeze(['scanner','web']);
+ const REASONS=Object.freeze(['event_disabled','withheld_throttle','redirect_refused','not_deliverable']);
  function enabledEvents(webhook){
   if(!webhook||!Array.isArray(webhook.enabled_events))return null;
   const enabled=webhook.enabled_events.filter(name=>EVENTS.includes(name));
@@ -47,11 +54,88 @@
   return{state:'on',headline:'Webhooks on for the web app (host: '+host+').',
          detail:'Enabled events: '+(enabled.length?enabled.join(', '):'none')+'. The full URL is never shown.'};
  }
+ function countMap(value,vocabulary){
+  if(!value||typeof value!=='object'||Array.isArray(value))return null;
+  const counts={};
+  for(const name of vocabulary)counts[name]=0;
+  for(const name of Object.keys(value)){
+   if(!vocabulary.includes(name))return null;
+   if(!Number.isInteger(value[name])||value[name]<0)return null;
+   counts[name]=value[name];
+  }
+  return counts;
+ }
+ function validLast(last){
+  if(last===null)return true;
+  if(!last||typeof last!=='object'||Array.isArray(last))return false;
+  /* Host only, exactly as recorded: anything URL-shaped (scheme,
+     path or userinfo) is not a record this block will echo. */
+  return typeof last.ts_utc==='string'&&last.ts_utc.length>0
+   &&OUTCOME_EVENTS.includes(last.event)
+   &&OUTCOMES.includes(last.outcome)
+   &&PROCESSES.includes(last.process)
+   &&typeof last.host==='string'&&last.host.length>0
+   &&!/[\\/@\s]/.test(last.host)
+   &&(last.error===null||(typeof last.error==='string'&&last.error.length<=64))
+   &&(last.reason===null||REASONS.includes(last.reason));
+ }
+ function summariseOutcomes(outcomes){
+  const unavailable={state:'unavailable',
+   text:'Recorded outcomes (scanner + web) unavailable — the outcome history could not be read; this is not a confirmed zero.'};
+  if(!outcomes||typeof outcomes!=='object'||Array.isArray(outcomes)
+     ||outcomes.scope!=='scanner_and_web'
+     ||typeof outcomes.available!=='boolean'
+     ||typeof outcomes.exists!=='boolean'
+     ||typeof outcomes.truncated!=='boolean'
+     ||!Number.isInteger(outcomes.total)||outcomes.total<0
+     ||!Number.isInteger(outcomes.corrupt)||outcomes.corrupt<0
+     ||!validLast(outcomes.last)){
+   return unavailable;
+  }
+  if(outcomes.available!==true)return unavailable;
+  const byOutcome=countMap(outcomes.by_outcome,OUTCOMES),
+        byEvent=countMap(outcomes.by_event,OUTCOME_EVENTS),
+        byProcess=countMap(outcomes.by_process,PROCESSES);
+  if(byOutcome===null||byEvent===null||byProcess===null)return unavailable;
+  let notes='';
+  if(outcomes.corrupt>0){
+   notes+=' '+outcomes.corrupt+' unreadable history line(s) were skipped and are not in these counts.';
+  }
+  if(outcomes.truncated){
+   notes+=' The history file is larger than the bounded read cap, so these counts cover its newest tail only.';
+  }
+  if(!outcomes.exists){
+   return{state:'empty',
+    text:'No webhook outcomes recorded yet (scanner + web): no outcome history file exists — the normal state when webhooks are off or unused.'+notes};
+  }
+  if(outcomes.total===0){
+   return{state:'empty',
+    text:'No webhook outcomes recorded yet (scanner + web).'+notes};
+  }
+  const eventParts=OUTCOME_EVENTS.filter(name=>byEvent[name]>0)
+   .map(name=>name+' '+byEvent[name]);
+  let text='Recorded outcomes (scanner + web, all time): '+outcomes.total+' total — '
+   +byOutcome.delivered+' delivered, '+byOutcome.failed+' failed, '
+   +byOutcome.skipped+' skipped (event disabled), '
+   +byOutcome.suppressed+' suppressed (throttle); by event: '
+   +(eventParts.length?eventParts.join(', '):'none')
+   +'; by process: '+byProcess.scanner+' scanner, '+byProcess.web+' web.';
+  const last=outcomes.last;
+  if(last){
+   text+=' Latest: '+last.ts_utc.slice(0,19).replace('T',' ')+' UTC '
+    +last.event+' outcome='+last.outcome+' (host: '+last.host+', '
+    +last.process
+    +(last.error?', '+last.error:last.reason?', '+last.reason:'')
+    +').';
+  }
+  return{state:'recorded',text:text+notes};
+ }
  function mount(){
   const panel=document.getElementById('webhook-panel');
   if(!panel)return;
   const summary=document.getElementById('webhook-summary'),
         detail=document.getElementById('webhook-detail'),
+        outcomes=document.getElementById('webhook-outcomes'),
         scope=document.getElementById('webhook-scope');
   if(!summary||!detail||!scope)return;
   scope.textContent=SCOPE_NOTE;
@@ -65,10 +149,16 @@
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
    if(stopped||token!==sequence)return;
-   const view=summariseStatus(data?data.webhook:null);
+   const webhook=data?data.webhook:null;
+   const view=summariseStatus(webhook);
    panel.dataset.state=view.state;
    summary.textContent=view.headline;
    detail.textContent=view.detail;
+   if(outcomes){
+    const outcomeView=summariseOutcomes(webhook?webhook.outcomes:null);
+    panel.dataset.outcomesState=outcomeView.state;
+    outcomes.textContent=outcomeView.text;
+   }
   }
   refresh();
   const timer=setInterval(refresh,30000);
@@ -78,5 +168,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({SCOPE_NOTE,EVENTS,enabledEvents,summariseStatus});
+ return Object.freeze({SCOPE_NOTE,EVENTS,OUTCOME_EVENTS,enabledEvents,summariseStatus,summariseOutcomes});
 });

@@ -1,4 +1,6 @@
-/* v2.5.151 (Bundle B) — webhook status block. Tokens only;
+/* v2.5.151 (Bundle B) — webhook status block; recorded
+   outcomes line v2.5.152 Bundle B (reuses .webhook-detail).
+   Tokens only;
    definitions live in tokens.css. State is labelled in text,
    never colour alone. */
 #app #webhook-panel{padding:16px;border-bottom:1px solid var(--line);background:var(--panel)}

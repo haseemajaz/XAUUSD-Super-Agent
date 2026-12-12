@@ -606,6 +606,22 @@ are closed by this decision.
   in both stores, caps pinned equal; panel future-dated wording.
   L2 MT5 guard recursion + getattr-shape lives in
   `test_v25151_bundle_d.py` (deliberate logged guard change).
+- Bundle B (outcome visibility): `test_v25152_bundle_b.py` +
+  `tests/webhook_status.test.cjs` — recorded-outcome summary
+  (total, by outcome/event/process, corrupt, truncated, latest
+  host-only) in the existing `/api/system/status` route under
+  `webhook.outcomes` (routes stay 35), scope-labelled
+  `scanner_and_web` against the configuration block's
+  `web_process_environment`; single-entry mtime+size cache with
+  short TTL against dashboard polling (unchanged not re-read,
+  append seen, TTL expiry re-reads, returned copy cannot mutate
+  the cache); failure isolation both ways (missing/corrupt/
+  directory/raising history never 500s or hides configuration,
+  and vice versa); dashboard panel render with honest empty/
+  unavailable states and corrupt/truncated stated; digest
+  by-event + latest-in-period + truncated parity with the
+  doctor; secret-leak probes (token/query/corrupt-line) across
+  payload and digest.
 
 ## Consolidation status (updated v2.5.138, T6)
 

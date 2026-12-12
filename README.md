@@ -51,9 +51,12 @@ the Windows acceptance pass.*
   outcome, host only, error/reason class, scanner/web process;
   bounded prune; failures counted independently of the
   rate-limited log warning), tailed by the doctor and counted in
-  the digest. The dashboard shows the web app's own webhook
+  the digest (by outcome, event and process, with the latest
+  record). The dashboard shows the web app's own webhook
   configuration (host only, enabled events) with scanner flags
-  labelled as separate and not shown.
+  labelled as separate and not shown, plus the recorded outcome
+  counts covering both the scanner and the web app, labelled as
+  such.
 - Generates a self-contained HTML research digest with `digest_cli.py`.
 - Includes `doctor_cli.py`, a read-only first-run and troubleshooting
   checklist for Python, dependencies, MetaTrader 5, databases, folders,

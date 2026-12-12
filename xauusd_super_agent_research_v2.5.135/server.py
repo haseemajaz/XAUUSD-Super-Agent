@@ -610,12 +610,35 @@ def api_system_status():
     # only — never the URL. A standalone scanner's
     # --webhook-url/--webhook-events flags are separate and are
     # not shown; the dashboard labels that scope.
+    # v2.5.152 Bundle B: recorded outcome counts ride along under
+    # webhook.outcomes. Their scope is BOTH processes (scanner
+    # and web append to the one history file), unlike the
+    # configuration fields, which are the web process's
+    # environment only — both scopes are labelled in the payload
+    # (webhook.scope / webhook.outcomes.scope) and in the panel
+    # wording. The outcome read is cached (mtime+size, short
+    # TTL) against dashboard polling and failure-isolated: each
+    # half falls back independently, so history can never 500
+    # this route or hide the configuration, or vice versa.
     try:
-        from webhook_alerts import web_status as _webhook_status
+        from webhook_alerts import (CONFIG_SCOPE as _webhook_scope,
+                                    web_status as _webhook_status)
         webhook=_webhook_status()
+        webhook["scope"]=_webhook_scope
     except Exception:
         webhook={"configured": False, "url_set": False, "host": None,
-                 "enabled_events": [], "events_valid": False}
+                 "enabled_events": [], "events_valid": False,
+                 "scope": "web_process_environment"}
+    try:
+        from webhook_alerts import outcome_summary as _webhook_outcomes
+        webhook["outcomes"]=_webhook_outcomes()
+    except Exception:
+        webhook["outcomes"]={"scope": "scanner_and_web",
+                             "available": False, "exists": False,
+                             "total": 0, "by_outcome": {},
+                             "by_event": {}, "by_process": {},
+                             "corrupt": 0, "truncated": False,
+                             "last": None}
     age_seconds=snapshot['live_status']['age_seconds']
     connected=snapshot['connected'];stale=snapshot['stale'];error=snapshot.get('error') or ''
     health='healthy' if connected else 'degraded' if error and error!='No verified completed live scanner cycle' else 'waiting'

@@ -78,6 +78,18 @@ web prunes cannot interleave writes into one shared temp).
 Reads are bounded too: only the newest HISTORY_READ_MAX_BYTES
 are read, with any older head counted corrupt and flagged
 truncated rather than silently ignored (v2.5.152 Bundle A).
+Outcome visibility (v2.5.152 Bundle B): the dashboard block also
+renders the recorded outcome counts (by outcome, event and
+process, plus the latest record) from the existing
+/api/system/status route — scope-labelled as covering BOTH
+processes, unlike the configuration block above it, which is the
+web process's environment only. The summary read is cached
+against the file's mtime+size (short TTL) so dashboard polling
+does not re-read the file, and it is failure-isolated: a missing
+or unreadable history is an honest empty/unavailable summary,
+never a failed status route. The digest renders the same
+by-event counts, latest record and truncation note as the
+doctor.
 No schema bump and no new route: the doctor tails the file and the digest counts it. The URL, its path/query and any
 credentials are never written — host only, exactly like the
 logs.
@@ -481,6 +493,20 @@ _HISTORY_FIELDS = frozenset(
     ("ts_utc", "event", "outcome", "host", "process", "error",
      "reason"))
 _history_lock = threading.Lock()
+# Outcome-summary scopes (v2.5.152 Bundle B): the configuration
+# block is the web process's environment only, while recorded
+# outcomes cover both processes appending to the one file. The
+# payload carries both scope labels so no surface has to guess.
+CONFIG_SCOPE = "web_process_environment"
+OUTCOME_SCOPE = "scanner_and_web"
+# Dashboard polling is ~30 s and may come from several tabs; the
+# summary is cached keyed by the file's (mtime_ns, size), so an
+# unchanged file is not re-read. The TTL only bounds staleness
+# for the pathological same-mtime+same-size replacement — a real
+# append changes the key and is seen on the next poll.
+OUTCOME_CACHE_TTL_SECONDS = 60.0
+_outcome_cache_lock = threading.Lock()
+_outcome_cache = {}
 
 
 def history_path(data_dir=None):
@@ -727,6 +753,88 @@ def history_summary(path=None, since=None):
         "truncated": read["truncated"],
         "last": records[-1] if records else None,
     }
+
+
+def _empty_outcome_summary(available):
+    return {
+        "scope": OUTCOME_SCOPE,
+        "available": available,
+        "exists": False,
+        "total": 0,
+        "by_outcome": {name: 0 for name in _HISTORY_OUTCOMES},
+        "by_event": {name: 0 for name in
+                     ALL_EVENTS + (TEST_EVENT, "webhook")},
+        "by_process": {name: 0 for name in _HISTORY_PROCESSES},
+        "corrupt": 0,
+        "truncated": False,
+        "last": None,
+    }
+
+
+def _copy_outcome_summary(summary):
+    copied = dict(summary)
+    copied["by_outcome"] = dict(summary["by_outcome"])
+    copied["by_event"] = dict(summary["by_event"])
+    copied["by_process"] = dict(summary["by_process"])
+    copied["last"] = (dict(summary["last"])
+                      if summary["last"] is not None else None)
+    return copied
+
+
+def outcome_summary(path=None):
+    """Recorded-outcome summary for the dashboard (Bundle B).
+
+    Scope is BOTH processes: scanner and web append to the same
+    history file, unlike ``web_status`` (web environment only) —
+    the ``scope`` field says so in the payload itself. Carries
+    the ``history_summary`` data (total, by_outcome, by_event
+    zero-filled over the known event vocabulary, by_process,
+    corrupt, truncated, last) with host-only fields only: the
+    reader's whitelist already guarantees no URL, token or
+    credential can appear, and the error value is length-capped.
+
+    Bounded/cached against dashboard polling: a single-entry
+    cache keyed by the file's (path, mtime_ns, size) with a
+    short TTL — stat is cheap, the file is re-read only when it
+    changed (or the TTL lapses). Failure-isolated: never raises.
+    A missing file is the honest empty state (available, not
+    exists); an unexpected read failure reports available=False
+    with zeroed counts rather than claiming nothing happened,
+    so the status route can never 500 because of history.
+    """
+    try:
+        target = Path(path) if path is not None else history_path()
+        try:
+            stat = target.stat()
+            stat_key = (str(target), stat.st_mtime_ns, stat.st_size)
+        except FileNotFoundError:
+            stat_key = (str(target), None, None)
+        now = time.monotonic()
+        with _outcome_cache_lock:
+            cached = _outcome_cache.get("entry")
+            if cached is not None and cached[0] == stat_key \
+                    and now < cached[1]:
+                return _copy_outcome_summary(cached[2])
+            summary = _empty_outcome_summary(available=True)
+            raw = history_summary(target)
+            summary.update({
+                "exists": raw["exists"],
+                "total": raw["total"],
+                "by_outcome": dict(raw["by_outcome"]),
+                "by_process": dict(raw["by_process"]),
+                "corrupt": raw["corrupt"],
+                "truncated": raw["truncated"],
+                "last": (dict(raw["last"])
+                         if raw["last"] is not None else None),
+            })
+            for name, count in raw["by_event"].items():
+                summary["by_event"][name] = count
+            _outcome_cache["entry"] = (
+                stat_key, now + OUTCOME_CACHE_TTL_SECONDS,
+                _copy_outcome_summary(summary))
+            return summary
+    except Exception:
+        return _empty_outcome_summary(available=False)
 
 
 def web_status(env=None):
