@@ -4,6 +4,56 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.152
+
+Bundles A→B→C→D from the v2.5.152 improvement audit, picked
+together ("do it all"). The audit covered the v2.5.151 surface
+adversarially (webhook outcome history, MT5 allowlist guard,
+journal CSV), the open B-I3 journal-stamp item, freshness, and
+feature candidates verified in source. Research-only safety
+boundary unchanged: execution remains disabled everywhere; no
+execution path added; no new routes (still 35); DB schema stays
+v7. Coverage thresholds remain provisional and unchanged. The
+Playwright Chromium download was not attempted; panel/chart
+rendering stays headless-unverified.
+
+- Bundle A (hardening + B-I3): per-process webhook-history prune
+  temp (scanner/web collision closed, failed prune leaves none);
+  error-length cap on write/read with doctor truncation and an
+  honest docstring; bounded tail read with truncated flag;
+  crash-torn last line terminated before append; MT5 allowlist
+  guard recursive (`rglob`, tests/archive excluded) plus
+  `getattr`-shape scan, mutation-proven; parse-correct
+  upper-bounded [since, now] journal/digest windows (future,
+  offset, garbage, and naive stamps excluded from windows, still
+  shown unwindowed; summary bound normalised); future-heartbeat
+  cap (>1 day = garbage, reapable) in both stores; panel
+  future-dated wording.
+- Bundle B (outcome visibility): recorded-outcome summary
+  (total, by outcome/event/process, corrupt, truncated, latest
+  host-only) in the existing `/api/system/status` route under
+  `webhook.outcomes`, scope-labelled `scanner_and_web` against
+  the configuration block's `web_process_environment`;
+  single-entry mtime+size cache with short TTL against dashboard
+  polling; failure isolation both ways; dashboard panel render
+  with honest empty/unavailable states; digest by-event +
+  latest-in-period + truncated parity with the doctor.
+- Bundle C (journal insights + doctor journal check): cycles
+  JSON `total` (both filters) + `summary.by_state` (window
+  scope only, state filter ignored, scope labelled; unknown
+  states count as other, never echoed/upgraded), panel summary
+  line with honest zero counts, doctor journal check over both
+  stores (17 checks: state counts, oldest staged age,
+  future/unparseable start-stamp WARN; missing = fresh-install
+  PASS creating nothing, corrupt/directory = WARN), digest
+  unrecognised-state remainder.
+- Bundle D (browser-edition polish): honest `<noscript>`
+  message (demo needs JavaScript; research-only), meta
+  description, and media-scoped light/dark theme-color pinned
+  equal to the style.css `--bg` tokens, all inside the
+  already-allowlisted index.html (Pages staged set still
+  exactly six files, no inline script, meta-CSP unchanged).
+
 ## v2.5.151
 
 Bundles A→B→C→D from the v2.5.151 improvement audit, picked
