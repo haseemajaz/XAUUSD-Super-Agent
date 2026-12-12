@@ -112,10 +112,11 @@ class TestCyclesRouteParams(unittest.TestCase):
 
         def fake(limit=20, state=None, since_utc=None):
             calls.append((limit, state, since_utc))
-            return [{"cycle_id": "x", "state": state or "committed"}]
+            return ([{"cycle_id": "x", "state": state or "committed"}], 1, {"committed": 1, "committed_after_recovery": 0, "recovered_incomplete": 0, "staged": 0, "other": 0})
 
+        # JSON read seam gained total/by_state in v2.5.152 C
         with patch.object(self.server, "DB_AVAILABLE", True), \
-                patch.object(self.server, "recent_cycles", fake):
+                patch.object(self.server, "recent_cycles_with_summary", fake):
             resp = self.client.get(f"/api/system/cycles{query}")
         return resp, calls
 

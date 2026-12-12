@@ -622,6 +622,23 @@ are closed by this decision.
   by-event + latest-in-period + truncated parity with the
   doctor; secret-leak probes (token/query/corrupt-line) across
   payload and digest.
+- Bundle C (journal insights + doctor journal check):
+  `test_v25152_bundle_c.py` + `tests/journal_panel.test.cjs` —
+  cycles JSON total (both filters) + summary.by_state (window
+  scope only, state filter ignored, scope labelled; all-time
+  includes future/unparseable, windowed excludes them; unknown
+  states count as other, never echoed/upgraded), panel summary
+  line with honest zero counts, doctor journal check over both
+  stores (17 checks: state counts, oldest staged age,
+  future/unparseable start-stamp WARN surfacing Bundle A's
+  window exclusion; missing = fresh-install PASS creating
+  nothing, corrupt/directory = WARN, quoted-path read), digest
+  unrecognised-state remainder. Deliberate logged seam change:
+  the JSON route reads via recent_cycles_with_summary, so the
+  route fakes in test_v25142_fe2_fe6 / test_v25149_bundle_c /
+  test_v25150_bundle_a / test_v25150_bundle_c /
+  test_v25151_bundle_c patch that seam (and the exact payload
+  key set gained total/summary).
 
 ## Consolidation status (updated v2.5.138, T6)
 

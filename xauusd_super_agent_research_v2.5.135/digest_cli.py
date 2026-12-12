@@ -333,13 +333,26 @@ def render_html(summary):
     cycles = summary.get("cycles") or {"total": 0}
     parts.append("<h2>Scan journal (this period)</h2>")
     if cycles.get("total"):
+        # v2.5.152 Bundle C parity: a stored state outside the
+        # journal vocabulary counts in the total (cycle_summary_
+        # since counts it as stored) but has no named bucket
+        # above — state the remainder instead of letting the
+        # breakdown silently sum to less than the total. The
+        # stored string itself is never echoed.
+        named = sum(cycles.get(name, 0) for name in
+                    ("committed", "committed_after_recovery",
+                     "recovered_incomplete", "staged"))
+        other = cycles["total"] - named
         parts.append(
             f"<p>{cycles['total']} cycles started: "
             f"{cycles.get('committed', 0)} committed, "
             f"{cycles.get('committed_after_recovery', 0)} committed after "
             f"recovery, {cycles.get('recovered_incomplete', 0)} recovered "
             f"incomplete (withheld), {cycles.get('staged', 0)} still "
-            "in progress.</p>")
+            "in progress"
+            + (f", {other} in an unrecognised state" if other > 0
+               else "")
+            + ".</p>")
     else:
         parts.append("<p>No scan cycles started in this period.</p>")
     history = summary.get("webhook_history")

@@ -89,7 +89,7 @@ try:
         export_to_json, auto_export_json, clear_research_data,
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
-        recent_cycles, recent_cycles_with_total,
+        recent_cycles_with_total, recent_cycles_with_summary,
         JOURNAL_STATES, JOURNAL_WINDOWS,
         DEFAULT_CYCLE_LEASE_SECONDS,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
@@ -717,9 +717,17 @@ def api_system_cycles():
     # filtered rows as a spreadsheet-safe CSV download (states
     # verbatim, formula-injection escaping, truncation stated in
     # X-Journal-* headers and a trailing marker row, never silent);
-    # ?format=json and no format are the unchanged JSON payload.
+    # ?format=json and no format are the JSON payload.
     # Empty, repeated or unknown format is a 400 with the same
     # discipline as state/window/limit — never a silent fallback.
+    # v2.5.152 Bundle C: the JSON payload gains total (matching
+    # BOTH the state and window filters, like the CSV total) and
+    # a summary.by_state breakdown whose scope is the window only
+    # — the state filter is ignored there, so a state chip does
+    # not collapse the breakdown to one state — labelled in
+    # summary.by_state_scope ("window" or "all_time"). States are
+    # counted as stored, never upgraded; a stored state outside
+    # the vocabulary counts under "other".
     formats = request.args.getlist("format")
     if len(formats) > 1:
         return jsonify({"error": "format must be given at most once",
@@ -792,12 +800,20 @@ def api_system_cycles():
             },
         )
     try:
-        cycles = recent_cycles(limit, state=state, since_utc=since_utc)
+        cycles, total, by_state = recent_cycles_with_summary(
+            limit, state=state, since_utc=since_utc)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     return jsonify({
         "cycles": cycles,
         "count": len(cycles),
+        "total": total,
+        "summary": {
+            "by_state": by_state,
+            "by_state_total": sum(by_state.values()),
+            "by_state_scope": "window" if window is not None
+                              else "all_time",
+        },
         "filter": {"state": state, "limit": limit,
                    "window": window, "since_utc": since_utc},
         "lease_seconds": int(DEFAULT_CYCLE_LEASE_SECONDS),

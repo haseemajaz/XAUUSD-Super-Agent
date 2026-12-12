@@ -187,12 +187,14 @@ class TestCyclesRouteCsv(unittest.TestCase):
 
         def fake_recent(limit=20, state=None, since_utc=None):
             calls.append(("recent", limit, state, since_utc))
-            return page_rows
+            # total/by_state return added v2.5.152 Bundle C
+            return page_rows, page_total, {"committed": 1, "committed_after_recovery": 0, "recovered_incomplete": 0, "staged": 0, "other": 0}
 
         with patch.object(self.server, "DB_AVAILABLE", True), \
                 patch.object(self.server, "recent_cycles_with_total",
                              fake_page), \
-                patch.object(self.server, "recent_cycles", fake_recent):
+                patch.object(self.server, "recent_cycles_with_summary",
+                             fake_recent):
             resp = self.client.get(f"/api/system/cycles{query}")
         return resp, calls
 
@@ -273,8 +275,10 @@ class TestCyclesRouteCsv(unittest.TestCase):
         plain_payload.pop("generated_at")
         explicit_payload.pop("generated_at")
         self.assertEqual(plain_payload, explicit_payload)
+        # total/summary keys added v2.5.152 Bundle C
         self.assertEqual(set(plain_payload),
-                         {"cycles", "count", "filter", "lease_seconds"})
+                         {"cycles", "count", "total", "summary",
+                          "filter", "lease_seconds"})
         self.assertEqual(plain_payload["filter"],
                          {"state": None, "limit": 20, "window": None,
                           "since_utc": None})

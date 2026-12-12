@@ -111,6 +111,31 @@
    default:return{label:String(state||'Unknown'),tone:'muted'};
   }
  }
+ /* v2.5.152 Bundle C: total + by-state line. total matches BOTH
+    filters; by_state respects the window only (the state chip is
+    ignored there), so the wording names that scope instead of
+    letting the breakdown look filtered. Counts are validated as
+    non-negative safe integers — a malformed payload renders no
+    line rather than invented numbers. Zero counts render: an
+    empty journal says 0, honestly. */
+ const SUMMARY_STATES=Object.freeze([['committed','committed'],['committed_after_recovery','committed after recovery'],['recovered_incomplete','recovered incomplete'],['staged','in progress'],['other','other state']]);
+ function summaryLine(data,state,window){
+  if(!data||typeof data!=='object')return '';
+  const summary=data.summary;
+  if(!Number.isSafeInteger(data.total)||data.total<0||!summary||typeof summary!=='object'||!summary.by_state||typeof summary.by_state!=='object')return '';
+  const parts=[];
+  for(const [key,label] of SUMMARY_STATES){
+   const value=summary.by_state[key];
+   if(value===undefined&&key==='other')continue;
+   if(!Number.isSafeInteger(value)||value<0)return '';
+   if(key==='other'&&value===0)continue;
+   parts.push(value+' '+label);
+  }
+  const shown=Array.isArray(data.cycles)?data.cycles.length:0;
+  const scope=windowLabel(window)?'in the '+windowLabel(window):'all time';
+  const ignored=state&&FILTER_STATES.includes(state)?'; state filter ignored for this breakdown':'';
+  return data.total+(data.total===1?' cycle matches':' cycles match')+' the current filters (showing '+shown+'). By state ('+scope+ignored+'): '+parts.join(', ')+'.';
+ }
  function summarise(cycles,nowMs,leaseSeconds){
   const list=Array.isArray(cycles)?cycles:[];
   const lease=Number.isFinite(leaseSeconds)&&leaseSeconds>0?leaseSeconds:300;
@@ -181,14 +206,15 @@
    if(leaseEl)leaseEl.textContent='Heartbeat lease '+lease+'s';
    const view=summarise(data.cycles,now,lease);
    const description=filterDescription(requestedFilter,requestedWindow);
+   const counts=summaryLine(data,requestedFilter,requestedWindow);
    if(view.empty){
-    summary.textContent=description?'No cycles match this filter.':'No cycles yet.';
+    summary.textContent=(description?'No cycles match this filter.':'No cycles yet.')+(counts?' '+counts:'');
     rows.replaceChildren();empty.hidden=false;empty.textContent=emptyMessage(requestedFilter,requestedWindow);caption.hidden=true;
     return;
    }
    empty.hidden=true;
    const info=stateInfo(view.latest.state,view.heartbeatAge,lease);
-   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+' · '+data.cycles.length+' recent cycles shown'+(description?' (filtered: '+description+')':'')+'.';
+   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+(description?' (filtered: '+description+')':'')+'.'+(counts?' '+counts:'');
    rows.replaceChildren();
    for(const c of data.cycles){
     const age=heartbeatAgeSeconds(c.heartbeat_utc,now);
@@ -213,5 +239,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise});
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise,summaryLine});
 });

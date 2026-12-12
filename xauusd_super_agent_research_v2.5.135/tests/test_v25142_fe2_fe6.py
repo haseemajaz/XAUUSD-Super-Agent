@@ -129,10 +129,11 @@ class CyclesRouteTests(unittest.TestCase):
                  "committed_utc": "2026-11-22T00:01:00+00:00",
                  "owner": "pid1", "heartbeat_utc": "2026-11-22T00:01:00+00:00"}]
         with patch.object(self.server, "DB_AVAILABLE", True), \
-                patch.object(self.server, "recent_cycles",
-                             # state/since_utc kwargs added v2.5.149/150
+                patch.object(self.server, "recent_cycles_with_summary",
+                             # state/since_utc kwargs added v2.5.149/150;
+                             # total/by_state return added v2.5.152 C
                              lambda limit=20, state=None,
-                             since_utc=None: rows) as _:
+                             since_utc=None: (rows, 1, {"committed": 1, "committed_after_recovery": 0, "recovered_incomplete": 0, "staged": 0, "other": 0})) as _:
             resp = self.client.get("/api/system/cycles")
         self.assertEqual(resp.status_code, 200)
         payload = resp.get_json()

@@ -35,6 +35,10 @@ the Windows acceptance pass.*
   with the same filters, limit capped at 500) exports the filtered
   journal with states verbatim, spreadsheet formula-injection
   escaping, and any truncation marked in the file — never silent.
+  The panel and the JSON form also state the matching total (both
+  filters) with a by-state breakdown scoped to the time window
+  only — the state filter is ignored for that breakdown and the
+  panel says so.
 - Classifies analytics packets honestly—for example, verified/ready,
   partially verified, preliminary, empty, or unavailable—rather than
   presenting incomplete evidence as settled performance.
@@ -60,8 +64,11 @@ the Windows acceptance pass.*
 - Generates a self-contained HTML research digest with `digest_cli.py`.
 - Includes `doctor_cli.py`, a read-only first-run and troubleshooting
   checklist for Python, dependencies, MetaTrader 5, databases, folders,
-  ports, setup documentation, webhook configuration, and the provisional
-  quote-coverage thresholds with their observed extremes.
+  ports, setup documentation, webhook configuration, the
+  scan-cycle journals in both databases (state counts, oldest
+  staged age, future-dated/unparseable start stamps), and the
+  provisional quote-coverage thresholds with their observed
+  extremes.
 
 ## Architecture
 

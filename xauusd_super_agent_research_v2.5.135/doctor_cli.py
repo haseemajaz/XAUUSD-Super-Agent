@@ -5,7 +5,8 @@ at a time, at the moment it happened. This is the pre-flight version:
 one command that checks the whole list up front — Python, the pinned
 dependencies, MetaTrader5, both databases, the data directory, the
 dashboard port, the webhook configuration and its recorded
-outcome history, and the files the setup docs name — and prints a
+outcome history, the scan-cycle journals in both databases,
+and the files the setup docs name — and prints a
 PASS / WARN / FAIL line for each with the same actionable wording the
 startup paths use.
 
@@ -40,6 +41,7 @@ import socket
 import sqlite3
 import sys
 import urllib.parse
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app_paths import DATA_DIR, PROJECT_ROOT
@@ -352,6 +354,122 @@ def check_coverage(data_dir):
     return _line(PASS, "coverage", head + observed)
 
 
+def _fmt_age(seconds):
+    """Compact age for the journal line: largest two units."""
+    total = int(seconds)
+    if total < 60:
+        return f"{total}s"
+    if total < 3600:
+        return f"{total // 60}m"
+    if total < 86400:
+        hours, minutes = divmod(total // 60, 60)
+        return f"{hours}h" + (f" {minutes}m" if minutes else "")
+    days, hours = divmod(total // 3600, 24)
+    return f"{days}d" + (f" {hours}h" if hours else "")
+
+
+def _journal_store_line(path, label, now):
+    """One store's journal summary; (text, warn) — never raises.
+
+    Read through the doctor's own read-only URI against
+    --data-dir (percent-quoted, immutable when closed), exactly
+    like the coverage check: the database modules' journal reads
+    use the app's configured paths and would ignore --data-dir.
+    A missing/empty database is the fresh-install state (no
+    warning — the database line already WARNs); a database that
+    exists but whose journal cannot be read, future-dated or
+    unparseable start stamps (the rows Bundle A's windows
+    exclude — this line is where that exclusion is surfaced),
+    and states outside the journal vocabulary all warn. Stored
+    state strings are counted, never echoed."""
+    from ledger_identity import stored_stamp
+    path = Path(path)
+    if path.is_dir():
+        return (f"{label} journal unavailable — {path.name} is a "
+                "directory, not a database file; see the database "
+                "check above", True)
+    if not path.exists() or path.stat().st_size == 0:
+        return (f"{label} journal: no {path.name} yet, so no "
+                "cycles recorded", False)
+    try:
+        conn, _immutable = _connect_readonly(path)
+        try:
+            rows = conn.execute(
+                "SELECT state,started_utc FROM scan_cycles").fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        return (f"{label} journal unavailable — {path.name} "
+                f"scan_cycles could not be read read-only ({exc}); "
+                "see the database check above. The file was left "
+                "untouched", True)
+    counts = {"committed": 0, "committed_after_recovery": 0,
+              "recovered_incomplete": 0, "staged": 0, "other": 0}
+    future = unparseable = 0
+    staged_starts = []
+    for state, started in rows:
+        counts[state if state in counts else "other"] += 1
+        try:
+            instant = stored_stamp(started, "journal timestamp")
+        except (ValueError, TypeError, OverflowError):
+            unparseable += 1
+            continue
+        if instant > now:
+            future += 1
+        if state == "staged":
+            staged_starts.append(instant)
+    text = (f"{label} journal: {len(rows)} cycles "
+            f"({counts['committed']} committed, "
+            f"{counts['committed_after_recovery']} committed after "
+            f"recovery, {counts['recovered_incomplete']} recovered "
+            f"incomplete, {counts['staged']} staged"
+            + (f", {counts['other']} in an unrecognised state"
+               if counts["other"] else "")
+            + ")")
+    if not counts["staged"]:
+        text += "; no staged cycles"
+    elif not staged_starts:
+        text += ("; oldest staged age unavailable (unparseable "
+                 "start stamp)")
+    else:
+        oldest = min(staged_starts)
+        if oldest > now:
+            text += ("; oldest staged cycle is future-dated "
+                     f"({_fmt_age((oldest - now).total_seconds())} "
+                     "ahead of this clock)")
+        else:
+            text += ("; oldest staged cycle started "
+                     f"{_fmt_age((now - oldest).total_seconds())} ago")
+    if future or unparseable:
+        text += (f"; {future} future-dated and {unparseable} "
+                 "unparseable start stamp(s) — such rows appear in "
+                 "the unwindowed journal list but in no time window "
+                 "or digest period")
+    warn = bool(future or unparseable or counts["other"])
+    return text, warn
+
+
+def check_journal(data_dir, now=None):
+    """Scan-cycle journal line for both stores (v2.5.152 C).
+
+    Audit section 5c: the doctor had no journal check at all.
+    One line covering the research database (scanner.db, the
+    dashboard panel's journal) and the standalone scanner's
+    ledger (super_agent.db): state counts, oldest staged age,
+    and the future/unparseable start-stamp count that surfaces
+    Bundle A's window exclusion. Informational posture like the
+    coverage line: missing databases are the normal fresh
+    install (PASS, said plainly, nothing created); anomalies
+    WARN, never FAIL — the database lines carry integrity."""
+    moment = now or datetime.now(timezone.utc)
+    research, research_warn = _journal_store_line(
+        Path(data_dir) / "scanner.db", "research", moment)
+    ledger, ledger_warn = _journal_store_line(
+        Path(data_dir) / "super_agent.db", "ledger", moment)
+    status = WARN if (research_warn or ledger_warn) else PASS
+    return _line(status, "journal", research + ". " + ledger + ".")
+
+
 def check_data_dir(data_dir):
     data_dir = Path(data_dir)
     if not data_dir.exists():
@@ -562,6 +680,7 @@ def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines.append(check_mt5())
     lines += check_databases(data_dir)
     lines.append(check_coverage(data_dir))
+    lines.append(check_journal(data_dir))
     lines.append(check_data_dir(data_dir))
     lines.append(check_port(port))
     lines.append(check_doc_references(root))
