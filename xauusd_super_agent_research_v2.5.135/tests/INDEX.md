@@ -640,6 +640,14 @@ are closed by this decision.
   test_v25151_bundle_c patch that seam (and the exact payload
   key set gained total/summary).
 
+- Bundle D (browser-edition polish): `test_v25152_bundle_d.py` —
+  honest `<noscript>` (demo needs JavaScript; research-only, no
+  trades/signals/execution), meta description, and media-scoped
+  light/dark theme-color pinned equal to the style.css `--bg`
+  tokens, all inside the already-allowlisted index.html (Pages
+  staged set still exactly six files, no inline script, meta-CSP
+  unchanged).
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
