@@ -526,20 +526,33 @@ def check_webhook_history(data_dir):
               f"scanner, {summary['by_process']['web']} web.")
     last = summary["last"]
     if last is not None:
+        # Defence in depth (v2.5.152 Bundle A, audit L3): the
+        # reader already rejects over-length error values, and
+        # the doctor truncates what it prints regardless, so a
+        # planted identifier-shaped value is never echoed whole.
+        error = last["error"] or ""
+        cap = webhook_alerts.HISTORY_ERROR_MAX_CHARS
+        if len(error) > cap:
+            error = error[:cap] + "…"
         detail += (f" Latest: {last['ts_utc'][:19].replace('T', ' ')} "
                    f"UTC {last['event']} outcome={last['outcome']} "
                    f"(host: {last['host']}, {last['process']}"
-                   + (f", {last['error']}" if last["error"] else "")
+                   + (f", {error}" if error else "")
                    + ").")
     else:
         detail += " No valid outcome records yet."
+    if summary.get("truncated"):
+        detail += (" The file is larger than the bounded read "
+                   "cap, so the counts above cover its newest "
+                   "tail only.")
     if summary["corrupt"]:
         return _line(WARN, "webhook-history",
                      detail + f" {summary['corrupt']} unreadable "
                      "line(s) were skipped — the valid records "
                      "above are unaffected; unreadable lines are "
-                     "dropped at the next bounded prune. The file "
-                     "was left untouched.")
+                     "dropped at the next bounded prune when the "
+                     "file is writable. The file was left "
+                     "untouched.")
     return _line(PASS, "webhook-history", detail)
 
 

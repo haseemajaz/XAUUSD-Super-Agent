@@ -41,6 +41,12 @@ def _ledger_owner():
 
 
 DEFAULT_CYCLE_LEASE_SECONDS = 300.0
+# Mirrors database.FUTURE_HEARTBEAT_CAP_SECONDS (v2.5.152 Bundle
+# A, audit B-I3): a heartbeat more than a day ahead of the
+# reader's clock is garbage from a forward-then-corrected clock,
+# not a live peer, and must not wedge the cycle unreapable.
+# Tests pin the two stores' caps equal.
+FUTURE_HEARTBEAT_CAP_SECONDS = 86400.0
 
 
 @dataclass(frozen=True)
@@ -389,7 +395,10 @@ class TradeLedger:
         """Reap staged cycles that are unowned, ours, or lease-expired.
 
         A live peer process's in-flight cycle (fresh heartbeat, other
-        owner) is left untouched. Idempotent; returns the reap count."""
+        owner) is left untouched. A heartbeat more than
+        FUTURE_HEARTBEAT_CAP_SECONDS ahead of this clock is garbage
+        and reapable (B-I3), exactly as in database.recover_cycles.
+        Idempotent; returns the reap count."""
         import time as _time
         now = _time.time()
         with self._usable_scope():
@@ -409,7 +418,10 @@ class TradeLedger:
                         break
                     except (TypeError, ValueError):
                         continue
-                if stamp is None or now - stamp > float(lease_seconds):
+                if (stamp is None
+                        or now - stamp > float(lease_seconds)
+                        or stamp - now
+                        > FUTURE_HEARTBEAT_CAP_SECONDS):
                     reapable.append(row["cycle_id"])
             if not reapable:
                 return 0

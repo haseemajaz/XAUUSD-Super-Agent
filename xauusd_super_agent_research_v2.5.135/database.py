@@ -802,6 +802,14 @@ def coverage_observed_stats():
 
 PROCESS_OWNER = f"pid{os.getpid()}-{uuid.uuid4().hex[:12]}"
 DEFAULT_CYCLE_LEASE_SECONDS = 300.0
+# A heartbeat further than this ahead of the reader's clock is
+# garbage, not a live peer (v2.5.152 Bundle A, audit B-I3): a
+# forward-then-corrected clock otherwise wedges the staged cycle
+# unreapable until real time passes stamp+lease. One day is far
+# beyond any plausible clock skew between two processes on one
+# machine, so a merely skewed peer is still never reaped early.
+# Mirrored in trade_ledger.py; tests pin the two equal.
+FUTURE_HEARTBEAT_CAP_SECONDS = 86400.0
 
 
 def begin_cycle(cycle_id=None, scan_count=0, owner=None):
@@ -866,8 +874,11 @@ def recover_cycles(lease_seconds=DEFAULT_CYCLE_LEASE_SECONDS):
     """Mark reapable staged-but-uncommitted cycles recovered_incomplete.
 
     A staged cycle is reapable when it is unowned (legacy rows), owned
-    by this process, or its heartbeat (falling back to its start stamp)
-    is older than lease_seconds. Returns how many cycles were marked.
+    by this process, its heartbeat (falling back to its start stamp)
+    is older than lease_seconds, or that stamp is more than
+    FUTURE_HEARTBEAT_CAP_SECONDS ahead of this clock (garbage from a
+    forward-then-corrected clock, never a live peer — B-I3).
+    Returns how many cycles were marked.
     Idempotent: a second call marks none. Research rows written by an
     incomplete cycle are left intact — recovery annotates, it never
     rewrites history."""
@@ -882,8 +893,11 @@ def recover_cycles(lease_seconds=DEFAULT_CYCLE_LEASE_SECONDS):
         if owner in ("", PROCESS_OWNER):
             reapable.append(row["cycle_id"])
             continue
-        stamp = _stamp_epoch(row["heartbeat_utc"]) or _stamp_epoch(row["started_utc"])
-        if stamp is None or now - stamp > float(lease_seconds):
+        stamp = _stamp_epoch(row["heartbeat_utc"])
+        if stamp is None:
+            stamp = _stamp_epoch(row["started_utc"])
+        if (stamp is None or now - stamp > float(lease_seconds)
+                or stamp - now > FUTURE_HEARTBEAT_CAP_SECONDS):
             reapable.append(row["cycle_id"])
     if not reapable:
         return 0
@@ -917,16 +931,23 @@ JOURNAL_WINDOWS = {"24h": timedelta(hours=24),
                    "30d": timedelta(days=30)}
 
 
-def _normalise_since_utc(since_utc):
-    """Validate a journal window bound; return it as a UTC ISO stamp.
+def _parse_window_bound(since_utc, *, legacy_naive_utc=False):
+    """Validate a window bound; return it as an aware UTC datetime.
 
-    Accepts a timezone-aware datetime or an ISO-8601 string carrying
-    an offset ('Z' allowed). Anything else — empty, naive,
-    unparseable, wrong type — is a caller error (ValueError), never
-    silently an unbounded read. Normalising to UTC matters: the
-    predicate compares ISO strings (the cycle_summary_since
-    precedent), which is only chronological when every stamp shares
-    the +00:00 offset begin_cycle() writes."""
+    Accepts a timezone-aware datetime or an ISO-8601 string
+    carrying an offset ('Z' allowed); the bound is normalised to
+    UTC, so the same instant written with any offset windows
+    identically (v2.5.152 Bundle A, audit B-I3 — the digest's
+    cycle_summary_since bound was previously compared raw).
+    Anything else — empty, unparseable, wrong type — is a caller
+    error (ValueError), never silently an unbounded read.
+
+    ``legacy_naive_utc`` is for the digest-facing summaries
+    (cycle_summary_since / setups_resolved_since), whose
+    long-standing callers pass a naive or date-only bound: that
+    bound is read as UTC, explicitly, instead of being compared
+    lexicographically against aware stamps. The journal list
+    read stays strict: a naive bound there is a caller error."""
     if isinstance(since_utc, datetime):
         stamp = since_utc
     elif isinstance(since_utc, str) and since_utc.strip():
@@ -941,9 +962,56 @@ def _normalise_since_utc(since_utc):
     else:
         raise ValueError(f"invalid journal since_utc: {since_utc!r}")
     if stamp.tzinfo is None:
-        raise ValueError(
-            f"journal since_utc must carry a timezone: {since_utc!r}")
-    return stamp.astimezone(timezone.utc).isoformat()
+        if not legacy_naive_utc:
+            raise ValueError(
+                f"journal since_utc must carry a timezone: {since_utc!r}")
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc)
+
+
+def _normalise_since_utc(since_utc):
+    """The strict journal bound as a UTC ISO stamp (see
+    _parse_window_bound)."""
+    return _parse_window_bound(since_utc).isoformat()
+
+
+def _stored_instant(value):
+    """A stored stamp as an aware UTC datetime, or None.
+
+    Strict via ledger_identity.stored_stamp: naive, garbage and
+    over-precise stamps have no instant. Windowed reads exclude
+    them instead of letting lexicographic comparison sort them
+    into every window (B-I3); unwindowed reads still show the
+    rows, so history is never silently dropped from the plain
+    list."""
+    try:
+        return stored_stamp(value, "journal timestamp")
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def _in_window(value, since, until):
+    """Parse-correct, upper-bounded window membership: the stored
+    stamp must parse strictly and lie in [since, until]. There is
+    deliberately no future-skew tolerance — a stamp ahead of the
+    reader's clock is future-dated and belongs to no past window;
+    the panel labels it future-dated and Bundle C's doctor check
+    will count such rows."""
+    instant = _stored_instant(value)
+    return instant is not None and since <= instant <= until
+
+
+def _window_prefilter(column, since, until):
+    """Coarse SQL prefilter bounding a windowed scan.
+
+    julianday() parses offsets correctly and returns NULL for
+    garbage, but its float precision and its naive-as-UTC reading
+    make it unfit to decide membership; widened by a day on each
+    side it only bounds which rows Python then judges exactly
+    with _in_window. Returns (clause, params)."""
+    return (f"julianday({column}) BETWEEN julianday(?) AND julianday(?)",
+            [(since - timedelta(days=1)).isoformat(),
+             (until + timedelta(days=1)).isoformat()])
 
 
 def recent_cycles(limit=20, state=None, since_utc=None):
@@ -962,27 +1030,44 @@ def recent_cycles(limit=20, state=None, since_utc=None):
     caller error (ValueError), never silently an unfiltered read.
 
     v2.5.150 Bundle C: optional time window. since_utc bounds
-    started_utc from below, inclusive — the cycle_summary_since()
-    predicate — so a cycle that started exactly at the bound is in
-    the window. State and window combine (both predicates, limit
-    applied after filtering). An invalid bound is a ValueError,
-    never silently an unbounded read; filtering still never
-    rewrites a state."""
-    count, where, params = _journal_filter(limit, state, since_utc)
+    started_utc from below, inclusive, so a cycle that started
+    exactly at the bound is in the window. State and window combine
+    (both predicates, limit applied after filtering). An invalid
+    bound is a ValueError, never silently an unbounded read;
+    filtering still never rewrites a state.
+
+    v2.5.152 Bundle A (B-I3): the window is parse-correct and
+    upper-bounded — a row is in the window only when started_utc
+    parses strictly (offset stamps judged by instant, not string)
+    and lies in [since_utc, now]. Future-dated and unparseable
+    rows are excluded from every window instead of appearing in
+    all of them; the unwindowed list still shows them, honestly
+    labelled by the panel, so no history is silently dropped."""
+    count, where, params, window = _journal_filter(limit, state, since_utc)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles " + where +
-             "ORDER BY rowid DESC LIMIT ?")
+             "ORDER BY rowid DESC")
     with _read_connection() as conn:
-        rows = conn.execute(query, params + [count]).fetchall()
-    return [dict(row) for row in rows]
+        if window is None:
+            rows = conn.execute(query + " LIMIT ?",
+                                params + [count]).fetchall()
+            return [dict(row) for row in rows]
+        rows = conn.execute(query, params).fetchall()
+    since, until = window
+    matched = [dict(row) for row in rows
+               if _in_window(row["started_utc"], since, until)]
+    return matched[:count]
 
 
 def _journal_filter(limit, state, since_utc):
     """Validate the journal read filters once for every reader.
 
-    Returns (capped limit, WHERE fragment or "", bound params). An
-    unknown state or an invalid bound is a ValueError, never a
-    silently unfiltered/unbounded read.
+    Returns (capped limit, WHERE fragment or "", bound params,
+    window or None) where window is the exact (since, until)
+    pair Python judges membership against; the WHERE fragment
+    carries only the state predicate and the coarse julianday
+    prefilter. An unknown state or an invalid bound is a
+    ValueError, never a silently unfiltered/unbounded read.
     """
     try:
         count = int(limit)
@@ -991,17 +1076,22 @@ def _journal_filter(limit, state, since_utc):
     count = max(1, min(count, 500))
     if state is not None and state not in JOURNAL_STATES:
         raise ValueError(f"unknown journal state: {state!r}")
-    since = None if since_utc is None else _normalise_since_utc(since_utc)
     clauses = []
     params = []
     if state is not None:
         clauses.append("state=?")
         params.append(state)
-    if since is not None:
-        clauses.append("started_utc>=?")
-        params.append(since)
+    window = None
+    if since_utc is not None:
+        since = _parse_window_bound(since_utc)
+        until = datetime.now(timezone.utc)
+        window = (since, until)
+        clause, prefilter_params = _window_prefilter(
+            "started_utc", since, until)
+        clauses.append(clause)
+        params.extend(prefilter_params)
     where = "WHERE " + " AND ".join(clauses) + " " if clauses else ""
-    return count, where, params
+    return count, where, params, window
 
 
 def recent_cycles_with_total(limit=20, state=None, since_utc=None):
@@ -1011,52 +1101,88 @@ def recent_cycles_with_total(limit=20, state=None, since_utc=None):
     total are read on one connection under the same predicates, so
     the export can state its truncation honestly (showing X of Y)
     instead of silently capping at the limit. Same validation, same
-    ordering, same never-upgrade-a-state rule as recent_cycles().
-    Returns (rows, total)."""
-    count, where, params = _journal_filter(limit, state, since_utc)
+    ordering, same never-upgrade-a-state rule, and (v2.5.152
+    Bundle A) the same parse-correct upper-bounded window as
+    recent_cycles(). Returns (rows, total)."""
+    count, where, params, window = _journal_filter(limit, state, since_utc)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles " + where +
-             "ORDER BY rowid DESC LIMIT ?")
+             "ORDER BY rowid DESC")
     with _read_connection() as conn:
-        rows = conn.execute(query, params + [count]).fetchall()
-        total = conn.execute(
-            "SELECT COUNT(*) FROM scan_cycles " + where,
-            params).fetchone()[0]
-    return [dict(row) for row in rows], int(total)
+        if window is None:
+            rows = conn.execute(query + " LIMIT ?",
+                                params + [count]).fetchall()
+            total = conn.execute(
+                "SELECT COUNT(*) FROM scan_cycles " + where,
+                params).fetchone()[0]
+            return [dict(row) for row in rows], int(total)
+        rows = conn.execute(query, params).fetchall()
+    since, until = window
+    matched = [dict(row) for row in rows
+               if _in_window(row["started_utc"], since, until)]
+    return matched[:count], len(matched)
 
 
 def cycle_summary_since(since_utc):
-    """Journal state counts for cycles started at/after a UTC stamp.
+    """Journal state counts for cycles started in [since, now].
 
     Companion to recent_cycles() for windowed summaries (the FE3
     research digest): counts by state over the whole window, not a
-    capped recent slice. Read-only."""
+    capped recent slice. Read-only.
+
+    v2.5.152 Bundle A (B-I3): the bound is normalised (any offset
+    judged by instant; a legacy naive/date-only bound read as
+    UTC) and the window is parse-correct and upper-bounded, so
+    future-dated, offset-stamped and garbage rows no longer land
+    in every digest period. An unparseable bound is a ValueError
+    (the digest's _safe turns it into its honest unavailable
+    shape), never a silently empty or unbounded count."""
+    since = _parse_window_bound(since_utc, legacy_naive_utc=True)
+    until = datetime.now(timezone.utc)
+    clause, params = _window_prefilter("started_utc", since, until)
     with _read_connection() as conn:
         rows = conn.execute(
-            "SELECT state,COUNT(*) AS n FROM scan_cycles "
-            "WHERE started_utc>=? GROUP BY state",
-            (str(since_utc),)).fetchall()
-    counts = {row["state"]: row["n"] for row in rows}
+            "SELECT state,started_utc FROM scan_cycles WHERE " + clause,
+            params).fetchall()
+    counts = {}
+    for row in rows:
+        if _in_window(row["started_utc"], since, until):
+            counts[row["state"]] = counts.get(row["state"], 0) + 1
     counts["total"] = sum(counts.values())
     return counts
 
 
 def setups_resolved_since(since_utc):
-    """Setups whose outcome resolved at/after a UTC stamp (v2.5.142, FE3).
+    """Setups whose outcome resolved in [since, now] (v2.5.142, FE3).
 
     Resolution time is the setup's exit stamp; rows resolved before
     exit stamps were recorded fall back to their firing stamp, so a
     legacy row is counted in the window it resolved-or-fired rather
     than silently dropped. Read-only; returns plain dicts ordered by
-    resolution time."""
+    resolution instant, then id.
+
+    v2.5.152 Bundle A (B-I3): same bound normalisation and
+    parse-correct upper-bounded window as cycle_summary_since —
+    a future-dated or unparseable resolution stamp belongs to no
+    digest period."""
+    since = _parse_window_bound(since_utc, legacy_naive_utc=True)
+    until = datetime.now(timezone.utc)
+    column = "COALESCE(NULLIF(exit_ts,''),fired_at)"
+    clause, params = _window_prefilter(column, since, until)
     with _read_connection() as conn:
         rows = conn.execute(
             "SELECT id,name,direction,timeframe,grade,outcome,pnl_r,"
-            "fired_at,exit_ts FROM setups WHERE outcome IN ('win','loss') "
-            "AND COALESCE(NULLIF(exit_ts,''),fired_at)>=? "
-            "ORDER BY COALESCE(NULLIF(exit_ts,''),fired_at) ASC,id ASC",
-            (str(since_utc),)).fetchall()
-    return [dict(row) for row in rows]
+            "fired_at,exit_ts FROM setups "
+            "WHERE outcome IN ('win','loss') AND " + clause,
+            params).fetchall()
+    matched = []
+    for row in rows:
+        stamp = row["exit_ts"] if row["exit_ts"] else row["fired_at"]
+        instant = _stored_instant(stamp)
+        if instant is not None and since <= instant <= until:
+            matched.append((instant, row["id"], dict(row)))
+    matched.sort(key=lambda item: (item[0], item[1]))
+    return [row for _instant, _id, row in matched]
 
 
 # v2.5.138 (T2): analytics result cache. The full recompute is

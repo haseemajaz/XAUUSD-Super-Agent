@@ -73,8 +73,12 @@ best-effort and never fails or blocks delivery. The file is
 bounded: once it grows past HISTORY_MAX_BYTES it is pruned to
 the newest HISTORY_KEEP_RECORDS records no older than
 HISTORY_MAX_AGE_DAYS days (unreadable lines are dropped at
-prune). No schema bump and no new route: the doctor tails the
-file and the digest counts it. The URL, its path/query and any
+prune; the prune temp file is per-process, so the scanner and
+web prunes cannot interleave writes into one shared temp).
+Reads are bounded too: only the newest HISTORY_READ_MAX_BYTES
+are read, with any older head counted corrupt and flagged
+truncated rather than silently ignored (v2.5.152 Bundle A).
+No schema bump and no new route: the doctor tails the file and the digest counts it. The URL, its path/query and any
 credentials are never written — host only, exactly like the
 logs.
 
@@ -451,12 +455,24 @@ def _host_only(url):
 # ts_utc, event, outcome, host, process, error, reason. The URL,
 # its path/query and any credentials are never written; host is
 # validated host syntax or a fixed placeholder, error is an
-# exception type name, and reason is one of a fixed vocabulary,
-# so no secret can ride into the file through any field.
+# exception type name (length-capped on write and on read), and
+# reason is one of a fixed vocabulary, so the writer cannot put
+# a secret into the file through any field. The reader enforces
+# the same shape and caps on a hand-edited file, but a short
+# identifier-shaped planted error is indistinguishable from a
+# type name — the caps bound what can be echoed, they cannot
+# prove a hand-edited file secret-free (v2.5.152 Bundle A).
 HISTORY_FILENAME = "webhook_outcomes.jsonl"
 HISTORY_MAX_BYTES = 512 * 1024
 HISTORY_KEEP_RECORDS = 1000
 HISTORY_MAX_AGE_DAYS = 90
+# Reader bounds (v2.5.152 Bundle A, audit L3): a planted huge
+# file must not be read whole by the doctor/digest/prune, and a
+# planted error value must not be echoed whole. The read cap is
+# a tail read (newest records are at the end); the error cap is
+# generous for a qualified exception type name.
+HISTORY_READ_MAX_BYTES = 8 * HISTORY_MAX_BYTES
+HISTORY_ERROR_MAX_CHARS = 64
 _HISTORY_OUTCOMES = ("delivered", "failed", "skipped", "suppressed")
 _HISTORY_REASONS = ("event_disabled", "withheld_throttle",
                     "redirect_refused", "not_deliverable")
@@ -494,11 +510,16 @@ def _prune_history(path, now):
     Runs only once the file has grown past HISTORY_MAX_BYTES:
     keeps the newest HISTORY_KEEP_RECORDS valid records no older
     than HISTORY_MAX_AGE_DAYS, dropping unreadable lines, and
-    rewrites via a same-directory temp file + os.replace. A
-    concurrent append from the other process during the rewrite
-    can be lost — accepted and documented: this is a best-effort
-    outcome history, not a ledger, and the alternative (a lock
-    file / schema) is exactly the weight lite avoids."""
+    rewrites via a same-directory temp file + os.replace. The
+    temp name is per-process (v2.5.152 Bundle A, audit L1): the
+    scanner and web processes previously pruned through one
+    shared ``.tmp`` name, so a peer replace mid-write could
+    install a truncated history. Records appended by the other
+    process after this prune read the file can still be lost to
+    the replace (last replace wins) — accepted and documented:
+    this is a best-effort outcome history, not a ledger, and
+    the alternative (a lock file / schema) is exactly the
+    weight lite avoids."""
     try:
         if path.stat().st_size <= HISTORY_MAX_BYTES:
             return
@@ -514,11 +535,19 @@ def _prune_history(path, now):
         if stamp >= cutoff:
             kept.append(record)
     kept = kept[-HISTORY_KEEP_RECORDS:]
-    tmp = path.with_name(path.name + ".tmp")
-    with tmp.open("w", encoding="utf-8") as handle:
-        for record in kept:
-            handle.write(json.dumps(record, sort_keys=True) + "\n")
-    os.replace(tmp, path)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        with tmp.open("w", encoding="utf-8") as handle:
+            for record in kept:
+                handle.write(json.dumps(record, sort_keys=True) + "\n")
+        os.replace(tmp, path)
+    except BaseException:
+        # Never leave this process's prune temp behind on failure.
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def record_outcome(event, outcome, host, process="scanner",
@@ -545,6 +574,7 @@ def record_outcome(event, outcome, host, process="scanner",
             "process": process if process in _HISTORY_PROCESSES
                        else "scanner",
             "error": error if isinstance(error, str)
+                     and len(error) <= HISTORY_ERROR_MAX_CHARS
                      and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", error)
                      else None,
             "reason": reason if reason in _HISTORY_REASONS else None,
@@ -553,8 +583,23 @@ def record_outcome(event, outcome, host, process="scanner",
         line = json.dumps(record, sort_keys=True) + "\n"
         with _history_lock:
             target.parent.mkdir(parents=True, exist_ok=True)
+            # Crash-torn last line (v2.5.152 Bundle A, audit L4):
+            # if the file does not end with a newline, terminate
+            # that partial line first, or this record would be
+            # concatenated onto it and both would be lost as one
+            # corrupt line. The torn fragment stays corrupt and
+            # is dropped at the next prune.
+            prefix = ""
+            try:
+                if target.stat().st_size > 0:
+                    with target.open("rb") as handle:
+                        handle.seek(-1, os.SEEK_END)
+                        if handle.read(1) != b"\n":
+                            prefix = "\n"
+            except FileNotFoundError:
+                prefix = ""
             with target.open("a", encoding="utf-8") as handle:
-                handle.write(line)
+                handle.write(prefix + line)
             _prune_history(target,
                            now or datetime.now(timezone.utc))
         return True
@@ -564,9 +609,13 @@ def record_outcome(event, outcome, host, process="scanner",
 
 def _valid_history_record(value):
     """A parsed line is a history record only if it matches the
-    exact field whitelist and vocabularies — anything else
-    (hand-edited, foreign, secret-bearing) counts as corrupt and
-    is never surfaced by the doctor/digest readers."""
+    exact field whitelist, vocabularies and length caps —
+    anything else (hand-edited, foreign, over-length) counts as
+    corrupt and is never surfaced by the doctor/digest readers.
+    Shape alone cannot prove a hand-edited value secret-free: a
+    short identifier-shaped planted error passes as a type name
+    would, which is why the error length is capped here and
+    truncated again in the doctor (audit L3)."""
     if not isinstance(value, dict) or set(value) != _HISTORY_FIELDS:
         return False
     if value["event"] not in ALL_EVENTS + (TEST_EVENT, "webhook"):
@@ -581,6 +630,7 @@ def _valid_history_record(value):
         return False
     if value["error"] is not None and not (
             isinstance(value["error"], str)
+            and len(value["error"]) <= HISTORY_ERROR_MAX_CHARS
             and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*",
                              value["error"])):
         return False
@@ -595,17 +645,29 @@ def _valid_history_record(value):
 
 
 def read_history(path=None):
-    """Read the outcome history: {exists, records, corrupt}.
+    """Read the outcome history: {exists, records, corrupt, truncated}.
 
     Missing file is the honest fresh-install state (exists
     False, no records), not an error. Blank lines are ignored;
     every other line that is not a valid record counts as
     corrupt and is skipped — one bad line never hides the rest.
-    Read-only; never creates the file."""
+    Read-only; never creates the file.
+
+    Bounded (v2.5.152 Bundle A): at most HISTORY_READ_MAX_BYTES
+    are read, from the tail (newest records last), so a planted
+    huge file cannot be loaded whole. When the head is skipped,
+    ``truncated`` is True and the skipped head counts as one
+    corrupt entry — counts then describe the tail only, said
+    plainly instead of silently."""
     target = Path(path) if path is not None else history_path()
-    result = {"exists": False, "records": [], "corrupt": 0}
+    result = {"exists": False, "records": [], "corrupt": 0,
+              "truncated": False}
     try:
-        text = target.read_text(encoding="utf-8", errors="replace")
+        with target.open("rb") as handle:
+            size = handle.seek(0, os.SEEK_END)
+            start = max(0, size - HISTORY_READ_MAX_BYTES)
+            handle.seek(start)
+            raw_bytes = handle.read()
     except FileNotFoundError:
         return result
     except OSError:
@@ -613,6 +675,13 @@ def read_history(path=None):
         result["corrupt"] = 1
         return result
     result["exists"] = True
+    if start > 0:
+        result["truncated"] = True
+        result["corrupt"] += 1
+        # Discard the partial first line the tail cut through.
+        newline = raw_bytes.find(b"\n")
+        raw_bytes = raw_bytes[newline + 1:] if newline >= 0 else b""
+    text = raw_bytes.decode("utf-8", errors="replace")
     for raw in text.splitlines():
         if not raw.strip():
             continue
@@ -655,6 +724,7 @@ def history_summary(path=None, since=None):
         "by_event": by_event,
         "by_process": by_process,
         "corrupt": read["corrupt"],
+        "truncated": read["truncated"],
         "last": records[-1] if records else None,
     }
 

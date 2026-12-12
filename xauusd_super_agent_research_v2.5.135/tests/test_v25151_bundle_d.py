@@ -25,9 +25,16 @@ exactly what the Windows smoke still gates.
 Safety boundary: the bump adds no execution path. The used
 surface is pinned below to the read-only allowlist, and no
 order/trade call name appears in any production module.
+
+v2.5.152 Bundle A (audit L2, deliberate logged guard change):
+the production scan is recursive — patterns/ is production, so
+a top-level-only glob let patterns/evil.py import MetaTrader5
+unseen — and getattr(mt5, ...)/getattr(MetaTrader5, ...)
+constructions fail the guard, since getattr(mt5, "order_"+"send")
+evaded the attribute scan. Non-production trees (tests,
+archive, data, logs, docs, static, caches) are excluded.
 """
 import ast
-import re
 import unittest
 from pathlib import Path
 
@@ -51,6 +58,20 @@ FORBIDDEN_TRADE_NAMES = (
     "order_send", "order_check", "positions_get", "orders_get",
     "TRADE_ACTION", ".Buy(", ".Sell(", ".Close(",
 )
+
+# Directories under the app root that are not production code.
+# Everything else recursive is production — patterns/ included.
+NON_PRODUCTION_DIRS = {
+    "tests", "archive", "__pycache__", "data", "logs", "docs",
+    "HELPING_DOCS", "static", "node_modules", ".git",
+}
+
+
+def production_py_files():
+    return sorted(
+        path for path in ROOT.rglob("*.py")
+        if not NON_PRODUCTION_DIRS.intersection(
+            path.relative_to(ROOT).parts[:-1]))
 
 
 class TestMetaTrader5Pin(unittest.TestCase):
@@ -83,32 +104,71 @@ class TestMetaTrader5Pin(unittest.TestCase):
 
 
 class TestUsedMt5Surface(unittest.TestCase):
-    def test_mt5_feed_surface_is_exactly_the_readonly_allowlist(self):
-        tree = ast.parse(
-            (ROOT / "mt5_feed.py").read_text(encoding="utf-8"))
-        used = {
-            node.attr for node in ast.walk(tree)
-            if isinstance(node, ast.Attribute)
-            and isinstance(node.value, ast.Name)
-            and node.value.id == "mt5"
-        }
+    def test_production_scan_is_recursive_and_covers_patterns(self):
+        files = production_py_files()
+        relative = {str(path.relative_to(ROOT)) for path in files}
+        self.assertIn("mt5_feed.py", relative)
+        # patterns/ is production and must be inside the scan.
+        self.assertTrue(any(name.startswith("patterns/")
+                            for name in relative), relative)
+        self.assertFalse(any(name.startswith(("tests/", "archive/"))
+                             for name in relative), relative)
+
+    def test_mt5_surface_is_exactly_the_readonly_allowlist(self):
+        used = set()
+        for path in production_py_files():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            used |= {
+                node.attr for node in ast.walk(tree)
+                if isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in ("mt5", "MetaTrader5")
+            }
         self.assertEqual(used, USED_MT5_SURFACE)
 
     def test_only_mt5_feed_imports_metatrader5(self):
         importers = []
-        for path in sorted(ROOT.glob("*.py")):
-            if re.search(r"^\s*(import MetaTrader5|from MetaTrader5)",
-                         path.read_text(encoding="utf-8"),
-                         re.MULTILINE):
-                importers.append(path.name)
+        for path in production_py_files():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                modules = []
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    modules = [node.module]
+                if any(module == "MetaTrader5"
+                       or module.startswith("MetaTrader5.")
+                       for module in modules):
+                    importers.append(str(path.relative_to(ROOT)))
         self.assertEqual(importers, ["mt5_feed.py"])
 
+    def test_no_getattr_evasion_of_the_mt5_surface(self):
+        # getattr(mt5, "order_" + "send") builds the forbidden
+        # name at runtime and evades every attribute/text scan;
+        # any getattr on the module object itself fails, whatever
+        # name it asks for. getattr on tick/account/info objects
+        # (mt5_feed.py) is unaffected.
+        offenders = []
+        for path in production_py_files():
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Name)
+                        and node.func.id == "getattr"
+                        and node.args
+                        and isinstance(node.args[0], ast.Name)
+                        and node.args[0].id in ("mt5", "MetaTrader5")):
+                    offenders.append(
+                        f"{path.relative_to(ROOT)}:{node.lineno}")
+        self.assertEqual(offenders, [])
+
     def test_no_order_or_trade_call_anywhere_in_production(self):
-        for path in sorted(ROOT.glob("*.py")):
+        for path in production_py_files():
             source = path.read_text(encoding="utf-8")
             for name in FORBIDDEN_TRADE_NAMES:
-                self.assertNotIn(name, source,
-                                 f"{name} in {path.name}")
+                self.assertNotIn(
+                    name, source,
+                    f"{name} in {path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

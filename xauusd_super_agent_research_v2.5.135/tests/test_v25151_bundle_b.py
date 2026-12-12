@@ -118,8 +118,9 @@ class RecordReadTests(HistoryTestCase):
 
     def test_missing_and_empty_history_are_honest(self):
         read = webhook_alerts.read_history(self.history)
+        # "truncated" added v2.5.152 Bundle A (bounded tail read).
         self.assertEqual(read, {"exists": False, "records": [],
-                                "corrupt": 0})
+                                "corrupt": 0, "truncated": False})
         self.assertFalse(self.history.exists())  # read creates nothing
         self.history.write_text("")
         read = webhook_alerts.read_history(self.history)

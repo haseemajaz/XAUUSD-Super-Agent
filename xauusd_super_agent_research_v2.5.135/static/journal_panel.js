@@ -76,13 +76,19 @@
   if(!description)return EMPTY_MESSAGE;
   return 'No cycles match this filter ('+description+') in the journal.';
  }
+ /* v2.5.152 Bundle A (audit B-I3): a future-dated heartbeat
+    (forward-then-corrected clock) keeps its negative age instead
+    of clamping to a reassuring '0s ago' — the panel says
+    'future-dated' so the wedge is visible, matching the windowed
+    reads that exclude such rows. */
  function heartbeatAgeSeconds(heartbeatUtc,nowMs){
   const t=Date.parse(heartbeatUtc);
   if(!Number.isFinite(t)||!Number.isFinite(nowMs))return null;
-  return Math.max(0,(nowMs-t)/1000);
+  return (nowMs-t)/1000;
  }
  function formatAge(seconds){
   if(seconds===null||!Number.isFinite(seconds))return '—';
+  if(seconds<0)return 'future-dated';
   if(seconds<60)return Math.floor(seconds)+'s ago';
   if(seconds<3600)return Math.floor(seconds/60)+'m ago';
   if(seconds<86400)return Math.floor(seconds/3600)+'h ago';
@@ -99,6 +105,7 @@
    case 'committed_after_recovery':return{label:'Committed after recovery',tone:'warn'};
    case 'recovered_incomplete':return{label:'Recovered incomplete',tone:'warn'};
    case 'staged':
+    if(ageSeconds!==null&&ageSeconds<0)return{label:'Staged — heartbeat future-dated',tone:'warn'};
     if(ageSeconds!==null&&ageSeconds>lease)return{label:'Staged — heartbeat stale',tone:'warn'};
     return{label:'In progress',tone:'muted'};
    default:return{label:String(state||'Unknown'),tone:'muted'};

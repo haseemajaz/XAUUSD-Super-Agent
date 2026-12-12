@@ -1,6 +1,6 @@
 # Test suite index (v2.5.151)
 
-Generated map of the 230 test modules in this directory to the
+Generated map of the 231 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -591,6 +591,21 @@ are closed by this decision.
   wheel headless; runtime behaviour still smoke-gated), only
   mt5_feed.py imports MetaTrader5, and no order/trade call name
   anywhere in production modules.
+
+## v2.5.152 programme bundles
+
+- Bundle A (hardening + B-I3): `test_v25152_bundle_a.py` +
+  `tests/journal_panel.test.cjs` — per-process webhook-history
+  prune temp (failed prune leaves none), error-length cap on
+  write/read + doctor truncation, bounded tail read with
+  truncated flag, crash-torn last line terminated before append;
+  parse-correct upper-bounded [since, now] journal/digest windows
+  (future/offset/garbage/naive rows excluded from windows, still
+  shown unwindowed; summary bound normalised, legacy naive bound
+  read as UTC); future-heartbeat cap (>1 day = garbage, reapable)
+  in both stores, caps pinned equal; panel future-dated wording.
+  L2 MT5 guard recursion + getattr-shape lives in
+  `test_v25151_bundle_d.py` (deliberate logged guard change).
 
 ## Consolidation status (updated v2.5.138, T6)
 
