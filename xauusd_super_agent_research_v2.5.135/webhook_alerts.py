@@ -877,9 +877,38 @@ def outcome_summary(path=None):
 OUTCOME_LIST_DEFAULT_LIMIT = 20
 OUTCOME_LIST_MAX_LIMIT = 100
 
+# The outcome list's time-window vocabulary (v2.5.155 Bundle B):
+# the same look-backs as the journal's JOURNAL_WINDOWS
+# (database.py) — 24h/7d/30d from the reader's clock — named
+# here rather than imported, so this module stays free of the
+# database import. A window bounds ts_utc inclusively below
+# and at the reader's clock above: a record exactly at the
+# bound is in, a future-dated record belongs to no past window
+# (the journal's _in_window discipline), and the unwindowed
+# list still shows every valid record, so history is never
+# silently dropped from the plain list.
+OUTCOME_WINDOWS = {"24h": timedelta(hours=24),
+                   "7d": timedelta(days=7),
+                   "30d": timedelta(days=30)}
+
+
+def _record_instant(record):
+    """The aware instant a history record stamps, or None.
+
+    read_history's whitelist already guarantees an aware,
+    parseable ts_utc, so None is unreachable from a genuine
+    read; it is the defensive branch for a record that did not
+    come through the whitelist, judged by instant, not string.
+    """
+    try:
+        stamp = datetime.fromisoformat(record["ts_utc"])
+    except (TypeError, ValueError, KeyError):
+        return None
+    return stamp if stamp.tzinfo is not None else None
+
 
 def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
-                    event=None):
+                    event=None, window=None, now=None):
     """Newest-first outcome records for the dashboard list.
 
     Reuses read_history — the same field whitelist, vocabularies
@@ -903,9 +932,27 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
     as ``event`` so the panel can verify the list it received is
     the list it asked for. Filtering selects records; it never
     rewrites one.
+
+    v2.5.155 Bundle B: optional ``window`` narrows the list to
+    one of OUTCOME_WINDOWS (None means all time); a window
+    outside the vocabulary is a caller error (ValueError), never
+    a silently unwindowed read. Window and event combine (both
+    predicates, limit applied after filtering). ``total``/``count``
+    then describe the windowed matching records only — still
+    tail-scoped, as before, with ``truncated`` disclosing the
+    cap — and the payload echoes the window as ``window`` plus
+    the exact bound it resolved to as ``since_utc`` (both null
+    when unwindowed), so the metadata cannot disagree with the
+    rows. ``now`` is the reader's clock (tests pin it to assert
+    exact boundary instants); omitted it is datetime.now(UTC).
     """
     if event is not None and event not in EVENT_VOCABULARY:
         raise ValueError(f"unknown outcome event: {event!r}")
+    if window is not None and window not in OUTCOME_WINDOWS:
+        raise ValueError(f"unknown outcome window: {window!r}")
+    reader_now = now if now is not None else datetime.now(timezone.utc)
+    since = (reader_now - OUTCOME_WINDOWS[window]) \
+        if window is not None else None
     try:
         bounded = max(1, min(int(limit), OUTCOME_LIST_MAX_LIMIT))
     except (TypeError, ValueError):
@@ -915,6 +962,10 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
         records = list(reversed(read["records"]))
         if event is not None:
             records = [r for r in records if r["event"] == event]
+        if since is not None:
+            records = [r for r in records
+                       if (instant := _record_instant(r)) is not None
+                       and since <= instant <= reader_now]
         return {
             "scope": OUTCOME_SCOPE,
             "available": True,
@@ -926,6 +977,9 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
             "truncated": read["truncated"],
             "limit": bounded,
             "event": event,
+            "window": window,
+            "since_utc": since.isoformat() if since is not None
+                         else None,
         }
     except Exception:
         return {
@@ -939,6 +993,9 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
             "truncated": False,
             "limit": bounded,
             "event": event,
+            "window": window,
+            "since_utc": since.isoformat() if since is not None
+                         else None,
         }
 
 

@@ -237,9 +237,19 @@ class LedgerTriggerTests(unittest.TestCase):
                     self.assertTrue(receiver.wait_for(2))
                     time.sleep(0.3)
                     events = [p["event"] for p in receiver.payloads()]
-                    self.assertEqual(events,
-                                     ["cycle_withheld", "cycle_recovered"])
-                    recovered = receiver.payloads()[1]
+                    # v2.5.155 Bundle B: the same L1 race Bundle A
+                    # fixed for the sibling test — the two
+                    # deliveries race on the receiver's threads,
+                    # the withheld notify dispatches on a delivery
+                    # thread, so the recovered POST can land
+                    # first. Both events firing exactly once each
+                    # is the contract; their arrival order is not,
+                    # so the recovered payload is picked by event,
+                    # not by position.
+                    self.assertCountEqual(
+                        events, ["cycle_withheld", "cycle_recovered"])
+                    recovered = [p for p in receiver.payloads()
+                               if p["event"] == "cycle_recovered"][0]
                     self.assertEqual(recovered["cycle_id"], "cyc-1")
                     self.assertEqual(recovered["store"], "super_agent.db")
                 finally:

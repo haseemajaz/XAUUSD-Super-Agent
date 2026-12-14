@@ -702,12 +702,21 @@ def api_webhook_outcomes():
     covers only the newest tail never pretends to be complete.
     Failure-isolated: an unexpected read failure reports
     available=False, never a 500. Routes 35 -> 36.
-    v2.5.154 Bundle B: optional ?event= narrows the list to one
-    event from EVENT_VOCABULARY (empty, repeated or unknown is a
-    400, same discipline as the journal ?state=); the payload echoes
-    the filter as "event" (null when unfiltered) so the panel can
-    verify the list it received is the list it asked for. Optional
-    ?format=csv renders the same filtered records as a
+    v2.5.155 Bundle B: optional ?window= narrows the list to one
+    of OUTCOME_WINDOWS (24h/7d/30d look-backs from the server
+    clock, bounding ts_utc inclusively below and at now above —
+    the journal's window discipline); empty, repeated or unknown
+    is a 400, same discipline as ?event=. Window and event
+    combine, and limit applies after both filters. The payload
+    echoes the window as "window" plus the exact bound it
+    resolved to as "since_utc" (both null when unwindowed), so
+    the panel can verify the list it received is the list it
+    asked for; total/count describe the windowed matching
+    records in the bounded tail read only, with truncated still
+    disclosing the cap. The CSV form takes the same window, so
+    its headers and truncation marker describe the same
+    windowed matching set.
+    Optional ?format=csv renders the same filtered records as a
     spreadsheet-safe CSV download following the journal CSV pattern
     exactly (formula-injection escaping, truncation stated in
     X-Outcomes-* headers and a trailing marker row, never silent);
@@ -721,6 +730,7 @@ def api_webhook_outcomes():
         OUTCOME_LIST_DEFAULT_LIMIT as _list_default,
         OUTCOME_LIST_MAX_LIMIT as _list_max,
         OUTCOME_SCOPE as _outcome_scope,
+        OUTCOME_WINDOWS as _outcome_windows,
         recent_outcomes as _recent_outcomes)
     formats = request.args.getlist("format")
     if len(formats) > 1:
@@ -738,6 +748,14 @@ def api_webhook_outcomes():
     if event is not None and event not in _event_vocab:
         return jsonify({"error": "unknown outcome event",
                         "allowed_events": list(_event_vocab)}), 400
+    windows = request.args.getlist("window")
+    if len(windows) > 1:
+        return jsonify({"error": "window must be given at most once",
+                        "allowed_windows": list(_outcome_windows)}), 400
+    window = windows[0] if windows else None
+    if window is not None and window not in _outcome_windows:
+        return jsonify({"error": "unknown outcome window",
+                        "allowed_windows": list(_outcome_windows)}), 400
     raw_limits = request.args.getlist("limit")
     if len(raw_limits) > 1:
         return jsonify({"error": "limit must be given at most once"}), 400
@@ -758,7 +776,8 @@ def api_webhook_outcomes():
     if fmt == "csv":
         from outcome_csv import InvalidOutcomeExport, outcome_csv
         try:
-            payload = _recent_outcomes(limit=limit, event=event)
+            payload = _recent_outcomes(limit=limit, event=event,
+                                       window=window)
             if not payload.get("available"):
                 return jsonify(
                     {"error": "Outcome history could not be read; "
@@ -792,7 +811,8 @@ def api_webhook_outcomes():
             },
         )
     try:
-        return jsonify(_recent_outcomes(limit=limit, event=event))
+        return jsonify(_recent_outcomes(limit=limit, event=event,
+                                        window=window))
     except Exception:
         return jsonify({
             "scope": _outcome_scope,
@@ -805,6 +825,8 @@ def api_webhook_outcomes():
             "truncated": False,
             "limit": limit,
             "event": event,
+            "window": window,
+            "since_utc": None,
         })
 
 

@@ -70,12 +70,17 @@ class RecentOutcomesTests(HistoryCase):
         self.write(first, second, third, extra="garbage SECRETTOKEN\n")
         payload = webhook_alerts.recent_outcomes(self.history)
         # v2.5.154 Bundle B: the payload echoes the event filter
-        # (None when unfiltered).
+        # (None when unfiltered). v2.5.155 Bundle B: it also
+        # echoes the window filter and its bound (both None when
+        # unwindowed).
         self.assertEqual(
             set(payload),
             {"scope", "available", "exists", "records", "count",
-             "total", "corrupt", "truncated", "limit", "event"})
+             "total", "corrupt", "truncated", "limit", "event",
+             "window", "since_utc"})
         self.assertIsNone(payload["event"])
+        self.assertIsNone(payload["window"])
+        self.assertIsNone(payload["since_utc"])
         self.assertEqual(payload["scope"], "scanner_and_web")
         self.assertTrue(payload["available"])
         self.assertTrue(payload["exists"])

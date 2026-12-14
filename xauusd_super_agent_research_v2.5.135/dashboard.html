@@ -300,9 +300,16 @@
         <button type="button" class="journal-filter" data-outcome-event="webhook_test" aria-pressed="false">webhook_test</button>
         <button type="button" class="journal-filter" data-outcome-event="webhook" aria-pressed="false">webhook</button>
       </div>
-      <p class="journal-export"><a class="journal-download" id="webhook-outcomes-download" href="/api/webhook/outcomes?format=csv&amp;limit=100" download>Download CSV</a> <span class="journal-export-note">up to 100 outcomes matching the current event filter; any truncation is marked in the file</span></p>
+      <div class="journal-filters" role="group" aria-label="Filter recent outcomes by time window">
+        <button type="button" class="journal-filter" data-outcome-window="" aria-pressed="true">All time</button>
+        <button type="button" class="journal-filter" data-outcome-window="24h" aria-pressed="false">Last 24 hours</button>
+        <button type="button" class="journal-filter" data-outcome-window="7d" aria-pressed="false">Last 7 days</button>
+        <button type="button" class="journal-filter" data-outcome-window="30d" aria-pressed="false">Last 30 days</button>
+      </div>
+      <p class="journal-export"><a class="journal-download" id="webhook-outcomes-download" href="/api/webhook/outcomes?format=csv&amp;limit=100" download>Download CSV</a> <span class="journal-export-note">up to 100 outcomes matching the current event and time-window filters; any truncation is marked in the file</span></p>
       <p class="webhook-detail" id="webhook-outcomes-note" hidden>Loading recent outcomes…</p>
       <ul class="webhook-outcome-list" id="webhook-outcome-list" hidden></ul>
+      <p class="journal-export"><button type="button" class="journal-filter" id="webhook-outcomes-show-more" hidden>Show more</button></p>
       <p class="webhook-scope" id="webhook-scope">Configuration above: web app only (environment configuration). Scanner --webhook-url / --webhook-events flags are separate and not shown; setup_admitted is scanner-only and is never sent by the web app. Recorded outcomes cover both the scanner and the web app, which append to the same history file.</p>
     </section>
 

@@ -767,6 +767,28 @@ are closed by this decision.
   exact-filter assertions expect it, and the v2.5.150 panel
   wiring test expects the four-argument buildCyclesUrl call.
 
+- Bundle B (outcome-history window filter + show-more):
+  `test_v25155_bundle_b.py` + `tests/webhook_status.test.cjs`
+  — `?window=` (24h/7d/30d, the journal's window discipline:
+  inclusive below and at now above, future-dated records in no
+  past window; empty, repeated or unknown -> 400) on the
+  outcomes route for JSON and CSV, combining with `?event=` and
+  `?limit=`; the payload echoes the window and the exact bound
+  as `window`/`since_utc` (both null when unwindowed), and
+  total/count plus the CSV headers/marker describe the windowed
+  matching set in the bounded tail read. The panel gains
+  time-window chips (persisted, validated, like the event
+  chips) and a "show more" button that fetches limit=100 on
+  demand, bounded at the route's 100-row cap (no pagination
+  past it); the CSV link mirrors the window and event
+  selection. Deliberate logged seam changes: the v2.5.153
+  payload-shape test now asserts the `window`/`since_utc`
+  keys (both null unwindowed); the v2.5.146 ledger-trigger
+  test now asserts the withheld/recovered pair as a multiset
+  and picks the recovered payload by event — the same L1
+  arrival-order race Bundle A fixed for its sibling test,
+  which flaked in this bundle's full-suite run.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
