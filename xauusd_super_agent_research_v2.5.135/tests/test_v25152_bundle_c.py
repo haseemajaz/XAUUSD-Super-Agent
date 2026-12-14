@@ -185,6 +185,12 @@ class CyclesRouteSummaryTests(unittest.TestCase):
                              lambda: {"windows": {}, "streaks":
                                       {"ready": 0, "withheld": 0},
                                       "excluded": 0}):
+            # v2.5.155 Bundle A (audit M1): trends is computed
+            # only when asked — the plain call carries no trends
+            # any more, so the trends assertion asks for it, and
+            # the cache is reset so no earlier fake payload can
+            # leak into this request.
+            self.server._reset_trends_cache()
             resp = self.client.get(f"/api/system/cycles{query}")
         return resp, calls
 
@@ -192,7 +198,7 @@ class CyclesRouteSummaryTests(unittest.TestCase):
         rules = [r for r in self.server.app.url_map.iter_rules()
                  if r.endpoint != "static"]
         self.assertEqual(len(rules), 36)
-        resp, _calls = self._get("")
+        resp, _calls = self._get("?trends=1")
         self.assertEqual(resp.status_code, 200)
         payload = resp.get_json()
         self.assertEqual(payload["count"], 1)

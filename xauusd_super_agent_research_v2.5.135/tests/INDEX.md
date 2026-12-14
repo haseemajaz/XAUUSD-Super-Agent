@@ -1,6 +1,6 @@
 # Test suite index (v2.5.154)
 
-Generated map of the 240 test modules in this directory to the
+Generated map of the 241 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -735,6 +735,37 @@ are closed by this decision.
   as the doctor does (audit I1). Deliberate logged seam
   change: the v2.5.152 digest tests now assert the zero-filled
   by-event wording.
+
+## v2.5.155 programme bundles
+
+- Bundle A (honesty + cost): `test_v25155_bundle_a.py` +
+  `tests/journal_panel.test.cjs` — the cycles route computes
+  summary.trends only when asked (`?trends=1`, empty/repeated/
+  unknown -> 400, JSON-only) and caches the computed payload
+  server-side for one poll interval (30s), so the default poll
+  executes no trends query at all (cost regression test on a
+  10,000-row journal: two asked polls execute exactly one
+  trends query; EXPLAIN QUERY PLAN still reports SCAN, so the
+  saving is demand + cache, not an index); the panel asks on a
+  slower cadence (every 4th 30s refresh) and keeps the last
+  fetched aggregate for up to 5 minutes. The flaky
+  arrival-order assertion in `test_v25146_bundle_a.py` now
+  asserts the multiset; the excluded-row wording names its
+  bounded-read scope ("within the served windows") in the
+  panel and the digest; a run with no streak age renders no
+  line in the panel and "unavailable" in the digest; the
+  streak walk is time-ordered (started_utc DESC, rowid DESC
+  tiebreak). Deliberate logged seam changes: the v2.5.152
+  route fake resets the trends cache per request and its
+  trends assertion asks ?trends=1; the v2.5.153 RouteTrendsTests
+  ask ?trends=1 and reset the cache in setUp, and its panel
+  wiring test now asserts trendLine(lastTrends) (the panel
+  renders the retained aggregate between its slower trends
+  fetches); the v2.5.154 digest test asserts the new excluded
+  wording; the panel Node tests carry an age on run payloads.
+  The filter echo gains "trends", so the v2.5.149 and v2.5.151
+  exact-filter assertions expect it, and the v2.5.150 panel
+  wiring test expects the four-argument buildCyclesUrl call.
 
 ## Consolidation status (updated v2.5.138, T6)
 

@@ -18,10 +18,14 @@
  function windowLabel(window){
   return FILTER_WINDOWS.includes(window)&&window?WINDOW_LABELS[window]:'';
  }
- function buildCyclesUrl(state,limit,window){
+ function buildCyclesUrl(state,limit,window,trends){
   const params=new URLSearchParams();
   if(FILTER_STATES.includes(state)&&state)params.set('state',state);
   if(FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
+  /* v2.5.155 Bundle A (audit M1): trends is asked for only when
+     the caller says so — the server computes the aggregation
+     only on ?trends=1, so the 30s row poll pays no scan. */
+  if(trends)params.set('trends','1');
   const n=Number.isSafeInteger(limit)?Math.max(1,Math.min(limit,500)):20;
   params.set('limit',String(n));
   return '/api/system/cycles?'+params.toString();
@@ -163,9 +167,15 @@
      over a day old is the latest run, not a current one — the
      panel says so instead of calling a stale run current. A
      missing or malformed age renders no line rather than
-     invented wording. */
+     invented wording. v2.5.155 Bundle A (audit I2): that now
+     holds for a missing age too — a run with no age renders no
+     line at all, not "Current run". The genuine server always
+     sends an age when a run exists, so a missing age means a
+     tampered or mismatched payload. A missing age with no run
+     is fine: "No current run." claims nothing about an age. */
   const age=trends.streak_newest_age_seconds===undefined?null:trends.streak_newest_age_seconds;
   if(age!==null&&(!Number.isSafeInteger(age)||age<0))return '';
+  if((streaks.ready>0||streaks.withheld>0)&&age===null)return '';
   let run='No current run.';
   if(streaks.ready>0||streaks.withheld>0){
    const kind=streaks.ready>0?'ready':'withheld';
@@ -175,7 +185,12 @@
    if(label==='Latest run')run+=' (newest cycle '+formatAge(age)+').';
   }
   let line='Trends (each window vs the prior window of the same length): '+parts.join('; ')+'. '+run;
-  if(Number.isSafeInteger(trends.excluded)&&trends.excluded>0)line+=' ('+trends.excluded+' future-dated or unreadable row(s) excluded from trends.)';
+  /* v2.5.155 Bundle A (audit L2): excluded counts only the
+     future/unparseable rows the bounded read sees — rows
+     outside the served windows are not counted — so the
+     wording says so instead of reading as a whole-journal
+     count. */
+  if(Number.isSafeInteger(trends.excluded)&&trends.excluded>0)line+=' ('+trends.excluded+' future-dated or unreadable row(s) excluded from trends within the served windows.)';
   return line;
  }
  function summarise(cycles,nowMs,leaseSeconds){
@@ -201,6 +216,15 @@
   let filterWindow='';
   try{filterWindow=storedFilterWindow(localStorage.getItem(WINDOW_STORAGE_KEY));}catch(error){filterWindow='';}
   const guard=createRefreshGuard();
+  /* v2.5.155 Bundle A (audit M1): trends is a slow-moving
+     aggregate, so the panel asks for it only on the first
+     refresh and every fourth one after that — every 2 minutes
+     against the 30s row poll — and keeps the last fetched
+     aggregate for up to 5 minutes so the line does not flicker
+     in and out between trends fetches. Older than that it
+     drops rather than going stale. */
+  let refreshCount=0;
+  let lastTrends=null,lastTrendsAt=0;
   /* Both chip groups share the wiring: validated value, aria-pressed
      on exactly the active chip, persisted choice, then refresh —
      the refresh guard makes a slow earlier response harmless. */
@@ -232,9 +256,11 @@
    const token=guard.next();
    const requestedFilter=filterState;
    const requestedWindow=filterWindow;
+   refreshCount+=1;
+   const wantTrends=refreshCount%4===1;
    let data=null;
    try{
-    const response=await fetch(buildCyclesUrl(requestedFilter,20,requestedWindow),{method:'GET',cache:'no-store'});
+    const response=await fetch(buildCyclesUrl(requestedFilter,20,requestedWindow,wantTrends),{method:'GET',cache:'no-store'});
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
    if(stopped||!guard.isCurrent(token))return;
@@ -249,7 +275,8 @@
    const view=summarise(data.cycles,now,lease);
    const description=filterDescription(requestedFilter,requestedWindow);
    const counts=summaryLine(data,requestedFilter,requestedWindow);
-   const trends=trendLine(data.summary&&data.summary.trends);
+   if(data.summary&&data.summary.trends){lastTrends=data.summary.trends;lastTrendsAt=now;}
+   const trends=(lastTrends&&now-lastTrendsAt<=300000)?trendLine(lastTrends):'';
    if(view.empty){
     summary.textContent=(description?'No cycles match this filter.':'No cycles yet.')+(counts?' '+counts:'')+(trends?' '+trends:'');
     rows.replaceChildren();empty.hidden=false;empty.textContent=emptyMessage(requestedFilter,requestedWindow);caption.hidden=true;

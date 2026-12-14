@@ -282,7 +282,10 @@ class TestCyclesRouteCsv(unittest.TestCase):
                           "filter", "lease_seconds"})
         self.assertEqual(plain_payload["filter"],
                          {"state": None, "limit": 20, "window": None,
-                          "since_utc": None})
+                          "since_utc": None,
+                          # v2.5.155 Bundle A (audit M1): the
+                          # filter echo now carries trends.
+                          "trends": False})
         self.assertEqual(plain_calls, explicit_calls)
         self.assertEqual(plain_calls[0][0], "recent")
 

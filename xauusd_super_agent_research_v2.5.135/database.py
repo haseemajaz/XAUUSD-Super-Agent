@@ -1209,7 +1209,9 @@ def journal_trends(now=None):
     journal as it grows; and the streak walk is bounded to the
     longest served window (30d) — a run whose newest row is older
     than that reports no streak, and a run that reaches back
-    past it is capped there. ``streak_newest_age_seconds`` is the
+    past it is capped there. The walk is time-ordered by
+    started_utc (rowid breaks ties), so an out-of-order insert
+    cannot invert the run (v2.5.155 Bundle A, audit I3). ``streak_newest_age_seconds`` is the
     age in seconds of the newest row in the streak (None when
     there is no streak), so the panel can say "Latest run" for a
     run that is no longer current instead of calling it current.
@@ -1241,7 +1243,7 @@ def journal_trends(now=None):
     with _read_connection() as conn:
         rows = conn.execute(
             "SELECT state,started_utc FROM scan_cycles WHERE "
-            + clause + " ORDER BY rowid DESC",
+            + clause + " ORDER BY started_utc DESC, rowid DESC",
             prefilter_params).fetchall()
     for row in rows:
         state, started = row["state"], row["started_utc"]
@@ -1268,6 +1270,14 @@ def journal_trends(now=None):
         # walk is also bounded to the longest served window: the
         # first row older than it ends the run, so a stale run
         # can neither be reported nor extended (audit L1).
+        # v2.5.155 Bundle A (audit I3): the walk is time-ordered
+        # (started_utc DESC, rowid DESC as the tiebreak for two
+        # rows sharing a stamp) instead of rowid-ordered, so a
+        # backfilled or clock-skewed insert cannot invert the
+        # reported run. The sort is over the prefiltered subset
+        # only, so it adds no scan to the M1 cost work; rows the
+        # strict parser rejects still sort by their stored text
+        # but are excluded above before the walk sees them.
         if streak_done:
             continue
         if instant < streak_cutoff:

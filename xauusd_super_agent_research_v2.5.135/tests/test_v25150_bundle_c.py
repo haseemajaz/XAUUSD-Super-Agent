@@ -222,8 +222,11 @@ class TestCyclesRouteWindow(unittest.TestCase):
         self.assertIn("WINDOW_STORAGE_KEY", js)
         self.assertIn("storedFilterWindow", js)
         # The window rides the same race-guarded refresh.
+        # v2.5.155 Bundle A (audit M1): the refresh now also
+        # passes wantTrends — trends is asked for only every
+        # fourth refresh.
         self.assertIn("buildCyclesUrl(requestedFilter,20,"
-                      "requestedWindow)", js)
+                      "requestedWindow,wantTrends)", js)
         self.assertIn("guard.isCurrent(token)", js)
 
 

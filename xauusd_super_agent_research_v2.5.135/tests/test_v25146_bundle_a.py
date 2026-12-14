@@ -325,8 +325,14 @@ class DatabaseTriggerTests(unittest.TestCase):
                         "srv-1", "scanner.db", receiver.url))
                 self.assertTrue(receiver.wait_for(2))
                 events = [p["event"] for p in receiver.payloads()]
-                self.assertEqual(events,
-                                 ["cycle_withheld", "cycle_recovered"])
+                # v2.5.155 Bundle A (audit L1): the two deliveries
+                # race on the receiver's threads — the withheld
+                # notify dispatches on a delivery thread, so the
+                # recovered POST can land first. Both events
+                # firing exactly once each is the contract; their
+                # arrival order is not.
+                self.assertCountEqual(
+                    events, ["cycle_withheld", "cycle_recovered"])
         finally:
             receiver.close()
 

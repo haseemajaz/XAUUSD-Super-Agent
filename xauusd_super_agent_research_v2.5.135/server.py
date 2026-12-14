@@ -808,6 +808,37 @@ def api_webhook_outcomes():
         })
 
 
+# v2.5.155 Bundle A (audit M1): the trends aggregation still
+# full-scans in SQLite — julianday() on the column defeats any
+# plain index, and there is no schema change this cycle — so it is
+# no longer paid on every cycles poll. The route computes trends
+# only when asked (?trends=1), and a computed payload is cached
+# server-side for one poll interval (30s), so the panel's slower
+# trends cadence and any concurrent dashboard poll share one
+# scan. Only successful payloads are cached; a failed read is
+# never cached, and the reset helper exists for the tests (a
+# cached payload must not leak across test cases that patch
+# journal_trends).
+_TRENDS_CACHE_TTL_SECONDS = 30.0
+_trends_cache = {"payload": None, "at": None}
+
+
+def _cached_journal_trends():
+    now = time.monotonic()
+    if _trends_cache["at"] is not None \
+            and now - _trends_cache["at"] < _TRENDS_CACHE_TTL_SECONDS:
+        return _trends_cache["payload"]
+    payload = journal_trends()
+    _trends_cache["payload"] = payload
+    _trends_cache["at"] = now
+    return payload
+
+
+def _reset_trends_cache():
+    _trends_cache["payload"] = None
+    _trends_cache["at"] = None
+
+
 @app.route("/api/system/cycles")
 def api_system_cycles():
     """Read-only scan-cycle journal (v2.5.142, FE2).
@@ -819,7 +850,10 @@ def api_system_cycles():
     and the mutating-request guard keep their existing posture — this
     route adds no write surface and exposes no account identity (the
     v2.5.149 ?state=/?limit= and v2.5.150 ?window= params only narrow
-    the read; the journal's owner field is a process label).
+    the read; the journal's owner field is a process label). The
+    v2.5.155 ?trends=1 param asks for summary.trends; without it the
+    trends aggregation is not computed at all (its SQLite scan is
+    paid only on demand, cached for one poll interval).
     """
     if not DB_AVAILABLE: return jsonify({"error": "DB not available"}), 503
     # v2.5.149: optional ?state= exact-state filter and ?limit= page
@@ -892,10 +926,32 @@ def api_system_cycles():
         if limit < 1:
             return jsonify({"error": "limit must be at least 1"}), 400
         limit = min(limit, 500)
+    # v2.5.155 Bundle A (audit M1): optional ?trends=1 asks for
+    # summary.trends. The default is no trends — the aggregation
+    # full-scans the journal in SQLite, so it is computed only
+    # when asked and then cached for one poll interval (see
+    # _cached_journal_trends). The same strictness as the other
+    # params: empty, repeated or anything but 0/1 is a 400, never
+    # a silently uncomputed or silently computed read. ?trends=0
+    # is an explicit decline, the same as omitting it.
+    raw_trends = request.args.getlist("trends")
+    if len(raw_trends) > 1:
+        return jsonify({"error": "trends must be given at most once",
+                        "allowed_trends": ["0", "1"]}), 400
+    if raw_trends and raw_trends[0] not in ("0", "1"):
+        return jsonify({"error": "unknown trends value",
+                        "allowed_trends": ["0", "1"]}), 400
+    want_trends = bool(raw_trends) and raw_trends[0] == "1"
     now = datetime.now(timezone.utc)
     since_utc = (now - JOURNAL_WINDOWS[window]).isoformat() \
         if window is not None else None
     if fmt == "csv":
+        # v2.5.155 Bundle A: trends is JSON-only — a CSV export
+        # has no trends section, so asking for it there is a 400
+        # rather than a silently ignored parameter.
+        if want_trends:
+            return jsonify({"error": "trends is only available "
+                            "with format=json"}), 400
         from journal_csv import InvalidJournalExport, journal_csv
         try:
             cycles, total = recent_cycles_with_total(
@@ -929,10 +985,16 @@ def api_system_cycles():
     # Failure-isolated like the Bundle B webhook summary: a trends
     # read that fails (unverified profile, unreadable journal)
     # reports null rather than 500ing the rows the panel needs.
-    try:
-        trends = journal_trends()
-    except Exception:
-        trends = None
+    # v2.5.155 Bundle A (audit M1): trends is computed only when
+    # asked (?trends=1) and cached for one poll interval — the
+    # default call pays no scan at all, and a failed read is
+    # never cached, so a later ask retries the read.
+    trends = None
+    if want_trends:
+        try:
+            trends = _cached_journal_trends()
+        except Exception:
+            trends = None
     try:
         cycles, total, by_state = recent_cycles_with_summary(
             limit, state=state, since_utc=since_utc)
@@ -950,7 +1012,8 @@ def api_system_cycles():
             "trends": trends,
         },
         "filter": {"state": state, "limit": limit,
-                   "window": window, "since_utc": since_utc},
+                   "window": window, "since_utc": since_utc,
+                   "trends": want_trends},
         "lease_seconds": int(DEFAULT_CYCLE_LEASE_SECONDS),
         "generated_at": now.isoformat(),
     })

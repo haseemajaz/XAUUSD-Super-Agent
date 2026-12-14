@@ -350,6 +350,13 @@ class RouteTrendsTests(unittest.TestCase):
         cls.server = server
         cls.client = server.app.test_client()
 
+    def setUp(self):
+        # v2.5.155 Bundle A (audit M1): trends is cached for one
+        # poll interval, so each test starts from an empty cache
+        # — a payload cached by an earlier test must not answer
+        # a request whose journal_trends is patched differently.
+        self.server._reset_trends_cache()
+
     def test_payload_carries_trends(self):
         canned = {"windows": {"24h": {"current_total": 3,
                                        "prior_total": 1}},
@@ -364,7 +371,9 @@ class RouteTrendsTests(unittest.TestCase):
                              "recent_cycles_with_summary", fake), \
                 patch.object(self.server, "journal_trends",
                              lambda: canned):
-            resp = self.client.get("/api/system/cycles")
+            # v2.5.155 Bundle A (audit M1): trends is computed
+            # only when asked — the request asks with ?trends=1.
+            resp = self.client.get("/api/system/cycles?trends=1")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.get_json()["summary"]["trends"], canned)
 
@@ -381,7 +390,10 @@ class RouteTrendsTests(unittest.TestCase):
                 patch.object(self.server,
                              "recent_cycles_with_summary", fake), \
                 patch.object(self.server, "journal_trends", boom):
-            resp = self.client.get("/api/system/cycles")
+            # v2.5.155 Bundle A (audit M1): as above — the
+            # request asks with ?trends=1, so the failure is
+            # exercised and isolated to null.
+            resp = self.client.get("/api/system/cycles?trends=1")
         self.assertEqual(resp.status_code, 200)
         payload = resp.get_json()
         self.assertIsNone(payload["summary"]["trends"])
@@ -513,7 +525,11 @@ class PanelAndDocsTests(unittest.TestCase):
         self.assertIn("Current run", js)
         self.assertIn("Latest run", js)
         self.assertIn("streak_newest_age_seconds", js)
-        self.assertIn("trendLine(data.summary", js)
+        # v2.5.155 Bundle A (audit M1): the panel renders the
+        # last fetched aggregate — it asks for trends only every
+        # fourth refresh, so the line is kept between fetches
+        # instead of flickering in and out.
+        self.assertIn("trendLine(lastTrends)", js)
         self.assertNotIn("innerHTML", js)
 
     def test_docs_explain_trends_retention_and_prune_flag(self):

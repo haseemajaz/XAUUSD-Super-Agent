@@ -128,7 +128,10 @@ class TestCyclesRouteParams(unittest.TestCase):
         # filter metadata gained window/since_utc in v2.5.150 Bundle C
         self.assertEqual(payload["filter"],
                          {"state": "recovered_incomplete", "limit": 50,
-                          "window": None, "since_utc": None})
+                          "window": None, "since_utc": None,
+                          # v2.5.155 Bundle A (audit M1): the
+                          # filter echo now carries trends.
+                          "trends": False})
         self.assertEqual(payload["cycles"][0]["state"],
                          "recovered_incomplete")
 
@@ -138,7 +141,10 @@ class TestCyclesRouteParams(unittest.TestCase):
         self.assertEqual(calls, [(20, None, None)])
         self.assertEqual(resp.get_json()["filter"],
                          {"state": None, "limit": 20,
-                          "window": None, "since_utc": None})
+                          "window": None, "since_utc": None,
+                          # v2.5.155 Bundle A (audit M1): the
+                          # filter echo now carries trends.
+                          "trends": False})
 
     def test_limit_is_capped(self):
         resp, calls = self._get("?limit=99999")

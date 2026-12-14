@@ -392,24 +392,32 @@ def render_html(summary):
         ready = streaks.get("ready")
         withheld = streaks.get("withheld")
         age = trends.get("streak_newest_age_seconds")
+        # v2.5.155 Bundle A (audit I2): a run with no age is
+        # malformed — the genuine server always sends an age
+        # when a run exists, so a missing age means a tampered
+        # or mismatched payload, and the digest must not call
+        # it "Current run" the way the old else-branch did.
+        # (No run with no age is fine: "No current run."
+        # claims nothing about an age.)
+        if isinstance(ready, int) and ready > 0:
+            kind, count = "ready", ready
+        elif isinstance(withheld, int) and withheld > 0:
+            kind, count = "withheld", withheld
+        else:
+            kind, count = None, 0
         if window_parts is None \
                 or not isinstance(ready, int) or ready < 0 \
                 or not isinstance(withheld, int) or withheld < 0 \
                 or (age is not None
-                    and (not isinstance(age, int) or age < 0)):
+                    and (not isinstance(age, int) or age < 0)) \
+                or (kind is not None and age is None):
             parts.append("<p>Journal trends unavailable in this "
                          "digest (the trends payload was malformed)."
                          "</p>")
         else:
-            if ready > 0:
-                kind, count = "ready", ready
-            elif withheld > 0:
-                kind, count = "withheld", withheld
-            else:
-                kind, count = None, 0
             if kind is None:
                 run = "No current run."
-            elif age is not None and age > 86400:
+            elif age > 86400:
                 run = (f"Latest run: {count} {kind} in a row "
                        f"(newest cycle {age // 86400}d ago).")
             else:
@@ -419,8 +427,13 @@ def render_html(summary):
                       + "; ".join(window_parts) + ". " + run)
             excluded = trends.get("excluded")
             if isinstance(excluded, int) and excluded > 0:
+                # v2.5.155 Bundle A (audit L2): excluded counts
+                # only the rows the bounded read sees, so the
+                # wording says within the served windows instead
+                # of reading as a whole-journal count.
                 detail += (f" ({excluded} future-dated or "
-                           "unreadable row(s) excluded from trends.)")
+                           "unreadable row(s) excluded from trends "
+                           "within the served windows.)")
             parts.append(detail + "</p>")
     history = summary.get("webhook_history")
     parts.append("<h2>Webhook alerts (this period)</h2>")

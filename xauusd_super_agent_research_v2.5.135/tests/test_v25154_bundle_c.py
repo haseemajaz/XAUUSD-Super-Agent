@@ -101,8 +101,12 @@ class DigestTrendsTests(unittest.TestCase):
         self.assertIn("last 24 hours: 3 cycles (prior 0)",
                       rendered)
         self.assertIn("Current run: 2 ready in a row.", rendered)
+        # v2.5.155 Bundle A (audit L2): the excluded wording now
+        # names its bounded-read scope — rows outside the served
+        # windows are not counted.
         self.assertIn("1 future-dated or unreadable row(s) "
-                      "excluded from trends.", rendered)
+                      "excluded from trends within the served "
+                      "windows.", rendered)
 
     def test_digest_stale_run_is_latest_run(self):
         now = datetime.now(timezone.utc)
