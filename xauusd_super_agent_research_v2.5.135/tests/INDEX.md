@@ -822,6 +822,17 @@ are closed by this decision.
   row-count assertion counts the data-row shape (the marker now
   names the event too).
 
+- Bundle C (doctor trends split): `test_v25156_bundle_c.py` —
+  the doctor's journal-trends line renders the per-window
+  ready/withheld split from the same by-state bucket the digest
+  renders (same _window_split logic, kept as a local copy so
+  doctor_cli stays standalone; 'other' states named per window,
+  never echoed), keeping totals/prior/run/age/excluded wording
+  and the WARN/PASS posture unchanged. A malformed bucket
+  renders the line unavailable, never a zero split. Deliberate
+  logged seam changes: the v2.5.155 doctor tests now assert the
+  split wording instead of the totals-only wording.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

@@ -207,12 +207,15 @@ class DoctorTrendsTests(_DbCase):
             line = doctor_cli.check_journal_trends(folder, now=NOW)
             self.assertEqual(line["status"], doctor_cli.PASS)
             detail = line["detail"]
-            self.assertIn("last 24 hours: 3 cycles (prior 0)",
+            self.assertIn("last 24 hours: 3 cycles (2 ready, "
+                          "1 withheld; prior 0)",
                           detail)
             # The 10-day-old row sits in the 7d prior window
             # ([14d, 7d)), so the 7d prior is 1, not 0.
-            self.assertIn("last 7 days: 4 cycles (prior 1)", detail)
-            self.assertIn("last 30 days: 5 cycles (prior 0)", detail)
+            self.assertIn("last 7 days: 4 cycles (2 ready, "
+                          "2 withheld; prior 1)", detail)
+            self.assertIn("last 30 days: 5 cycles (3 ready, "
+                          "2 withheld; prior 0)", detail)
             self.assertIn("Current run: 2 ready in a row.", detail)
             # The doctor reads the whole journal, so its excluded
             # count is the whole-journal count and carries no
@@ -253,7 +256,8 @@ class DoctorTrendsTests(_DbCase):
             self.assertIn("No current run.", line["detail"])
             # The 40-day-old row is outside every current window
             # but inside the 30d prior window ([60d, 30d)).
-            self.assertIn("last 30 days: 0 cycles (prior 1)",
+            self.assertIn("last 30 days: 0 cycles (0 ready, "
+                          "0 withheld; prior 1)",
                           line["detail"])
 
     def test_excluded_counts_whole_journal_not_bounded_read(self):

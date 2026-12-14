@@ -480,6 +480,34 @@ def _journal_store_line(path, label, now):
     return text, warn
 
 
+def _window_split(bucket):
+    """(ready, withheld, other) for one window's by-state bucket.
+
+    Same logic as digest_cli._window_split (v2.5.155 Bundle C):
+    ready is committed + committed_after_recovery, withheld is
+    recovered_incomplete + staged — the same split the streak
+    walk uses — and anything outside the vocabulary counts under
+    "other", never upgraded. Returns None when the bucket is
+    malformed (a named count missing or negative), so the caller
+    renders the line unavailable instead of invented numbers.
+    Kept as a local copy, not an import, so doctor_cli stays a
+    standalone CLI over its own read-only --data-dir read.
+    """
+    if not isinstance(bucket, dict):
+        return None
+    values = []
+    for key in ("committed", "committed_after_recovery",
+                "recovered_incomplete", "staged"):
+        value = bucket.get(key)
+        if not isinstance(value, int) or value < 0:
+            return None
+        values.append(value)
+    other = bucket.get("other", 0)
+    if not isinstance(other, int) or other < 0:
+        return None
+    return (values[0] + values[1], values[2] + values[3], other)
+
+
 def check_journal(data_dir, now=None):
     """Scan-cycle journal line for both stores (v2.5.152 C).
 
@@ -512,7 +540,11 @@ def check_journal_trends(data_dir, now=None):
     fed by the doctor's own read-only URI against --data-dir
     (the database module's journal_trends() reads the app's
     configured path and would ignore --data-dir, exactly as the
-    journal and coverage checks note).
+    journal and coverage checks note). v2.5.156 Bundle C (audit
+    L1): each window also shows its ready/withheld split from
+    the same by-state bucket the digest renders, so the doctor
+    and the digest agree per window; the prior window stays a
+    total, as before.
 
     The doctor is a one-shot CLI, not a 30s poll, so computing
     trends here pays no per-poll cost and does not touch the
@@ -572,9 +604,30 @@ def check_journal_trends(data_dir, now=None):
     window_parts = []
     for name, label in labels.items():
         window = trends["windows"][name]
-        window_parts.append(
-            f"{label}: {window['current_total']} cycles "
-            f"(prior {window['prior_total']})")
+        # v2.5.156 Bundle C (audit L1): each window shows its
+        # ready/withheld split, not just its total — the split
+        # already exists in the aggregation's by-state bucket,
+        # the same _window_split logic the digest uses. The prior
+        # window stays a total, as before; an unrecognised state
+        # is stated per window, never echoed. A malformed bucket
+        # renders the line unavailable, never a zero split.
+        split = _window_split(window.get("current"))
+        if split is None:
+            return _line(WARN, "journal-trends",
+                         "journal trends unavailable — the trends "
+                         "payload is malformed (a window's by-state "
+                         "bucket is incomplete); see the database "
+                         "check above.")
+        ready_n, withheld_n, other_n = split
+        part = (f"{label}: {window['current_total']} cycles "
+                f"({ready_n} ready, {withheld_n} withheld; "
+                f"prior {window['prior_total']})")
+        if other_n:
+            part = (f"{label}: {window['current_total']} cycles "
+                    f"({ready_n} ready, {withheld_n} withheld, "
+                    f"{other_n} in an unrecognised state; "
+                    f"prior {window['prior_total']})")
+        window_parts.append(part)
     streaks = trends["streaks"]
     ready = streaks["ready"]
     withheld = streaks["withheld"]
