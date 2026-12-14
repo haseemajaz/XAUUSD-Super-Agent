@@ -807,6 +807,21 @@ are closed by this decision.
   journal-trends line); the v2.5.154 digest test now asserts
   the window split wording instead of the totals-only wording.
 
+## v2.5.156 programme bundles
+
+- Bundle B (outcomes CSV filter attribution): `test_v25156_bundle_b.py`
+  — GET /api/webhook/outcomes?format=csv sets X-Outcomes-Event,
+  X-Outcomes-Window and X-Outcomes-Since (null filters echoed as
+  absent headers, never invented; Since follows Window) and the
+  truncation marker names the active filters ("matching outcomes
+  for event X in the last 24 hours", omitting absent filters), so
+  a saved file records the selection that produced it. The
+  journal CSV is untouched. Deliberate logged seam changes: the
+  v2.5.154 event-filter CSV test and the v2.5.155 windowed CSV
+  test now assert the new marker wording, and the v2.5.154
+  row-count assertion counts the data-row shape (the marker now
+  names the event too).
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

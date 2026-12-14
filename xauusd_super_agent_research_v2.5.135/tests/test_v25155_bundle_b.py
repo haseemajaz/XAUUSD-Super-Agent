@@ -214,8 +214,10 @@ class OutcomesWindowRouteTests(HistoryCase):
         self.assertEqual(resp.headers["X-Outcomes-Truncated"],
                          "true")
         text = resp.data.decode("utf-8")
+        # v2.5.156 Bundle B: the marker names the active window
+        # filter.
         self.assertIn("# truncated: showing 2 of 5 matching "
-                      "outcomes (limit 2)", text)
+                      "outcomes in the last 24 hours (limit 2)", text)
         # Untruncated windowed export carries no marker.
         resp = self.get_outcomes("?format=csv&window=7d&limit=100")
         self.assertEqual(resp.headers["X-Outcomes-Total"], "5")

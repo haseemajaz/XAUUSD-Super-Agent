@@ -11,6 +11,12 @@ apostrophe so a spreadsheet cannot interpret it as a formula.
 Truncation is never silent: when more outcomes match the filters
 than the limit returned, a trailing ``# truncated: ...`` comment row
 states how many of how many matching outcomes the file carries.
+
+v2.5.156 Bundle B (audit L2): a downloaded CSV carries its
+filters with it — the exporter names the active event/window
+filters in the truncation marker, so a saved file is
+attributable to the selection that produced it; absent filters
+are omitted, never invented.
 """
 import csv
 import io
@@ -21,6 +27,8 @@ FIELDS = (
 )
 
 _TEXT_FIELDS = FIELDS
+
+_WINDOW_LABELS = {"24h": "24 hours", "7d": "7 days", "30d": "30 days"}
 
 
 class InvalidOutcomeExport(ValueError):
@@ -43,7 +51,8 @@ def _text(value):
     return value
 
 
-def outcome_csv(records, total=None, limit=None):
+def outcome_csv(records, total=None, limit=None, event=None,
+                window=None):
     """Return the complete CSV, or reject the whole export.
 
     ``total`` is how many outcomes match the filters in all; when it
@@ -51,7 +60,21 @@ def outcome_csv(records, total=None, limit=None):
     ``limit`` (the page size that produced the rows) is named in the
     marker when known. A total smaller than the row count is a
     caller error, never silently reconciled.
+
+    ``event``/``window`` (v2.5.156 Bundle B) name the active
+    filters in the truncation marker — "matching outcomes for
+    event X in the last 24 hours" — so a saved file records the
+    selection that produced it. Absent filters are omitted, never
+    invented; an event outside the vocabulary cannot reach here
+    (the route validates it first), and an unknown window is a
+    caller error.
     """
+    if not isinstance(records, list):
+        raise InvalidOutcomeExport("Outcome records unavailable")
+    if event is not None and not isinstance(event, str):
+        raise InvalidOutcomeExport("Invalid outcome event")
+    if window is not None and window not in _WINDOW_LABELS:
+        raise InvalidOutcomeExport("Invalid outcome window")
     if not isinstance(records, list):
         raise InvalidOutcomeExport("Outcome records unavailable")
     if total is not None:
@@ -72,6 +95,10 @@ def outcome_csv(records, total=None, limit=None):
     if total is not None and total > len(rows):
         marker = (f"# truncated: showing {len(rows)} of {total} "
                   f"matching outcomes")
+        if event is not None:
+            marker += f" for event {event}"
+        if window is not None:
+            marker += f" in the last {_WINDOW_LABELS[window]}"
         if limit is not None:
             marker += f" (limit {limit})"
         marker += ("; narrow the event filter or raise the "

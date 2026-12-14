@@ -720,10 +720,14 @@ def api_webhook_outcomes():
     spreadsheet-safe CSV download following the journal CSV pattern
     exactly (formula-injection escaping, truncation stated in
     X-Outcomes-* headers and a trailing marker row, never silent);
-    ?format=json and no format are the JSON payload. Empty, repeated
-    or unknown format is a 400 with the same discipline — never a
-    silent fallback. An outcome history that cannot be read reports
-    a 503 for the CSV form (a file cannot carry available=False).
+    v2.5.156 Bundle B adds X-Outcomes-Event/Window/Since headers
+    and names the active filters in the truncation marker, so a
+    saved file records the selection that produced it (null
+    filters are absent, never invented). ?format=json and no
+    format are the JSON payload. Empty, repeated or unknown format
+    is a 400 with the same discipline — never a silent fallback.
+    An outcome history that cannot be read reports a 503 for the
+    CSV form (a file cannot carry available=False).
     """
     from webhook_alerts import (
         EVENT_VOCABULARY as _event_vocab,
@@ -784,7 +788,8 @@ def api_webhook_outcomes():
                               "no CSV was produced."}), 503
             content = outcome_csv(payload["records"],
                                   total=payload["total"],
-                                  limit=limit)
+                                  limit=limit, event=event,
+                                  window=window)
         except InvalidOutcomeExport:
             return jsonify({"error": "Outcome history contains a "
                             "record that cannot be exported "
@@ -794,22 +799,32 @@ def api_webhook_outcomes():
                 {"error": "Outcome history could not be read; "
                           "no CSV was produced."}), 503
         now = datetime.now(timezone.utc)
-        return Response(
-            content,
-            mimetype="text/csv",
-            headers={
-                "Content-Disposition":
-                    "attachment; filename="
-                    f"xauusd_webhook_outcomes_{now:%Y%m%d}.csv",
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "X-Outcomes-Total": str(payload["total"]),
-                "X-Outcomes-Returned": str(len(payload["records"])),
-                "X-Outcomes-Truncated":
-                    "true" if payload["total"]
-                    > len(payload["records"]) else "false",
-            },
-        )
+        # v2.5.156 Bundle B (audit L2): the CSV carries its
+        # filters with it — X-Outcomes-Event/Window/Since name
+        # the selection that produced the file, so a saved file
+        # is attributable. Null filters are echoed as absent
+        # headers, never invented: since_utc is only set when
+        # a window was asked for, so Since follows Window.
+        headers = {
+            "Content-Disposition":
+                "attachment; filename="
+                f"xauusd_webhook_outcomes_{now:%Y%m%d}.csv",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Outcomes-Total": str(payload["total"]),
+            "X-Outcomes-Returned": str(len(payload["records"])),
+            "X-Outcomes-Truncated":
+                "true" if payload["total"]
+                > len(payload["records"]) else "false",
+        }
+        if event is not None:
+            headers["X-Outcomes-Event"] = event
+        if window is not None:
+            headers["X-Outcomes-Window"] = window
+        if payload.get("since_utc") is not None:
+            headers["X-Outcomes-Since"] = payload["since_utc"]
+        return Response(content, mimetype="text/csv",
+                        headers=headers)
     try:
         return jsonify(_recent_outcomes(limit=limit, event=event,
                                         window=window))

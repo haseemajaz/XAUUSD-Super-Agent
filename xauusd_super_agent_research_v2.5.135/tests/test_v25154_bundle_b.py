@@ -180,9 +180,15 @@ class OutcomesRouteTests(HistoryCase):
         self.assertEqual(resp.headers["X-Outcomes-Returned"], "2")
         self.assertEqual(resp.headers["X-Outcomes-Truncated"], "true")
         text = resp.data.decode("utf-8")
+        # v2.5.156 Bundle B: the marker names the active event
+        # filter.
         self.assertIn("# truncated: showing 2 of 3 matching "
-                      "outcomes (limit 2)", text)
-        self.assertEqual(text.count("cycle_recovered"), 2)
+                      "outcomes for event cycle_recovered (limit 2)",
+                      text)
+        # Two data rows carry the event; the v2.5.156 marker names
+        # it a third time, so count the data-row shape, not the
+        # bare name.
+        self.assertEqual(text.count("cycle_recovered,delivered"), 2)
         self.assertNotIn("setup_admitted", text)
 
     def test_csv_unfiltered_and_format_validation(self):
