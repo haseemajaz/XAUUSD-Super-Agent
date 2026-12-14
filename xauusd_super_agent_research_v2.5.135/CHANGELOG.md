@@ -4,6 +4,69 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.156
+
+Bundles A→B→C from the v2.5.156 improvement audit, picked
+together ("do it all"). The audit re-verified the v2.5.155 surface
+(trends on demand + 30s cache, outcome `?window=` + show-more,
+doctor trends check + digest window split) and found 2 Mediums
+and 2 Lows and no High. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering
+stays headless-unverified. The MT5 allowlist guard's deeper
+evasion remains **unprobed, not clean** (see "Honest gaps"
+below) — do not claim it clean. No browser-edition bundle:
+v2.5.152 Bundle D stands and the Pages staged set is still
+exactly six files, so there is no Bundle D in v2.5.156.
+
+- Bundle A (deployment hygiene): `pages.yml` is split into a
+  build job (checkout, stage, configure-pages,
+  upload-pages-artifact) and a deploy job (needs: build,
+  deploy-pages only, no upload step) — the old single deploy
+  job both uploaded and deployed, so any re-run of a failed
+  deploy re-uploaded the artifact and died with "Multiple
+  artifacts", exactly what poisoned Pages runs #4 (v2.5.153)
+  and #6 (v2.5.155); with the split a failed deploy is safely
+  re-runnable. The allowlist staging is byte-identical, the
+  paths trigger, workflow_dispatch, top-level `contents: read`
+  only, the main-only guard on the deploy job, and the
+  environment are unchanged; the guard test pins the split
+  and checks the workflow parses as YAML. All six GitHub
+  Actions move to the Node 24-era majors (checkout v7.0.1,
+  setup-python v7.1.0, setup-node v7.2.0, configure-pages
+  v6.0.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1)
+  in both workflows as applicable, and `node-version` goes
+  20 → 24 in `ci.yml`. The repo keeps its unpinned-majors
+  convention — no switch to SHA pinning. CI itself is the
+  verification: the Node 20 deprecation warnings must be gone
+  from the new runs.
+- Bundle B (outcomes CSV attribution): GET
+  `/api/webhook/outcomes?format=csv` sets `X-Outcomes-Event`,
+  `X-Outcomes-Window` and `X-Outcomes-Since` (null filters
+  echoed as absent headers, never invented; Since follows
+  Window) and the truncation marker names the active filters
+  ("... matching outcomes for event X in the last 24 hours
+  ...", omitting absent filters), so a saved file records the
+  selection that produced it. The journal CSV is untouched.
+- Bundle C (doctor trends split): the doctor's journal-trends
+  line renders the per-window ready/withheld split from the
+  same by-state bucket the digest renders (the same
+  `_window_split` logic, kept as a local copy so `doctor_cli`
+  stays standalone; 'other' states named per window, never
+  echoed), keeping totals/prior/run/age/excluded wording and
+  the WARN/PASS posture unchanged. A malformed by-state bucket
+  renders the line unavailable, never a zero split.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+The live demo serves v2.5.154 until this cycle's fresh Pages
+run deploys (runs #4 and #6 are poisoned; never re-run a Pages
+deploy job in this repo).
+
 ## v2.5.155
 
 Bundles A→B→C from the v2.5.155 improvement audit, picked
