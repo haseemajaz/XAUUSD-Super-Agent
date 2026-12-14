@@ -1,14 +1,16 @@
 /* Webhook status block (v2.5.151 Bundle B; outcomes v2.5.152
-   Bundle B). Display-only; GET only. Renders, from the existing
-   /api/system/status route (no new route): the web app's own
-   webhook configuration — configured or not, the host only
-   (never the URL), and the enabled events — and the recorded
-   outcome counts. The scopes differ and are labelled as such:
-   the configuration is the web process's environment only (a
-   standalone scanner's --webhook-url / --webhook-events flags
-   are separate and not shown, and setup_admitted is
-   scanner-only), while recorded outcomes cover BOTH processes,
-   which append to the same history file. */
+   Bundle B; recent-outcomes list v2.5.153 Bundle B). Display-only;
+   GET only. Renders, from the existing /api/system/status route
+   (no new route): the web app's own webhook configuration —
+   configured or not, the host only (never the URL), and the
+   enabled events — and the recorded outcome counts. The recent
+   outcomes list reads the bounded GET /api/webhook/outcomes
+   endpoint (newest first, limit 20). The scopes differ and are
+   labelled as such: the configuration is the web process's
+   environment only (a standalone scanner's --webhook-url /
+   --webhook-events flags are separate and not shown, and
+   setup_admitted is scanner-only), while recorded outcomes cover
+   BOTH processes, which append to the same history file. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.XauWebhookStatus=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const SCOPE_NOTE='Configuration above: web app only (environment configuration). Scanner --webhook-url / --webhook-events flags are separate and not shown; setup_admitted is scanner-only and is never sent by the web app. Recorded outcomes cover both the scanner and the web app, which append to the same history file.';
@@ -79,6 +81,16 @@
    &&(last.error===null||(typeof last.error==='string'&&last.error.length<=64))
    &&(last.reason===null||REASONS.includes(last.reason));
  }
+ function formatOutcome(record){
+  /* One recorded outcome as a single line, host only — the same
+     rendering the summary uses for its latest record, so the two
+     cannot disagree about a record's shape. */
+  return record.ts_utc.slice(0,19).replace('T',' ')+' UTC '
+   +record.event+' outcome='+record.outcome+' (host: '+record.host+', '
+   +record.process
+   +(record.error?', '+record.error:record.reason?', '+record.reason:'')
+   +')';
+ }
  function summariseOutcomes(outcomes){
   const unavailable={state:'unavailable',
    text:'Recorded outcomes (scanner + web) unavailable — the outcome history could not be read; this is not a confirmed zero.'};
@@ -121,14 +133,57 @@
    +(eventParts.length?eventParts.join(', '):'none')
    +'; by process: '+byProcess.scanner+' scanner, '+byProcess.web+' web.';
   const last=outcomes.last;
-  if(last){
-   text+=' Latest: '+last.ts_utc.slice(0,19).replace('T',' ')+' UTC '
-    +last.event+' outcome='+last.outcome+' (host: '+last.host+', '
-    +last.process
-    +(last.error?', '+last.error:last.reason?', '+last.reason:'')
-    +').';
-  }
+  if(last)text+=' Latest: '+formatOutcome(last)+'.';
   return{state:'recorded',text:text+notes};
+ }
+ function summariseRecentOutcomes(payload){
+  /* The /api/webhook/outcomes list, validated exactly as the
+     summary is: scope, availability, counts and every record
+     must match the whitelist, or the list is unavailable — never
+     a partial or guessed rendering. items is null when there is
+     no list to show, an array (possibly empty) otherwise. */
+  const unavailable={state:'unavailable',
+   note:'Recent outcomes (scanner + web) unavailable — the outcome history could not be read; this is not a confirmed zero.',
+   items:null};
+  if(!payload||typeof payload!=='object'||Array.isArray(payload)
+     ||payload.scope!=='scanner_and_web'
+     ||typeof payload.available!=='boolean'
+     ||typeof payload.exists!=='boolean'
+     ||typeof payload.truncated!=='boolean'
+     ||!Number.isInteger(payload.count)||payload.count<0
+     ||!Number.isInteger(payload.total)||payload.total<0
+     ||payload.total<payload.count
+     ||!Number.isInteger(payload.corrupt)||payload.corrupt<0
+     ||!Number.isInteger(payload.limit)||payload.limit<1||payload.limit>100
+     ||!Array.isArray(payload.records)
+     ||payload.records.length!==payload.count
+     ||!payload.records.every(record=>record!==null&&validLast(record))){
+   return unavailable;
+  }
+  if(payload.available!==true)return unavailable;
+  let notes='';
+  if(payload.corrupt>0){
+   notes+=' '+payload.corrupt+' unreadable history line(s) were skipped and are not in this list.';
+  }
+  if(payload.truncated){
+   notes+=' The history file is larger than the bounded read cap, so this list covers its newest tail only.';
+  }
+  if(!payload.exists){
+   return{state:'empty',
+    note:'No webhook outcomes recorded yet (scanner + web): no outcome history file exists — the normal state when webhooks are off or unused.'+notes,
+    items:[]};
+  }
+  if(payload.total===0){
+   return{state:'empty',
+    note:'No webhook outcomes recorded yet (scanner + web).'+notes,
+    items:[]};
+  }
+  const shown=payload.count<payload.total
+   ?'showing the newest '+payload.count+' of '+payload.total+' recorded outcomes'
+   :'showing all '+payload.total+' recorded outcome'+(payload.total===1?'':'s');
+  return{state:'recorded',
+   note:'Recent outcomes (scanner + web, newest first) — '+shown+'.'+notes,
+   items:payload.records.map(formatOutcome)};
  }
  function mount(){
   const panel=document.getElementById('webhook-panel');
@@ -136,6 +191,8 @@
   const summary=document.getElementById('webhook-summary'),
         detail=document.getElementById('webhook-detail'),
         outcomes=document.getElementById('webhook-outcomes'),
+        outcomesNote=document.getElementById('webhook-outcomes-note'),
+        outcomeList=document.getElementById('webhook-outcome-list'),
         scope=document.getElementById('webhook-scope');
   if(!summary||!detail||!scope)return;
   scope.textContent=SCOPE_NOTE;
@@ -148,6 +205,14 @@
     const response=await fetch('/api/system/status',{method:'GET',cache:'no-store'});
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
+   /* The recent-outcomes list is a second read of the same
+      history; it fails independently of the status fetch, so a
+      failed list never hides the configuration or the summary. */
+   let recent=null;
+   try{
+    const recentResponse=await fetch('/api/webhook/outcomes?limit=20',{method:'GET',cache:'no-store'});
+    if(recentResponse.ok)recent=await recentResponse.json();
+   }catch(error){recent=null;}
    if(stopped||token!==sequence)return;
    const webhook=data?data.webhook:null;
    const view=summariseStatus(webhook);
@@ -159,6 +224,23 @@
     panel.dataset.outcomesState=outcomeView.state;
     outcomes.textContent=outcomeView.text;
    }
+   if(outcomesNote&&outcomeList){
+    const recentView=summariseRecentOutcomes(recent);
+    panel.dataset.recentOutcomesState=recentView.state;
+    outcomesNote.hidden=false;
+    outcomesNote.textContent=recentView.note;
+    while(outcomeList.firstChild)outcomeList.removeChild(outcomeList.firstChild);
+    if(recentView.items&&recentView.items.length){
+     for(const line of recentView.items){
+      const item=document.createElement('li');
+      item.textContent=line;
+      outcomeList.appendChild(item);
+     }
+     outcomeList.hidden=false;
+    }else{
+     outcomeList.hidden=true;
+    }
+   }
   }
   refresh();
   const timer=setInterval(refresh,30000);
@@ -168,5 +250,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({SCOPE_NOTE,EVENTS,OUTCOME_EVENTS,enabledEvents,summariseStatus,summariseOutcomes});
+ return Object.freeze({SCOPE_NOTE,EVENTS,OUTCOME_EVENTS,enabledEvents,summariseStatus,summariseOutcomes,formatOutcome,summariseRecentOutcomes});
 });

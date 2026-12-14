@@ -685,6 +685,61 @@ def api_system_status():
     })
 
 
+@app.route("/api/webhook/outcomes")
+def api_webhook_outcomes():
+    """Read-only recent webhook outcomes (v2.5.153 Bundle B, audit F2).
+
+    The dashboard's "recent outcomes" list reads here: newest-first
+    records from the same history file the status summary counts,
+    host-only, same whitelist/caps. GET only, like every read route;
+    the host guard and the mutating-request guard keep their existing
+    posture — this route adds no write surface. Optional ?limit= page
+    size, default 20, clamped to 100 (audit cap); an empty, repeated
+    or non-integer limit is a 400, never a silently unfiltered or
+    unbounded read — the same discipline as the journal ?limit=.
+    Corrupt/truncated are disclosed in the payload, so a list that
+    covers only the newest tail never pretends to be complete.
+    Failure-isolated: an unexpected read failure reports
+    available=False, never a 500. Routes 35 -> 36.
+    """
+    from webhook_alerts import (
+        OUTCOME_LIST_DEFAULT_LIMIT as _list_default,
+        OUTCOME_LIST_MAX_LIMIT as _list_max,
+        OUTCOME_SCOPE as _outcome_scope,
+        recent_outcomes as _recent_outcomes)
+    raw_limits = request.args.getlist("limit")
+    if len(raw_limits) > 1:
+        return jsonify({"error": "limit must be given at most once"}), 400
+    if not raw_limits:
+        limit = _list_default
+    else:
+        # Strict ASCII digits: int() leniency (5_0, unicode digits,
+        # surrounding space, +5) is not part of the route contract.
+        raw_limit = raw_limits[0]
+        if not raw_limit or not all("0" <= ch <= "9"
+                                    for ch in raw_limit):
+            return jsonify({"error": "limit must be an integer"}), 400
+        digits = raw_limit.lstrip("0") or "0"
+        limit = 101 if len(digits) > 9 else int(digits)
+        if limit < 1:
+            return jsonify({"error": "limit must be at least 1"}), 400
+        limit = min(limit, _list_max)
+    try:
+        return jsonify(_recent_outcomes(limit=limit))
+    except Exception:
+        return jsonify({
+            "scope": _outcome_scope,
+            "available": False,
+            "exists": False,
+            "records": [],
+            "count": 0,
+            "total": 0,
+            "corrupt": 0,
+            "truncated": False,
+            "limit": limit,
+        })
+
+
 @app.route("/api/system/cycles")
 def api_system_cycles():
     """Read-only scan-cycle journal (v2.5.142, FE2).

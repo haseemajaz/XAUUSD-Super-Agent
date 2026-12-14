@@ -1,6 +1,6 @@
 # Test suite index (v2.5.152)
 
-Generated map of the 235 test modules in this directory to the
+Generated map of the 236 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -663,6 +663,17 @@ are closed by this decision.
   path was re-read and no defect was found — a live peer's fresh
   heartbeat is never reaped, the future-heartbeat cap is mirrored
   in both stores, and the reap count is the UPDATE's rowcount.
+
+- Bundle B (outcome-history read API + panel list):
+  `test_v25153_bundle_b.py` + `tests/webhook_status.test.cjs` —
+  bounded GET /api/webhook/outcomes reuses read_history (same
+  whitelist/caps, host-only, limit <= 100, newest-first,
+  corrupt/truncated disclosed, failure-isolated; routes 35 -> 36,
+  the five older route-count assertions updated to 36 in place)
+  and the dashboard "recent outcomes" list renders it
+  (scope-labelled scanner + web, newest first; malformed payload
+  or a single bad record makes the list unavailable, never
+  partial; textContent only, never innerHTML).
 
 ## Consolidation status (updated v2.5.138, T6)
 

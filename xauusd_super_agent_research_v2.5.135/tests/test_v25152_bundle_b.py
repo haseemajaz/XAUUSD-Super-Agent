@@ -202,10 +202,10 @@ class StatusRouteTests(OutcomeTestCase):
                 patch.dict(os.environ, env or {}):
             return self.client.get("/api/system/status")
 
-    def test_payload_scopes_counts_routes_stay_35(self):
+    def test_payload_scopes_counts_routes_now_36(self):
         rules = [r for r in self.server.app.url_map.iter_rules()
                  if r.endpoint != "static"]
-        self.assertEqual(len(rules), 35)
+        self.assertEqual(len(rules), 36)
         self.write(
             _record(event="setup_admitted", process="scanner"),
             _record(event="cycle_recovered", outcome="failed",

@@ -9,4 +9,6 @@
 #app #webhook-panel[data-state="on"] .webhook-summary{color:var(--green)}
 #app #webhook-panel[data-state="misconfigured"] .webhook-summary{color:var(--orange)}
 #app .webhook-detail{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#app .webhook-outcome-list{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.55}
+#app .webhook-outcome-list li{overflow-wrap:anywhere}
 #app .webhook-scope{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.55}

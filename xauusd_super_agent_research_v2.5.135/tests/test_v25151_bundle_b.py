@@ -391,10 +391,10 @@ class DashboardTests(unittest.TestCase):
         cls.server = server
         cls.client = server.app.test_client()
 
-    def test_status_route_carries_webhook_block_routes_stay_35(self):
+    def test_status_route_carries_webhook_block_routes_now_36(self):
         rules = [r for r in self.server.app.url_map.iter_rules()
                  if r.endpoint != "static"]
-        self.assertEqual(len(rules), 35)
+        self.assertEqual(len(rules), 36)
         env = {webhook_alerts.ENV_VAR:
                "https://hooks.example.com/SECRETTOKEN",
                webhook_alerts.EVENTS_ENV_VAR: "cycle_withheld"}

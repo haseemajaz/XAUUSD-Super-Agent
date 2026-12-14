@@ -198,10 +198,11 @@ class TestCyclesRouteCsv(unittest.TestCase):
             resp = self.client.get(f"/api/system/cycles{query}")
         return resp, calls
 
-    def test_route_count_stays_35(self):
+    def test_route_count_now_36(self):
+        # v2.5.153 Bundle B added GET /api/webhook/outcomes.
         rules = [r for r in self.server.app.url_map.iter_rules()
                  if r.endpoint != "static"]
-        self.assertEqual(len(rules), 35)
+        self.assertEqual(len(rules), 36)
 
     def test_csv_headers_filename_and_body(self):
         resp, calls = self._get("?format=csv", total=9)

@@ -184,10 +184,10 @@ class CyclesRouteSummaryTests(unittest.TestCase):
             resp = self.client.get(f"/api/system/cycles{query}")
         return resp, calls
 
-    def test_payload_total_summary_scope_routes_stay_35(self):
+    def test_payload_total_summary_scope_routes_now_36(self):
         rules = [r for r in self.server.app.url_map.iter_rules()
                  if r.endpoint != "static"]
-        self.assertEqual(len(rules), 35)
+        self.assertEqual(len(rules), 36)
         resp, _calls = self._get("")
         self.assertEqual(resp.status_code, 200)
         payload = resp.get_json()

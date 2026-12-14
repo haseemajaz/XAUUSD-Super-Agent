@@ -871,6 +871,61 @@ def outcome_summary(path=None):
         return _empty_outcome_summary(available=False)
 
 
+# Outcome-list bounds (v2.5.153 Bundle B, audit F2): the read
+# endpoint's page size. The default matches the journal's; the
+# cap is the audit's limit ≤ 100.
+OUTCOME_LIST_DEFAULT_LIMIT = 20
+OUTCOME_LIST_MAX_LIMIT = 100
+
+
+def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT):
+    """Newest-first outcome records for the dashboard list.
+
+    Reuses read_history — the same field whitelist, vocabularies
+    and length caps, the same bounded tail read — so nothing the
+    summary would refuse can reach the list. ``limit`` is clamped
+    to [1, OUTCOME_LIST_MAX_LIMIT]; the route validates it first
+    and this clamp is the second line of defence. ``total`` is the
+    valid-record count in the bounded read and ``count`` is how
+    many are returned; corrupt/truncated are disclosed exactly as
+    the summary discloses them, so a list that covers only the
+    newest tail never pretends to be complete. Failure-isolated:
+    never raises — an unexpected read failure reports
+    available=False with no records, never a 500 and never a
+    claimed zero.
+    """
+    try:
+        bounded = max(1, min(int(limit), OUTCOME_LIST_MAX_LIMIT))
+    except (TypeError, ValueError):
+        bounded = OUTCOME_LIST_DEFAULT_LIMIT
+    try:
+        read = read_history(path)
+        records = list(reversed(read["records"]))
+        return {
+            "scope": OUTCOME_SCOPE,
+            "available": True,
+            "exists": read["exists"],
+            "records": records[:bounded],
+            "count": min(len(records), bounded),
+            "total": len(records),
+            "corrupt": read["corrupt"],
+            "truncated": read["truncated"],
+            "limit": bounded,
+        }
+    except Exception:
+        return {
+            "scope": OUTCOME_SCOPE,
+            "available": False,
+            "exists": False,
+            "records": [],
+            "count": 0,
+            "total": 0,
+            "corrupt": 0,
+            "truncated": False,
+            "limit": bounded,
+        }
+
+
 def web_status(env=None):
     """The web app's own webhook configuration, for the dashboard.
 
