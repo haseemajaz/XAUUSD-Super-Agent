@@ -136,6 +136,34 @@
   const ignored=state&&FILTER_STATES.includes(state)?'; state filter ignored for this breakdown':'';
   return data.total+(data.total===1?' cycle matches':' cycles match')+' the current filters (showing '+shown+'). By state ('+scope+ignored+'): '+parts.join(', ')+'.';
  }
+ /* v2.5.153 Bundle C: trend line (audit F3). Each served window is
+    shown against the prior window of the same length, plus the
+    current ready/withheld run — all from summary.trends, computed
+    over every served window regardless of the selected filter, so
+    the wording never claims the trend follows the chips. Counts
+    are validated as non-negative safe integers; a malformed
+    payload renders no line rather than invented numbers. */
+ const TREND_WINDOWS=Object.freeze(['24h','7d','30d']);
+ const TREND_WINDOW_LABELS=Object.freeze({'24h':'last 24 hours','7d':'last 7 days','30d':'last 30 days'});
+ function trendLine(trends){
+  if(!trends||typeof trends!=='object')return '';
+  const windows=trends.windows,streaks=trends.streaks;
+  if(!windows||typeof windows!=='object'||!streaks||typeof streaks!=='object')return '';
+  const parts=[];
+  for(const key of TREND_WINDOWS){
+   const w=windows[key];
+   if(!w||typeof w!=='object')return '';
+   if(!Number.isSafeInteger(w.current_total)||w.current_total<0||!Number.isSafeInteger(w.prior_total)||w.prior_total<0)return '';
+   parts.push(TREND_WINDOW_LABELS[key]+': '+w.current_total+' cycles (prior '+w.prior_total+')');
+  }
+  if(!Number.isSafeInteger(streaks.ready)||streaks.ready<0||!Number.isSafeInteger(streaks.withheld)||streaks.withheld<0)return '';
+  let run='No current run.';
+  if(streaks.ready>0)run='Current run: '+streaks.ready+' ready in a row.';
+  else if(streaks.withheld>0)run='Current run: '+streaks.withheld+' withheld in a row.';
+  let line='Trends (each window vs the prior window of the same length): '+parts.join('; ')+'. '+run;
+  if(Number.isSafeInteger(trends.excluded)&&trends.excluded>0)line+=' ('+trends.excluded+' future-dated or unreadable row(s) excluded from trends.)';
+  return line;
+ }
  function summarise(cycles,nowMs,leaseSeconds){
   const list=Array.isArray(cycles)?cycles:[];
   const lease=Number.isFinite(leaseSeconds)&&leaseSeconds>0?leaseSeconds:300;
@@ -207,14 +235,15 @@
    const view=summarise(data.cycles,now,lease);
    const description=filterDescription(requestedFilter,requestedWindow);
    const counts=summaryLine(data,requestedFilter,requestedWindow);
+   const trends=trendLine(data.summary&&data.summary.trends);
    if(view.empty){
-    summary.textContent=(description?'No cycles match this filter.':'No cycles yet.')+(counts?' '+counts:'');
+    summary.textContent=(description?'No cycles match this filter.':'No cycles yet.')+(counts?' '+counts:'')+(trends?' '+trends:'');
     rows.replaceChildren();empty.hidden=false;empty.textContent=emptyMessage(requestedFilter,requestedWindow);caption.hidden=true;
     return;
    }
    empty.hidden=true;
    const info=stateInfo(view.latest.state,view.heartbeatAge,lease);
-   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+(description?' (filtered: '+description+')':'')+'.'+(counts?' '+counts:'');
+   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+(description?' (filtered: '+description+')':'')+'.'+(counts?' '+counts:'')+(trends?' '+trends:'');
    rows.replaceChildren();
    for(const c of data.cycles){
     const age=heartbeatAgeSeconds(c.heartbeat_utc,now);
@@ -239,5 +268,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise,summaryLine});
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise,summaryLine,trendLine});
 });

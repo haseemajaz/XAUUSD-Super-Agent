@@ -90,6 +90,7 @@ try:
         bind_research_profile, require_research_binding, suspend_research_binding,
         begin_cycle, commit_cycle, heartbeat_cycle, recover_cycles,
         recent_cycles_with_total, recent_cycles_with_summary,
+        journal_trends,
         JOURNAL_STATES, JOURNAL_WINDOWS,
         DEFAULT_CYCLE_LEASE_SECONDS,
         SCHEMA_VERSION as DB_SCHEMA_VERSION  # noqa: F401 -- read via globals().get() in the status payload
@@ -854,6 +855,17 @@ def api_system_cycles():
                     "true" if total > len(cycles) else "false",
             },
         )
+    # v2.5.153 Bundle C: the JSON payload gains summary.trends —
+    # per-window current-vs-prior by-state counts plus the current
+    # ready/withheld streaks (audit F3), computed over all served
+    # windows regardless of the selected filter, like by_state.
+    # Failure-isolated like the Bundle B webhook summary: a trends
+    # read that fails (unverified profile, unreadable journal)
+    # reports null rather than 500ing the rows the panel needs.
+    try:
+        trends = journal_trends()
+    except Exception:
+        trends = None
     try:
         cycles, total, by_state = recent_cycles_with_summary(
             limit, state=state, since_utc=since_utc)
@@ -868,6 +880,7 @@ def api_system_cycles():
             "by_state_total": sum(by_state.values()),
             "by_state_scope": "window" if window is not None
                               else "all_time",
+            "trends": trends,
         },
         "filter": {"state": state, "limit": limit,
                    "window": window, "since_utc": since_utc},

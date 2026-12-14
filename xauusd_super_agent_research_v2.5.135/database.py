@@ -1168,6 +1168,187 @@ def recent_cycles_with_summary(limit=20, state=None, since_utc=None):
     return matched[:count], len(matched), by_state
 
 
+# v2.5.153 Bundle C (audit F3/F4): journal trends and retention.
+#
+# Trend vocabulary: a cycle is "ready" when it finished
+# (committed, committed_after_recovery) and "withheld" when it did
+# not finish or is still in flight (recovered_incomplete, staged —
+# the same word the digest uses for recovered_incomplete). A stored
+# state outside both lists is neither: it breaks a streak run,
+# because continuity cannot be claimed through an unknown state.
+JOURNAL_READY_STATES = ("committed", "committed_after_recovery")
+JOURNAL_WITHHELD_STATES = ("recovered_incomplete", "staged")
+# Retention default (audit F4): generous, opt-in, never automatic.
+# The effective retention is never shorter than the longest served
+# window, so a prune can only delete rows outside every window the
+# panel and the digest serve.
+DEFAULT_JOURNAL_RETENTION_DAYS = 90
+JOURNAL_LONGEST_WINDOW = max(JOURNAL_WINDOWS.values())
+
+
+def _empty_by_state():
+    """Zero-filled by-state counts, unknown states under "other"."""
+    counts = {name: 0 for name in JOURNAL_STATES}
+    counts["other"] = 0
+    return counts
+
+
+def journal_trends(now=None):
+    """Per-window trend and ready/withheld streak counts (F3).
+
+    Read-only aggregation over the existing journal rows; no
+    schema change, no writes. For every served window the counts
+    for the current window [now-span, now] and the prior window of
+    the same length [now-2*span, now-span) are returned, each
+    zero-filled over JOURNAL_STATES with unknown states under
+    "other" — the same honesty rules as recent_cycles_with_summary.
+    The streaks are the current runs over the newest-first row
+    order: consecutive finished cycles ("ready") or consecutive
+    unfinished/in-flight cycles ("withheld"); at most one of them
+    is non-zero. Future-dated and unparseable rows are in no
+    window and no streak (they are skipped without breaking a
+    run) and are reported as "excluded", never silently dropped
+    from the accounting. Returns a plain dict.
+    """
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        raise ValueError("journal_trends now must carry a timezone")
+    windows = {}
+    for name, span in JOURNAL_WINDOWS.items():
+        windows[name] = {"current": _empty_by_state(),
+                         "prior": _empty_by_state(),
+                         "current_total": 0, "prior_total": 0}
+    excluded = 0
+    ready = withheld = 0
+    run_kind = None
+    streak_done = False
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT state,started_utc FROM scan_cycles "
+            "ORDER BY rowid DESC").fetchall()
+    for row in rows:
+        state, started = row["state"], row["started_utc"]
+        instant = _stored_instant(started)
+        if instant is None or instant > moment:
+            excluded += 1
+            continue
+        for name, span in JOURNAL_WINDOWS.items():
+            current_since = moment - span
+            if current_since <= instant <= moment:
+                bucket = windows[name]["current"]
+                windows[name]["current_total"] += 1
+            elif moment - 2 * span <= instant < current_since:
+                bucket = windows[name]["prior"]
+                windows[name]["prior_total"] += 1
+            else:
+                continue
+            key = state if state in JOURNAL_STATES else "other"
+            bucket[key] += 1
+        # The streak walk is newest-first and stops at the first
+        # row that is not the run's kind (or is neither kind) — but
+        # it must never stop the window tally above, which covers
+        # every row. A separate flag ends the streak only.
+        if streak_done:
+            continue
+        if state in JOURNAL_READY_STATES:
+            kind = "ready"
+        elif state in JOURNAL_WITHHELD_STATES:
+            kind = "withheld"
+        else:
+            streak_done = True
+            continue
+        if run_kind is None:
+            run_kind = kind
+        if kind != run_kind:
+            streak_done = True
+            continue
+        if kind == "ready":
+            ready += 1
+        else:
+            withheld += 1
+    return {"windows": windows,
+            "streaks": {"ready": ready, "withheld": withheld},
+            "excluded": excluded,
+            "generated_at": moment.isoformat()}
+
+
+def _validate_retention_days(retention_days):
+    """A retention is a whole number of days, at least one."""
+    if (isinstance(retention_days, bool)
+            or not isinstance(retention_days, int)
+            or retention_days < 1):
+        raise ValueError(
+            "retention_days must be a whole number of days >= 1, "
+            f"got {retention_days!r}")
+    return retention_days
+
+
+def prune_journal_rows(conn, retention_days=DEFAULT_JOURNAL_RETENTION_DAYS,
+                       now=None):
+    """Delete prunable scan_cycles rows on an open writable connection.
+
+    The bounded, opt-in retention (audit F4): only rows in a
+    terminal state (committed, committed_after_recovery,
+    recovered_incomplete) whose start stamp parses and lies before
+    the cutoff are deleted. The cutoff is now minus the effective
+    retention — the requested days floored at the longest served
+    window, so no row inside any served window is ever deleted.
+    Never deleted, whatever their age: staged rows (a cycle in
+    flight, or one awaiting its recovery annotation — the prune
+    must not do the recovery pass's job, and a live annotation
+    survives it), future-dated rows, and unparseable rows (no
+    instant, so no proof they are outside the windows). The
+    connection must be writable; the caller owns the transaction
+    (the _write_connection wrapper commits). Returns a report
+    dict — deleted, retained and skipped counts, the requested
+    and effective retention, and the cutoff — so the prune is
+    observable, never silent.
+    """
+    requested = _validate_retention_days(retention_days)
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        raise ValueError("prune now must carry a timezone")
+    effective_days = max(requested, JOURNAL_LONGEST_WINDOW.days)
+    cutoff = moment - timedelta(days=effective_days)
+    rows = conn.execute(
+        "SELECT cycle_id,state,started_utc FROM scan_cycles").fetchall()
+    delete = []
+    skipped_staged = skipped_bad = 0
+    for row in rows:
+        if row[1] == "staged":
+            skipped_staged += 1
+            continue
+        instant = _stored_instant(row[2])
+        if instant is None or instant > moment:
+            skipped_bad += 1
+            continue
+        if instant < cutoff:
+            delete.append(row[0])
+    if delete:
+        conn.execute(
+            "DELETE FROM scan_cycles WHERE cycle_id IN (%s)"
+            % ",".join("?" * len(delete)), delete)
+    return {"deleted": len(delete),
+            "retained": len(rows) - len(delete),
+            "skipped_staged": skipped_staged,
+            "skipped_unparseable_or_future": skipped_bad,
+            "retention_days": effective_days,
+            "requested_retention_days": requested,
+            "cutoff_utc": cutoff.isoformat(),
+            "total": len(rows)}
+
+
+def prune_scan_cycles(retention_days=DEFAULT_JOURNAL_RETENTION_DAYS,
+                      now=None):
+    """Opt-in retention prune of the research journal (see
+    prune_journal_rows for the rules). Operates on the configured
+    research database; nothing runs automatically — the caller
+    (the doctor's --prune-journal-days flag) opts in explicitly.
+    Returns the same report dict as prune_journal_rows."""
+    with _write_connection() as conn:
+        return prune_journal_rows(conn, retention_days, now=now)
+
+
 def cycle_summary_since(since_utc):
     """Journal state counts for cycles started in [since, now].
 

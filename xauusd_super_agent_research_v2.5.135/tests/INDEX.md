@@ -1,6 +1,6 @@
 # Test suite index (v2.5.152)
 
-Generated map of the 236 test modules in this directory to the
+Generated map of the 237 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -674,6 +674,26 @@ are closed by this decision.
   (scope-labelled scanner + web, newest first; malformed payload
   or a single bad record makes the list unavailable, never
   partial; textContent only, never innerHTML).
+
+- Bundle C (journal trends/streaks + cycle retention):
+  `test_v25153_bundle_c.py` + `tests/journal_panel.test.cjs` —
+  journal_trends() per-window current-vs-prior by_state counts
+  for every served window plus the current ready/withheld
+  streaks (audit F3; unknown states count as other, future /
+  unparseable rows excluded and counted, read-only); bounded
+  opt-in retention in both stores (audit F4; default 90d floored
+  at the 30d longest served window, only old terminal-state
+  parseable rows deleted — a live staged annotation survives the
+  prune, as do future-dated and unparseable rows; report states
+  deleted/retained/skipped, requested and effective retention,
+  and the cutoff); the doctor's journal line gains the oldest
+  cycle's age so a prune is observable, and
+  --prune-journal-days is the explicit opt-in that runs it in
+  both stores (the default doctor run deletes nothing); the
+  cycles route carries summary.trends, failure-isolated to null
+  (routes stay 36), and the panel renders it via trendLine.
+  Deliberate logged seam change: the route fake in
+  test_v25152_bundle_c.py now also patches journal_trends.
 
 ## Consolidation status (updated v2.5.138, T6)
 

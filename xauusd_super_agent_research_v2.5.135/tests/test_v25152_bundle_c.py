@@ -180,7 +180,11 @@ class CyclesRouteSummaryTests(unittest.TestCase):
 
         with patch.object(self.server, "DB_AVAILABLE", True), \
                 patch.object(self.server,
-                             "recent_cycles_with_summary", fake):
+                             "recent_cycles_with_summary", fake), \
+                patch.object(self.server, "journal_trends",
+                             lambda: {"windows": {}, "streaks":
+                                      {"ready": 0, "withheld": 0},
+                                      "excluded": 0}):
             resp = self.client.get(f"/api/system/cycles{query}")
         return resp, calls
 
@@ -197,6 +201,10 @@ class CyclesRouteSummaryTests(unittest.TestCase):
                          "all_time")
         self.assertEqual(payload["summary"]["by_state_total"], 8)
         self.assertEqual(payload["summary"]["by_state"]["staged"], 1)
+        # v2.5.153 Bundle C: the trends seam is patched alongside
+        # the summary seam, and the payload carries it.
+        self.assertEqual(payload["summary"]["trends"]["streaks"],
+                         {"ready": 0, "withheld": 0})
 
     def test_window_scope_labelled_and_filters_pass_through(self):
         resp, calls = self._get("?state=staged&window=7d&limit=5")

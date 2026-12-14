@@ -41,6 +41,13 @@ def _ledger_owner():
 
 
 DEFAULT_CYCLE_LEASE_SECONDS = 300.0
+# v2.5.153 Bundle C (audit F4): journal retention, mirrored with
+# database.DEFAULT_JOURNAL_RETENTION_DAYS and the longest served
+# window there (JOURNAL_WINDOWS, 30d). Tests pin the two equal;
+# a prune in one store must never silently use a different
+# retention or floor from the other.
+DEFAULT_JOURNAL_RETENTION_DAYS = 90
+JOURNAL_RETENTION_FLOOR_DAYS = 30
 # Mirrors database.FUTURE_HEARTBEAT_CAP_SECONDS (v2.5.152 Bundle
 # A, audit B-I3): a heartbeat more than a day ahead of the
 # reader's clock is garbage from a forward-then-corrected clock,
@@ -430,6 +437,75 @@ class TradeLedger:
                 % ",".join("?" * len(reapable)), reapable)
             self.db.commit()
             return cur.rowcount
+
+    def prune_cycles(self, retention_days=DEFAULT_JOURNAL_RETENTION_DAYS,
+                     now=None):
+        """Opt-in retention prune of this ledger's journal (v2.5.153
+        Bundle C, audit F4) — the same rules as
+        database.prune_scan_cycles, mirrored so the two journal
+        stores never drift apart: only terminal-state rows
+        (committed, committed_after_recovery, recovered_incomplete)
+        whose start stamp parses strictly and lies before the
+        cutoff are deleted. The cutoff is now minus the effective
+        retention — the requested days floored at
+        JOURNAL_RETENTION_FLOOR_DAYS (the longest served window),
+        so no row inside any served window is ever deleted. Never
+        deleted, whatever their age: staged rows (a cycle in flight,
+        or one awaiting its recovery annotation — the prune must
+        not do the recovery pass's job, and a live annotation
+        survives it), future-dated rows, and unparseable rows (no
+        instant, so no proof they are outside the windows).
+        Returns the same report dict as database.prune_scan_cycles
+        — deleted, retained and skipped counts, the requested and
+        effective retention, and the cutoff — so the prune is
+        observable, never silent. Nothing runs automatically.
+        """
+        from datetime import timedelta as _timedelta
+        if (isinstance(retention_days, bool)
+                or not isinstance(retention_days, int)
+                or retention_days < 1):
+            raise ValueError(
+                "retention_days must be a whole number of days >= 1, "
+                f"got {retention_days!r}")
+        moment = now or datetime.now(timezone.utc)
+        if moment.tzinfo is None:
+            raise ValueError("prune now must carry a timezone")
+        effective_days = max(retention_days,
+                             JOURNAL_RETENTION_FLOOR_DAYS)
+        cutoff = moment - _timedelta(days=effective_days)
+        with self._usable_scope():
+            rows = self.db.execute(
+                "SELECT cycle_id,state,started_utc FROM scan_cycles"
+            ).fetchall()
+            delete = []
+            skipped_staged = skipped_bad = 0
+            for row in rows:
+                if row["state"] == "staged":
+                    skipped_staged += 1
+                    continue
+                try:
+                    instant = stored_stamp(row["started_utc"],
+                                           "journal timestamp")
+                except (ValueError, TypeError, OverflowError):
+                    instant = None
+                if instant is None or instant > moment:
+                    skipped_bad += 1
+                    continue
+                if instant < cutoff:
+                    delete.append(row["cycle_id"])
+            if delete:
+                self.db.execute(
+                    "DELETE FROM scan_cycles WHERE cycle_id IN (%s)"
+                    % ",".join("?" * len(delete)), delete)
+            self.db.commit()
+            return {"deleted": len(delete),
+                    "retained": len(rows) - len(delete),
+                    "skipped_staged": skipped_staged,
+                    "skipped_unparseable_or_future": skipped_bad,
+                    "retention_days": effective_days,
+                    "requested_retention_days": retention_days,
+                    "cutoff_utc": cutoff.isoformat(),
+                    "total": len(rows)}
 
     def bind_runtime_profile(self, identity, symbol, *, allow_legacy=False):
         identity = validate_identity_digest(identity)

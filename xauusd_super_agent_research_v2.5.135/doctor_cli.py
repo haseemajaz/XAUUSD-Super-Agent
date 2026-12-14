@@ -27,6 +27,16 @@ surface.
 
     python doctor_cli.py [--data-dir DIR] [--port N]
 
+    python doctor_cli.py --prune-journal-days [DAYS]
+
+The prune flag is the one deliberate exception to the read-only
+posture, and it is opt-in only: after the checks it deletes
+scan-cycle journal rows older than DAYS days (90 when no number
+is given, floored at the 30-day served window) from both
+databases, never deleting staged, future-dated or unparseable
+rows, and prints exactly what was deleted, retained and skipped
+per store. Without the flag the doctor deletes nothing.
+
 Exit code is 0 when no check FAILs, 1 otherwise. WARN lines (a
 database that does not exist yet, MetaTrader5 absent on a machine
 that has not installed it) do not fail the run — they are the normal
@@ -407,6 +417,7 @@ def _journal_store_line(path, label, now):
               "recovered_incomplete": 0, "staged": 0, "other": 0}
     future = unparseable = 0
     staged_starts = []
+    starts = []
     for state, started in rows:
         counts[state if state in counts else "other"] += 1
         try:
@@ -414,6 +425,7 @@ def _journal_store_line(path, label, now):
         except (ValueError, TypeError, OverflowError):
             unparseable += 1
             continue
+        starts.append(instant)
         if instant > now:
             future += 1
         if state == "staged":
@@ -426,6 +438,24 @@ def _journal_store_line(path, label, now):
             + (f", {counts['other']} in an unrecognised state"
                if counts["other"] else "")
             + ")")
+    # v2.5.153 Bundle C (audit F4): the oldest cycle's age, so a
+    # retention prune is observable — after a prune the oldest
+    # stamp moves forward; a prune that deleted nothing leaves it
+    # exactly where it was. Only parseable stamps can age; a store
+    # whose rows all carry unparseable stamps says so instead of
+    # inventing an age.
+    if starts:
+        oldest = min(starts)
+        if oldest > now:
+            text += (f"; oldest cycle is future-dated "
+                     f"({_fmt_age((oldest - now).total_seconds())} "
+                     f"ahead of this clock)")
+        else:
+            text += (f"; oldest cycle started "
+                     f"{_fmt_age((now - oldest).total_seconds())} ago")
+    elif rows:
+        text += ("; oldest cycle start unavailable (no parseable "
+                 "start stamp)")
     if not counts["staged"]:
         text += "; no staged cycles"
     elif not staged_starts:
@@ -684,6 +714,81 @@ def check_webhook_history(data_dir):
     return _line(PASS, "webhook-history", detail)
 
 
+def prune_journal(data_dir, retention_days):
+    """Opt-in retention prune of both journal stores (v2.5.153 C).
+
+    The ONLY write path in the doctor, and it runs only when
+    main() is given --prune-journal-days: the default check run
+    stays read-only (see the module docstring). Each store is
+    pruned by its own module's rules (database.prune_journal_rows
+    for the research journal, TradeLedger.prune_cycles for the
+    ledger) — staged, future-dated and unparseable rows survive
+    in both. A missing or empty store is skipped, never created.
+    Returns (lines, failed): one printed line per store, and
+    True when any store's prune failed (nothing was deleted from
+    a failed store — the delete runs only after the rows were
+    classified, so a mid-prune failure cannot half-delete).
+    """
+    import database as _database
+    from trade_ledger import TradeLedger
+    lines = []
+    failed = False
+    research = Path(data_dir) / "scanner.db"
+    if not research.exists() or research.stat().st_size == 0:
+        lines.append("prune: research journal: no scanner.db yet, "
+                     "nothing pruned")
+    else:
+        try:
+            conn = sqlite3.connect(str(research))
+            try:
+                conn.row_factory = sqlite3.Row
+                report = _database.prune_journal_rows(
+                    conn, retention_days)
+                conn.commit()
+            finally:
+                conn.close()
+            lines.append("prune: " + _prune_report_line(
+                "research", report))
+        except Exception as exc:  # noqa: BLE001 -- operator-facing
+            failed = True
+            lines.append(f"prune: research journal unavailable — "
+                         f"{exc}; nothing was deleted from this store")
+    ledger = Path(data_dir) / "super_agent.db"
+    if not ledger.exists() or ledger.stat().st_size == 0:
+        lines.append("prune: ledger journal: no super_agent.db yet, "
+                     "nothing pruned")
+    else:
+        store = None
+        try:
+            store = TradeLedger(str(ledger))
+            report = store.prune_cycles(retention_days)
+            lines.append("prune: " + _prune_report_line(
+                "ledger", report))
+        except Exception as exc:  # noqa: BLE001 -- operator-facing
+            failed = True
+            lines.append(f"prune: ledger journal unavailable — "
+                         f"{exc}; nothing was deleted from this store")
+        finally:
+            if store is not None:
+                try:
+                    store.close()
+                except Exception:
+                    pass
+    return lines, failed
+
+
+def _prune_report_line(label, report):
+    """One store's prune report as a single honest line."""
+    return (f"{label} journal: deleted {report['deleted']} cycles "
+            f"older than {report['cutoff_utc'][:10]} "
+            f"(retention {report['retention_days']}d, requested "
+            f"{report['requested_retention_days']}d); "
+            f"{report['retained']} retained, "
+            f"{report['skipped_staged']} staged skipped, "
+            f"{report['skipped_unparseable_or_future']} "
+            f"unparseable-or-future skipped")
+
+
 def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines = [check_python()]
     lines += check_dependencies(root)
@@ -705,7 +810,19 @@ def main(argv=None):
                         help="data directory (default: the app data dir)")
     parser.add_argument("--port", type=int, default=5000,
                         help="dashboard port to probe (default: 5000)")
+    parser.add_argument("--prune-journal-days", type=int, default=None,
+                        nargs="?", const=90, metavar="DAYS",
+                        help="opt-in only: after the checks, prune the "
+                        "scan-cycle journals in both databases to "
+                        "DAYS days (default 90 when no number is "
+                        "given, floored at the 30-day served window); "
+                        "staged, future-dated and unparseable rows "
+                        "are never deleted. Without this flag the "
+                        "doctor deletes nothing")
     args = parser.parse_args(argv)
+    if (args.prune_journal_days is not None
+            and args.prune_journal_days < 1):
+        parser.error("--prune-journal-days must be at least 1")
     lines = run_checks(data_dir=args.data_dir, port=args.port)
     for entry in lines:
         print(f"[{entry['status']}] {entry['check']}: {entry['detail']}")
@@ -715,6 +832,12 @@ def main(argv=None):
           f"warnings — " + ("environment looks ready."
                             if not failed else
                             "fix the FAIL lines above before first run."))
+    if args.prune_journal_days is not None:
+        prune_lines, prune_failed = prune_journal(
+            args.data_dir, args.prune_journal_days)
+        for line in prune_lines:
+            print(line)
+        return 1 if (failed or prune_failed) else 0
     return 1 if failed else 0
 
 
