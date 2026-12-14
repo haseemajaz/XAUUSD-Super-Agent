@@ -12,7 +12,7 @@ records what completed, what was interrupted, and what recovered.
 > alerts, paper trades, and exports are research records—not orders or
 > financial advice.
 
-The current application release is **v2.5.154**.
+The current application release is **v2.5.155**.
 
 ![Browser edition market overview (dark theme)](validation_previews/refresh_revision/dark-1280-fresh.png)
 
@@ -150,7 +150,7 @@ including per-instance ledgers and webhooks, is in
 
 | Path | Contents |
 | --- | --- |
-| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.154. |
+| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.155. |
 | [`browser_edition/`](browser_edition/) | Static indicative-price browser edition and its tests. |
 | [`tools/`](tools/) | Repository tooling, including the Playwright suite runner. |
 | [`archive/`](archive/) | Historical integrity and security reports. |

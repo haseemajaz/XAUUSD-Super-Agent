@@ -4,6 +4,80 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.155
+
+Bundles A→B→C from the v2.5.155 improvement audit, picked
+together ("do it all"). The audit re-verified the v2.5.154 surface
+(outcome-history `?event=` filter + `?format=csv`, streak 30d
+bound + `streak_newest_age_seconds`, trends SQL prefilter,
+digest trends section + zero-filled by-event, panel event
+chips) and found 1 Medium and 2 Lows and no High.
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; DB schema stays
+v7; routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not
+clean** (see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files, so there is no Bundle D
+in v2.5.155.
+
+- Bundle A (honesty + cost): the cycles route computes
+  `summary.trends` only when asked (`?trends=1`;
+  empty/repeated/unknown is a 400, JSON-only) and caches the
+  computed payload server-side for one poll interval (30s), so
+  the default poll executes no trends query at all (audit M1 —
+  the SQL prefilter still full-scans in SQLite because
+  `julianday()` defeats any plain index; the saving is demand
+  + cache, not an index, and no schema change was made). The
+  panel asks on a slower cadence (every 4th 30s refresh) and
+  keeps the last fetched aggregate for up to 5 minutes. The
+  flaky arrival-order assertion (audit L1) now asserts the
+  multiset; the excluded-row wording names its bounded-read
+  scope ("within the served windows") in the panel and the
+  digest (audit L2); a run with no streak age renders no line
+  in the panel and "unavailable" in the digest, never "Current
+  run" (audit I2); the streak walk is time-ordered
+  (`started_utc` DESC, rowid DESC tiebreak) instead of
+  rowid-ordered (audit I3).
+- Bundle B (outcome-history window filter + show-more): GET
+  `/api/webhook/outcomes` gains `?window=` (24h/7d/30d, the
+  journal's window discipline: a look-back from the reader's
+  clock, inclusive below and at now above, so a record exactly
+  at the bound is in and a future-dated record belongs to no
+  past window; empty, repeated or unknown is a 400, the same
+  discipline as `?event=`). Window and event combine, limit
+  applies after both filters, and the payload echoes the
+  window as `window` plus the exact bound it resolved to as
+  `since_utc` (both null when unwindowed); total/count
+  describe the windowed matching records in the bounded tail
+  read only, with `truncated` still disclosing the cap. The
+  CSV form takes the same window, so its headers and
+  truncation marker describe the same windowed matching set.
+  The dashboard panel gains time-window chips (persisted,
+  validated, like the event chips) and a "show more" button
+  that fetches limit=100 on demand — bounded at the route's
+  100-row cap, no pagination past it — and the CSV download
+  link mirrors the window and event selection.
+- Bundle C (digest/doctor parity): the doctor prints a
+  journal-trends line — per-window totals and the
+  ready/withheld run from the same `journal_trends()`
+  aggregation the panel and digest use, with the stale-run
+  wording ("Latest run", WARN) and the excluded-row
+  disclosure; the doctor is a one-shot CLI, so computing
+  trends there pays no per-poll cost and leaves the server's
+  on-demand/cached discipline untouched. The digest shows the
+  ready/withheld split per window from the same by-state
+  bucket (a malformed bucket renders the section unavailable;
+  an unrecognised state is stated per window, never echoed).
+  Doctor checks go 17 -> 18.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+
 ## v2.5.154
 
 Bundles A→B→C from the v2.5.154 improvement audit, picked
