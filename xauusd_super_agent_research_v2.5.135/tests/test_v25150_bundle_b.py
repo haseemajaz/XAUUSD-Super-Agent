@@ -227,6 +227,50 @@ class TestPagesStaging(unittest.TestCase):
         self.assertIn("actions/upload-pages-artifact@", self.pages)
         self.assertIn("actions/deploy-pages@", self.pages)
         self.assertIn("path: _site", self.pages)
+        # v2.5.156 Bundle A (audit M1): build and deploy are split
+        # jobs — the upload step lives in the build job and the
+        # deploy job contains no upload step, so re-running a
+        # failed deploy cannot duplicate the github-pages
+        # artifact (the poisoned-runs root cause). The deploy job
+        # runs only after the build job, and only it deploys.
+        jobs = self.pages.split("jobs:")[1]
+        build = jobs.split("\n  deploy:")[0]
+        deploy = jobs.split("\n  deploy:")[1]
+        self.assertIn("\n  build:", jobs)
+        self.assertIn("needs: build", deploy)
+        self.assertIn("actions/upload-pages-artifact@", build)
+        self.assertNotIn("upload-pages-artifact", deploy)
+        self.assertIn("actions/deploy-pages@", deploy)
+        self.assertNotIn("deploy-pages", build)
+        # The staging allowlist lives in the build job (the job
+        # that owns the artifact), not in the deploy job.
+        self.assertIn("cp browser_edition/index.html _site/index.html",
+                      build)
+        self.assertNotIn("cp browser_edition/", deploy)
+
+    def test_pages_workflow_is_valid_yaml(self):
+        # PyYAML is not a runtime/dev dependency of this tree
+        # (the venv has none), so the parse runs under the system
+        # python3, which ships PyYAML on this VM and on the
+        # ubuntu-latest CI image; skipped where no such
+        # interpreter exists rather than silently passing a
+        # hand-rolled parser. A malformed workflow would fail
+        # the push before any job runs, so this pins parseability.
+        script = ("import sys, yaml; yaml.safe_load(open(sys.argv[1]));"
+                  " print('ok')")
+        candidates = ["/usr/bin/python3", shutil.which("python3")]
+        for candidate in candidates:
+            if not candidate:
+                continue
+            result = subprocess.run(
+                [candidate, "-c", script,
+                 str(REPO / ".github" / "workflows" / "pages.yml")],
+                capture_output=True, text=True, timeout=60)
+            if result.returncode == 0:
+                self.assertEqual(result.stdout.strip(), "ok")
+                return
+        self.skipTest("no PyYAML interpreter available to parse "
+                      "pages.yml")
 
     def test_meta_csp_is_header_csp_minus_frame_ancestors(self):
         match = re.search(

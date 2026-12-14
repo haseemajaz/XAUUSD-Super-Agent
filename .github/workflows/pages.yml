@@ -16,6 +16,19 @@
 #
 # One-time owner setting required before the first deploy:
 # Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+#
+# v2.5.156 Bundle A (audit M1): the workflow is split into a build
+# job and a deploy job, GitHub's recommended structure. The old
+# single deploy job both uploaded and deployed, so any re-run of a
+# failed deploy re-uploaded the artifact and the run died with
+# "Multiple artifacts" — exactly what poisoned Pages runs #4
+# (v2.5.153) and #6 (v2.5.155). With the split, re-running a failed
+# deploy cannot duplicate anything: it just re-fetches the build
+# job's artifact. The split changes no staging, trigger, guard, or
+# permission: the allowlist staging is byte-identical, the paths
+# trigger and workflow_dispatch are unchanged, top-level
+# permissions stay contents: read only, the deploy job still runs
+# main-only, and only the deploy job holds the pages/id-token scopes.
 name: pages
 
 on:
@@ -41,19 +54,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    # Main only, including manual dispatch from another ref.
-    if: github.ref == 'refs/heads/main'
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Stage the allowlisted browser edition
         run: |
           mkdir -p _site
@@ -65,10 +69,24 @@ jobs:
           cp browser_edition/CHARTJS_LICENSE.txt _site/CHARTJS_LICENSE.txt
           find _site -type f | sort
           test "$(find _site -type f | wc -l)" -eq 6
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: _site
+
+  deploy:
+    # Main only, including manual dispatch from another ref.
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1

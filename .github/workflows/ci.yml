@@ -21,8 +21,8 @@ jobs:
       run:
         working-directory: xauusd_super_agent_research_v2.5.135
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
       - name: Install pinned dependencies
@@ -46,10 +46,10 @@ jobs:
   node:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Syntax-check all shipped JS
         working-directory: xauusd_super_agent_research_v2.5.135
         run: |
