@@ -1,6 +1,6 @@
-# Test suite index (v2.5.153)
+# Test suite index (v2.5.154)
 
-Generated map of the 237 test modules in this directory to the
+Generated map of the 240 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -694,6 +694,47 @@ are closed by this decision.
   (routes stay 36), and the panel renders it via trendLine.
   Deliberate logged seam change: the route fake in
   test_v25152_bundle_c.py now also patches journal_trends.
+
+## v2.5.154 programme bundles
+
+- Bundle A (trends honesty + cost): `test_v25154_bundle_a.py` +
+  `tests/journal_panel.test.cjs` — the streak walk is bounded
+  to the longest served window (30d; the audit's 100-day-old
+  journal probe reports no streak, a run reaching back past
+  30d is capped there) with `streak_newest_age_seconds` carried
+  so the panel says "Latest run" with its age for a run over a
+  day old; the trends read is SQL-prefiltered to 2x the longest
+  window (the executed SQL is captured and asserted to carry
+  the julianday prefilter) and `excluded` counts only the
+  future-dated rows the bounded read sees. Deliberate logged
+  seam changes: the v2.5.153 trends test's `excluded`
+  expectation moves 2 -> 1 (the unparseable row is outside the
+  prefilter) and its panel guard now asserts the "Current run" /
+  "Latest run" labels instead of the literal with its colon.
+
+- Bundle B (outcome-history filter + CSV export):
+  `test_v25154_bundle_b.py` + `tests/webhook_status.test.cjs`
+  — `?event=` on the outcomes route (empty, repeated or
+  unknown -> 400; payload echoes the filter, total/count
+  describe the matching records only) and `?format=csv`
+  following the journal CSV pattern exactly (new
+  `outcome_csv.py`: formula-injection escaping, truncation
+  headers/marker, unreadable history -> 503, unfaithful record
+  -> 422); the panel gains event filter chips (persisted,
+  vocabulary-validated) and a CSV download link mirroring the
+  selection, and the list validator rejects a payload whose
+  event echo mismatches the filter asked for. Deliberate logged
+  seam change: the v2.5.153 payload key set gains "event".
+
+- Bundle C (digest parity): `test_v25154_bundle_c.py` — the
+  digest gains a trends/streak section from the same
+  journal_trends() aggregation the panel renders (same
+  excluded-row disclosure; a failed trends read reports the
+  section unavailable, never drops the digest) and its by-event
+  breakdown is zero-filled over the shared EVENT_VOCABULARY,
+  as the doctor does (audit I1). Deliberate logged seam
+  change: the v2.5.152 digest tests now assert the zero-filled
+  by-event wording.
 
 ## Consolidation status (updated v2.5.138, T6)
 

@@ -4,6 +4,58 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.154
+
+Bundles A→B→C from the v2.5.154 improvement audit, picked
+together ("do it all"). The audit re-verified the v2.5.153 surface
+(outcome-history read API, journal trends/streaks, opt-in cycle
+retention, doctor by_event parity, tail-cut fix, cache narrowing)
+and found 2 Lows and no High/Medium. Research-only safety
+boundary unchanged: execution remains disabled everywhere; no
+execution path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering stays
+headless-unverified. The MT5 allowlist guard's deeper evasion
+remains **unprobed, not clean** (see "Honest gaps" below) —
+do not claim it clean. No browser-edition bundle: v2.5.152
+Bundle D stands and the Pages staged set is still exactly six
+files, so there is no Bundle D in v2.5.154.
+
+- Bundle A (trends honesty + cost): the streak walk in
+  `journal_trends()` is bounded to the longest served window
+  (30 days) — a journal whose newest cycle is 100 days old
+  reports no streak, and a run reaching back past 30 days is
+  capped there (audit L1); the payload carries
+  `streak_newest_age_seconds` and the panel says "Latest run"
+  with its age for a run whose newest cycle is over a day old
+  instead of calling a stale run current. The trends read is
+  SQL-prefiltered to 2x the longest window (audit L2) instead
+  of a full-table scan on every cycles-route poll; `excluded`
+  now counts only the future-dated rows the bounded read sees.
+- Bundle B (outcome-history filter + CSV export): GET
+  `/api/webhook/outcomes` gains `?event=` (one event from the
+  shared vocabulary; empty, repeated or unknown is a 400) and
+  `?format=csv` following the journal CSV pattern exactly
+  (formula-injection escaping, truncation stated in
+  X-Outcomes-* headers and a trailing marker row; an unreadable
+  history is a 503 for the CSV form). The payload echoes the
+  filter as `event` and total/count describe the matching
+  records only. The dashboard "recent outcomes" list gains
+  event filter chips (persisted, vocabulary-validated) and a
+  CSV download link mirroring the selection; a list whose
+  event echo mismatches the filter asked for renders as
+  unavailable, never partial.
+- Bundle C (digest parity): the digest gains a trends/streak
+  section from the same `journal_trends()` aggregation the
+  panel renders, with the same excluded-row disclosure, and
+  its by-event breakdown is zero-filled over the shared event
+  vocabulary, as the doctor does (audit I1).
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+
 ## v2.5.153
 
 Bundles A→B→C from the v2.5.153 improvement audit, picked
