@@ -4,6 +4,69 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.153
+
+Bundles A→B→C from the v2.5.153 improvement audit, picked
+together ("do it all"). The audit covered the v2.5.152 surface
+adversarially (outcome visibility, journal insights + doctor
+journal check, B-I3 fix, hardening, browser polish), freshness,
+and feature candidates verified in source. Research-only safety
+boundary unchanged: execution remains disabled everywhere; no
+execution path added; DB schema stays v7. Coverage thresholds
+remain provisional and unchanged. The Playwright Chromium
+download was not attempted; panel/chart rendering stays
+headless-unverified. The MT5 allowlist guard's deeper evasion
+remains **unprobed, not clean** (see "Honest gaps" below) —
+do not claim it clean. No browser-edition bundle: v2.5.152
+Bundle D stands and the Pages staged set is still exactly six
+files, so there is no Bundle D in v2.5.153.
+
+- Bundle A (hardening sweep + doctor by_event parity): the
+  bounded outcome-history tail read keeps a boundary-aligned
+  first line and discards only a genuinely partial one (the
+  v2.5.152 cut silently dropped one valid record); the
+  outcome-summary cache key gains device+inode, so a history
+  file replaced at the same mtime+size invalidates (the residual
+  in-place forged-mtime hole is TTL-bounded and documented);
+  the doctor webhook-history line gains the zero-filled
+  by-event breakdown over the shared event vocabulary, matching
+  the dashboard summary and the digest (audit F1); the
+  recover_cycles lease path was re-read and no defect was
+  found — a live peer's fresh heartbeat is never reaped, the
+  future-heartbeat cap is mirrored in both stores, and the reap
+  count is the UPDATE's rowcount.
+- Bundle B (outcome-history read API + panel list): bounded
+  GET `/api/webhook/outcomes` reuses `read_history` (same
+  whitelist/caps, host-only, limit <= 100, newest-first,
+  corrupt/truncated disclosed, failure-isolated); routes
+  35 -> 36. The dashboard "recent outcomes" list renders it,
+  scope-labelled scanner + web, newest first; a malformed
+  payload or a single bad record makes the list unavailable,
+  never partial; textContent only, never innerHTML.
+- Bundle C (journal trends/streaks + cycle retention):
+  `journal_trends()` gives per-window current-vs-prior
+  by_state counts for every served window plus the current
+  ready/withheld streaks, read-only over existing journal rows
+  (unknown states count as other; future-dated and unparseable
+  rows excluded and counted); the cycles route carries
+  `summary.trends`, failure-isolated to null, and the panel
+  renders it via `trendLine`. Bounded opt-in cycle retention
+  in both journal stores (default 90 days, floored at the 30-day
+  longest served window): only old terminal-state rows with a
+  parseable start are deleted; a live staged annotation
+  survives, as do future-dated and unparseable rows; the report
+  states deleted/retained/skipped, requested and effective
+  retention, and the cutoff. The doctor journal line gains the
+  oldest cycle's age so a prune is observable, and
+  `--prune-journal-days` is the explicit opt-in that runs the
+  prune in both stores; the default doctor run deletes nothing.
+  No digest change: the audit scopes none for C.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+
 ## v2.5.152
 
 Bundles A→B→C→D from the v2.5.152 improvement audit, picked
