@@ -306,8 +306,11 @@ class DigestParityTests(OutcomeTestCase):
             extra="garbage SECRETTOKEN\n")
         summary, rendered = self.collect_render()
         self.assertEqual(summary["webhook_history"]["total"], 2)
-        self.assertIn("by event: cycle_withheld 1, "
-                      "cycle_recovered 1", rendered)
+        # v2.5.154 Bundle C: by_event is zero-filled over the
+        # shared vocabulary, as the doctor does.
+        self.assertIn("by event: setup_admitted 0, "
+                      "cycle_withheld 1, cycle_recovered 1, "
+                      "webhook_test 0, webhook 0", rendered)
         self.assertIn("Latest in this period:", rendered)
         self.assertIn("cycle_recovered outcome=delivered", rendered)
         self.assertIn("host: hooks.example.com, web", rendered)
@@ -323,7 +326,12 @@ class DigestParityTests(OutcomeTestCase):
             summary, rendered = self.collect_render()
         self.assertTrue(summary["webhook_history"]["truncated"])
         self.assertIn("newest tail only", rendered)
-        self.assertIn("by event: cycle_recovered", rendered)
+        # v2.5.154 Bundle C: zero-filled by_event (the tail holds
+        # only a few of the 20 records, so the nonzero count is
+        # not asserted exactly).
+        self.assertIn("by event: setup_admitted 0, "
+                      "cycle_withheld 0, cycle_recovered ", rendered)
+        self.assertIn("webhook_test 0, webhook 0", rendered)
         self.assertIn("Latest in this period:", rendered)
 
     def test_truncated_surfaced_when_period_empty(self):

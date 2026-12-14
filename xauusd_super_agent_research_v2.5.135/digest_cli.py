@@ -187,6 +187,13 @@ def collect(period, requested_label=None):
             lambda: webhook_alerts.history_summary(
                 webhook_alerts.history_path(DATA_DIR), since=since),
             None),
+        # v2.5.154 Bundle C: the journal trends and streaks from the
+        # same journal_trends() aggregation the panel renders —
+        # per-window current-vs-prior counts plus the ready/withheld
+        # run — so the digest and the panel cannot disagree about
+        # them. Read-only; a trends read that fails reports None
+        # and the section says so, instead of dropping the digest.
+        "journal_trends": _safe(database.journal_trends, None),
         "pending": stats.get("pending", packet.get("pending")
                              if isinstance(packet, dict) else None),
         "cycles": cycles,
@@ -355,6 +362,66 @@ def render_html(summary):
             + ".</p>")
     else:
         parts.append("<p>No scan cycles started in this period.</p>")
+    # v2.5.154 Bundle C (audit I1/C): the trends/streak section
+    # from the same journal_trends() aggregation the panel
+    # renders, with the same excluded-row disclosure — and the
+    # by-event breakdown below is zero-filled over the shared
+    # EVENT_VOCABULARY, as the doctor does, instead of listing
+    # nonzero events only.
+    trends = summary.get("journal_trends")
+    parts.append("<h2>Journal trends and streaks</h2>")
+    if not isinstance(trends, dict):
+        parts.append("<p>Journal trends unavailable in this digest "
+                     "(the journal could not be read).</p>")
+    else:
+        windows = trends.get("windows") or {}
+        labels = {"24h": "last 24 hours", "7d": "last 7 days",
+                  "30d": "last 30 days"}
+        window_parts = []
+        for name, label in labels.items():
+            window = windows.get(name) or {}
+            current = window.get("current_total")
+            prior = window.get("prior_total")
+            if not isinstance(current, int) or current < 0 \
+                    or not isinstance(prior, int) or prior < 0:
+                window_parts = None
+                break
+            window_parts.append(
+                f"{label}: {current} cycles (prior {prior})")
+        streaks = trends.get("streaks") or {}
+        ready = streaks.get("ready")
+        withheld = streaks.get("withheld")
+        age = trends.get("streak_newest_age_seconds")
+        if window_parts is None \
+                or not isinstance(ready, int) or ready < 0 \
+                or not isinstance(withheld, int) or withheld < 0 \
+                or (age is not None
+                    and (not isinstance(age, int) or age < 0)):
+            parts.append("<p>Journal trends unavailable in this "
+                         "digest (the trends payload was malformed)."
+                         "</p>")
+        else:
+            if ready > 0:
+                kind, count = "ready", ready
+            elif withheld > 0:
+                kind, count = "withheld", withheld
+            else:
+                kind, count = None, 0
+            if kind is None:
+                run = "No current run."
+            elif age is not None and age > 86400:
+                run = (f"Latest run: {count} {kind} in a row "
+                       f"(newest cycle {age // 86400}d ago).")
+            else:
+                run = f"Current run: {count} {kind} in a row."
+            detail = ("<p>Trends (each window vs the prior window "
+                      "of the same length): "
+                      + "; ".join(window_parts) + ". " + run)
+            excluded = trends.get("excluded")
+            if isinstance(excluded, int) and excluded > 0:
+                detail += (f" ({excluded} future-dated or "
+                           "unreadable row(s) excluded from trends.)")
+            parts.append(detail + "</p>")
     history = summary.get("webhook_history")
     parts.append("<h2>Webhook alerts (this period)</h2>")
     if history is None:
@@ -375,10 +442,12 @@ def render_html(summary):
         # no URL/token/credential; the error value is truncated
         # again here, as in the doctor).
         by_event = history.get("by_event") or {}
+        # v2.5.154 Bundle C: zero-filled over the shared
+        # vocabulary, as the doctor does — a zero for an event is
+        # an explicit zero, never an absence.
         event_parts = ", ".join(
-            f"{esc(name)} {by_event[name]}"
-            for name in webhook_alerts.EVENT_VOCABULARY
-            if by_event.get(name))
+            f"{esc(name)} {by_event.get(name, 0)}"
+            for name in webhook_alerts.EVENT_VOCABULARY)
         detail = (
             f"<p>{history['total']} webhook dispatch outcomes "
             f"recorded: {counts['delivered']} delivered, "
