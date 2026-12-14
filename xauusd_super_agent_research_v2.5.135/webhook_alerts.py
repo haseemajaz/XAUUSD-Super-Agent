@@ -84,12 +84,12 @@ process, plus the latest record) from the existing
 /api/system/status route — scope-labelled as covering BOTH
 processes, unlike the configuration block above it, which is the
 web process's environment only. The summary read is cached
-against the file's mtime+size (short TTL) so dashboard polling
-does not re-read the file, and it is failure-isolated: a missing
-or unreadable history is an honest empty/unavailable summary,
-never a failed status route. The digest renders the same
-by-event counts, latest record and truncation note as the
-doctor.
+against the file's device+inode+mtime+size (short TTL) so
+dashboard polling does not re-read the file, and it is
+failure-isolated: a missing or unreadable history is an honest
+empty/unavailable summary, never a failed status route. The
+digest renders the same by-event counts, latest record and
+truncation note as the doctor.
 No schema bump and no new route: the doctor tails the file and the digest counts it. The URL, its path/query and any
 credentials are never written — host only, exactly like the
 logs.
@@ -166,6 +166,11 @@ EVENTS_ENV_VAR = "XAUUSD_ALERT_WEBHOOK_EVENTS"
 # deselected) through the event list.
 ALL_EVENTS = ("setup_admitted", "cycle_withheld", "cycle_recovered")
 TEST_EVENT = "webhook_test"
+# Every event name a history record can carry, in catalogue
+# order: the zero-filled by_event vocabulary the dashboard
+# summary, the doctor line and the digest render share, so a
+# zero for an event is an explicit zero, never an absence.
+EVENT_VOCABULARY = ALL_EVENTS + (TEST_EVENT, "webhook")
 TIMEOUT_SECONDS = 5.0
 # Same logger operational_log uses, so outcome lines land wherever
 # the host process already sends its operational log.
@@ -500,10 +505,15 @@ _history_lock = threading.Lock()
 CONFIG_SCOPE = "web_process_environment"
 OUTCOME_SCOPE = "scanner_and_web"
 # Dashboard polling is ~30 s and may come from several tabs; the
-# summary is cached keyed by the file's (mtime_ns, size), so an
-# unchanged file is not re-read. The TTL only bounds staleness
-# for the pathological same-mtime+same-size replacement — a real
-# append changes the key and is seen on the next poll.
+# summary is cached keyed by the file's (device, inode, mtime_ns,
+# size), so an unchanged file is not re-read. The TTL only bounds
+# staleness for the pathological same-device+inode+mtime+size
+# replacement — an in-place rewrite that also forges the mtime
+# back within the TTL (v2.5.153 Bundle A narrowed the v2.5.152
+# mtime+size key with the device+inode, so a replace — including
+# the prune's os.replace — always invalidates; only a deliberate
+# same-inode, same-size, forged-mtime rewrite can still serve
+# stale counts, and only until the TTL lapses).
 OUTCOME_CACHE_TTL_SECONDS = 60.0
 _outcome_cache_lock = threading.Lock()
 _outcome_cache = {}
@@ -684,7 +694,10 @@ def read_history(path=None):
     huge file cannot be loaded whole. When the head is skipped,
     ``truncated`` is True and the skipped head counts as one
     corrupt entry — counts then describe the tail only, said
-    plainly instead of silently."""
+    plainly instead of silently. When the tail cut lands exactly
+    on a line boundary the first tail line is a complete record
+    and is kept (v2.5.153 Bundle A); only a genuinely partial
+    first line is discarded."""
     target = Path(path) if path is not None else history_path()
     result = {"exists": False, "records": [], "corrupt": 0,
               "truncated": False}
@@ -704,9 +717,26 @@ def read_history(path=None):
     if start > 0:
         result["truncated"] = True
         result["corrupt"] += 1
-        # Discard the partial first line the tail cut through.
-        newline = raw_bytes.find(b"\n")
-        raw_bytes = raw_bytes[newline + 1:] if newline >= 0 else b""
+        # Discard the partial first line the tail cut through —
+        # but only when the cut is actually mid-line. When the
+        # cut lands exactly on a line boundary the first tail
+        # line is a complete, valid record: discarding it (as
+        # the v2.5.152 code did unconditionally) silently lost
+        # one valid record while the skipped head was already
+        # accounted for by the corrupt count above (v2.5.153
+        # Bundle A). The byte just before the cut tells which
+        # case this is: a newline there means the cut is on a
+        # boundary.
+        try:
+            with target.open("rb") as handle:
+                handle.seek(start - 1)
+                boundary = handle.read(1) == b"\n"
+        except OSError:
+            boundary = False
+        if not boundary:
+            newline = raw_bytes.find(b"\n")
+            raw_bytes = raw_bytes[newline + 1:] \
+                if newline >= 0 else b""
     text = raw_bytes.decode("utf-8", errors="replace")
     for raw in text.splitlines():
         if not raw.strip():
@@ -762,8 +792,7 @@ def _empty_outcome_summary(available):
         "exists": False,
         "total": 0,
         "by_outcome": {name: 0 for name in _HISTORY_OUTCOMES},
-        "by_event": {name: 0 for name in
-                     ALL_EVENTS + (TEST_EVENT, "webhook")},
+        "by_event": {name: 0 for name in EVENT_VOCABULARY},
         "by_process": {name: 0 for name in _HISTORY_PROCESSES},
         "corrupt": 0,
         "truncated": False,
@@ -794,9 +823,13 @@ def outcome_summary(path=None):
     credential can appear, and the error value is length-capped.
 
     Bounded/cached against dashboard polling: a single-entry
-    cache keyed by the file's (path, mtime_ns, size) with a
-    short TTL — stat is cheap, the file is re-read only when it
-    changed (or the TTL lapses). Failure-isolated: never raises.
+    cache keyed by the file's (path, device, inode, mtime_ns,
+    size) with a short TTL — stat is cheap, the file is re-read
+    only when it changed (or the TTL lapses). A replace (a new
+    inode) always invalidates, even at the same mtime+size; the
+    residual hole is an in-place rewrite with a forged mtime
+    and the same size, stale at most until the TTL lapses
+    (v2.5.153 Bundle A). Failure-isolated: never raises.
     A missing file is the honest empty state (available, not
     exists); an unexpected read failure reports available=False
     with zeroed counts rather than claiming nothing happened,
@@ -806,9 +839,10 @@ def outcome_summary(path=None):
         target = Path(path) if path is not None else history_path()
         try:
             stat = target.stat()
-            stat_key = (str(target), stat.st_mtime_ns, stat.st_size)
+            stat_key = (str(target), stat.st_dev, stat.st_ino,
+                        stat.st_mtime_ns, stat.st_size)
         except FileNotFoundError:
-            stat_key = (str(target), None, None)
+            stat_key = (str(target), None, None, None, None)
         now = time.monotonic()
         with _outcome_cache_lock:
             cached = _outcome_cache.get("entry")

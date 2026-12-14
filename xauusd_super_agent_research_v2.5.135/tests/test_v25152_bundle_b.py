@@ -7,7 +7,7 @@ against the configuration block's web_process_environment scope —
 and rendered by the dashboard panel with counts by outcome,
 event and process, the latest record, and corrupt/truncated
 stated, never hidden. The summary read is cached keyed by the
-file's mtime+size with a short TTL against dashboard polling,
+file's device+inode+mtime+size with a short TTL against dashboard polling,
 and failure-isolated: missing/corrupt/unreadable history is an
 honest empty/unavailable summary, never a 500. The digest gains
 the doctor's by-event counts, latest-record render and

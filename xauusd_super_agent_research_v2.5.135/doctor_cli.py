@@ -622,7 +622,12 @@ def check_webhook_history(data_dir):
     (PASS, said plainly, never created here), an empty file is
     said as empty, and unreadable lines are counted and WARNed
     without hiding the valid records. Host only, exactly as
-    recorded; the file never holds the URL."""
+    recorded; the file never holds the URL. The by-event
+    breakdown is zero-filled over the same event vocabulary as
+    the dashboard summary and the digest (v2.5.153 Bundle A,
+    audit F1), so a zero for an event — a failed
+    cycle_recovered that never happened, say — is an explicit
+    zero, never an absence."""
     import webhook_alerts
     path = webhook_alerts.history_path(data_dir)
     summary = webhook_alerts.history_summary(path)
@@ -635,11 +640,16 @@ def check_webhook_history(data_dir):
                      "nothing recorded so far is the normal state "
                      "when webhooks are off or unused.")
     counts = summary["by_outcome"]
+    by_event = summary.get("by_event") or {}
+    event_parts = ", ".join(
+        f"{event} {by_event.get(event, 0)}"
+        for event in webhook_alerts.EVENT_VOCABULARY)
     detail = (f"{summary['total']} recorded outcomes in {name}: "
               f"{counts['delivered']} delivered, "
               f"{counts['failed']} failed, "
               f"{counts['skipped']} skipped (event disabled), "
               f"{counts['suppressed']} suppressed (throttle); "
+              f"by event: {event_parts}; "
               f"by process: {summary['by_process']['scanner']} "
               f"scanner, {summary['by_process']['web']} web.")
     last = summary["last"]

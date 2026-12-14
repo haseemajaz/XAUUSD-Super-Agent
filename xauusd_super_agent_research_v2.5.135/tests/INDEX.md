@@ -1,6 +1,6 @@
 # Test suite index (v2.5.152)
 
-Generated map of the 234 test modules in this directory to the
+Generated map of the 235 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
 
     python -m unittest discover -s tests
@@ -612,10 +612,11 @@ are closed by this decision.
   host-only) in the existing `/api/system/status` route under
   `webhook.outcomes` (routes stay 35), scope-labelled
   `scanner_and_web` against the configuration block's
-  `web_process_environment`; single-entry mtime+size cache with
-  short TTL against dashboard polling (unchanged not re-read,
-  append seen, TTL expiry re-reads, returned copy cannot mutate
-  the cache); failure isolation both ways (missing/corrupt/
+  `web_process_environment`; single-entry device+inode+mtime+size
+  cache with short TTL against dashboard polling (unchanged not
+  re-read, append seen, replace at the same mtime+size seen via
+  the new inode, TTL expiry re-reads, returned copy cannot mutate
+  the cache — key narrowed in v2.5.153 Bundle A); failure isolation both ways (missing/corrupt/
   directory/raising history never 500s or hides configuration,
   and vice versa); dashboard panel render with honest empty/
   unavailable states and corrupt/truncated stated; digest
@@ -647,6 +648,21 @@ are closed by this decision.
   tokens, all inside the already-allowlisted index.html (Pages
   staged set still exactly six files, no inline script, meta-CSP
   unchanged).
+
+## v2.5.153 programme bundles
+
+- Bundle A (hardening sweep + doctor by_event parity):
+  `test_v25153_bundle_a.py` — bounded tail read keeps a
+  boundary-aligned first line and discards only a genuinely
+  partial one; outcome-summary cache key gains device+inode, so
+  a replace at the same mtime+size invalidates (residual
+  in-place forged-mtime hole is TTL-bounded and documented);
+  doctor webhook-history line gains the zero-filled by-event
+  breakdown over the same event vocabulary as the dashboard
+  summary and the digest (audit F1). The recover_cycles lease
+  path was re-read and no defect was found — a live peer's fresh
+  heartbeat is never reaped, the future-heartbeat cap is mirrored
+  in both stores, and the reap count is the UPDATE's rowcount.
 
 ## Consolidation status (updated v2.5.138, T6)
 

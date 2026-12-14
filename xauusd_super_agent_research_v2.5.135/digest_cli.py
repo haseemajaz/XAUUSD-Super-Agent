@@ -377,8 +377,7 @@ def render_html(summary):
         by_event = history.get("by_event") or {}
         event_parts = ", ".join(
             f"{esc(name)} {by_event[name]}"
-            for name in webhook_alerts.ALL_EVENTS
-            + (webhook_alerts.TEST_EVENT, "webhook")
+            for name in webhook_alerts.EVENT_VOCABULARY
             if by_event.get(name))
         detail = (
             f"<p>{history['total']} webhook dispatch outcomes "

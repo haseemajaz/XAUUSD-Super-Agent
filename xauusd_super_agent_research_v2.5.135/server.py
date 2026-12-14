@@ -616,8 +616,8 @@ def api_system_status():
     # configuration fields, which are the web process's
     # environment only — both scopes are labelled in the payload
     # (webhook.scope / webhook.outcomes.scope) and in the panel
-    # wording. The outcome read is cached (mtime+size, short
-    # TTL) against dashboard polling and failure-isolated: each
+    # wording. The outcome read is cached (device+inode+mtime+size,
+    # short TTL) against dashboard polling and failure-isolated: each
     # half falls back independently, so history can never 500
     # this route or hide the configuration, or vice versa.
     try:
