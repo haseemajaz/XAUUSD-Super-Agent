@@ -133,10 +133,14 @@ class TrendsTests(_DbCase):
             self.assertEqual(windows["30d"]["prior"]["committed"], 1)
             # Newest parseable rows: committed, committed,
             # committed_after_recovery, then staged breaks the run.
-            # The future and garbage rows are skipped, not run-breakers.
+            # The future row is skipped, not a run-breaker.
             self.assertEqual(trends["streaks"],
                              {"ready": 3, "withheld": 0})
-            self.assertEqual(trends["excluded"], 2)
+            # v2.5.154 Bundle A: excluded counts only the
+            # future-dated rows the bounded read sees — the
+            # unparseable row is outside the julianday prefilter
+            # and is no longer counted one by one.
+            self.assertEqual(trends["excluded"], 1)
 
     def test_withheld_streak_and_unknown_state_breaks_run(self):
         with tempfile.TemporaryDirectory(dir=TMP) as folder:
@@ -502,7 +506,13 @@ class PanelAndDocsTests(unittest.TestCase):
         self.assertIn("trendLine", js)
         self.assertIn("Trends (each window vs the prior window",
                       js)
-        self.assertIn("Current run:", js)
+        # v2.5.154 Bundle A: the run label is chosen from the
+        # streak's age — "Current run" for a fresh run, "Latest
+        # run" for one over a day old — so the literal with its
+        # colon is built at render time, not in the source.
+        self.assertIn("Current run", js)
+        self.assertIn("Latest run", js)
+        self.assertIn("streak_newest_age_seconds", js)
         self.assertIn("trendLine(data.summary", js)
         self.assertNotIn("innerHTML", js)
 

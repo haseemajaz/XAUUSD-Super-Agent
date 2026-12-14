@@ -1202,13 +1202,24 @@ def journal_trends(now=None):
     the same length [now-2*span, now-span) are returned, each
     zero-filled over JOURNAL_STATES with unknown states under
     "other" — the same honesty rules as recent_cycles_with_summary.
-    The streaks are the current runs over the newest-first row
-    order: consecutive finished cycles ("ready") or consecutive
-    unfinished/in-flight cycles ("withheld"); at most one of them
-    is non-zero. Future-dated and unparseable rows are in no
-    window and no streak (they are skipped without breaking a
-    run) and are reported as "excluded", never silently dropped
-    from the accounting. Returns a plain dict.
+
+    v2.5.154 Bundle A (audit L1/L2): the read is SQL-prefiltered
+    to 2x the longest served window (the same _window_prefilter
+    the windowed reads use), so a poll no longer scans the whole
+    journal as it grows; and the streak walk is bounded to the
+    longest served window (30d) — a run whose newest row is older
+    than that reports no streak, and a run that reaches back
+    past it is capped there. ``streak_newest_age_seconds`` is the
+    age in seconds of the newest row in the streak (None when
+    there is no streak), so the panel can say "Latest run" for a
+    run that is no longer current instead of calling it current.
+    ``excluded`` counts only the future-dated rows the bounded
+    read actually sees: rows older than the prefilter (and
+    unparseable rows, which the julianday prefilter cannot place)
+    are outside every served window and are not counted one by
+    one. Future-dated and unparseable rows are in no window and
+    no streak (they are skipped without breaking a run).
+    Returns a plain dict.
     """
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
@@ -1222,10 +1233,16 @@ def journal_trends(now=None):
     ready = withheld = 0
     run_kind = None
     streak_done = False
+    streak_newest_age_seconds = None
+    streak_cutoff = moment - JOURNAL_LONGEST_WINDOW
+    prefilter_since = moment - 2 * JOURNAL_LONGEST_WINDOW
+    clause, prefilter_params = _window_prefilter(
+        "started_utc", prefilter_since, moment)
     with _read_connection() as conn:
         rows = conn.execute(
-            "SELECT state,started_utc FROM scan_cycles "
-            "ORDER BY rowid DESC").fetchall()
+            "SELECT state,started_utc FROM scan_cycles WHERE "
+            + clause + " ORDER BY rowid DESC",
+            prefilter_params).fetchall()
     for row in rows:
         state, started = row["state"], row["started_utc"]
         instant = _stored_instant(started)
@@ -1247,8 +1264,14 @@ def journal_trends(now=None):
         # The streak walk is newest-first and stops at the first
         # row that is not the run's kind (or is neither kind) — but
         # it must never stop the window tally above, which covers
-        # every row. A separate flag ends the streak only.
+        # every row. A separate flag ends the streak only. The
+        # walk is also bounded to the longest served window: the
+        # first row older than it ends the run, so a stale run
+        # can neither be reported nor extended (audit L1).
         if streak_done:
+            continue
+        if instant < streak_cutoff:
+            streak_done = True
             continue
         if state in JOURNAL_READY_STATES:
             kind = "ready"
@@ -1259,6 +1282,8 @@ def journal_trends(now=None):
             continue
         if run_kind is None:
             run_kind = kind
+            streak_newest_age_seconds = int(
+                (moment - instant).total_seconds())
         if kind != run_kind:
             streak_done = True
             continue
@@ -1268,6 +1293,7 @@ def journal_trends(now=None):
             withheld += 1
     return {"windows": windows,
             "streaks": {"ready": ready, "withheld": withheld},
+            "streak_newest_age_seconds": streak_newest_age_seconds,
             "excluded": excluded,
             "generated_at": moment.isoformat()}
 

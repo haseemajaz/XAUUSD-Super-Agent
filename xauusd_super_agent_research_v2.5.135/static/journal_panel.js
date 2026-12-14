@@ -157,9 +157,23 @@
    parts.push(TREND_WINDOW_LABELS[key]+': '+w.current_total+' cycles (prior '+w.prior_total+')');
   }
   if(!Number.isSafeInteger(streaks.ready)||streaks.ready<0||!Number.isSafeInteger(streaks.withheld)||streaks.withheld<0)return '';
+  /* v2.5.154 Bundle A (audit L1): the streak is bounded to the
+     longest served window (30d), and streak_newest_age_seconds
+     says how old its newest row is. A run whose newest row is
+     over a day old is the latest run, not a current one — the
+     panel says so instead of calling a stale run current. A
+     missing or malformed age renders no line rather than
+     invented wording. */
+  const age=trends.streak_newest_age_seconds===undefined?null:trends.streak_newest_age_seconds;
+  if(age!==null&&(!Number.isSafeInteger(age)||age<0))return '';
   let run='No current run.';
-  if(streaks.ready>0)run='Current run: '+streaks.ready+' ready in a row.';
-  else if(streaks.withheld>0)run='Current run: '+streaks.withheld+' withheld in a row.';
+  if(streaks.ready>0||streaks.withheld>0){
+   const kind=streaks.ready>0?'ready':'withheld';
+   const count=streaks.ready>0?streaks.ready:streaks.withheld;
+   const label=(age!==null&&age>86400)?'Latest run':'Current run';
+   run=label+': '+count+' '+kind+' in a row.';
+   if(label==='Latest run')run+=' (newest cycle '+formatAge(age)+').';
+  }
   let line='Trends (each window vs the prior window of the same length): '+parts.join('; ')+'. '+run;
   if(Number.isSafeInteger(trends.excluded)&&trends.excluded>0)line+=' ('+trends.excluded+' future-dated or unreadable row(s) excluded from trends.)';
   return line;
