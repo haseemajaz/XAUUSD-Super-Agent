@@ -292,6 +292,15 @@
       <p class="webhook-summary" id="webhook-summary" role="status">Loading webhook status…</p>
       <p class="webhook-detail" id="webhook-detail"></p>
       <p class="webhook-detail" id="webhook-outcomes">Loading recorded webhook outcomes (scanner + web)…</p>
+      <div class="journal-filters" role="group" aria-label="Filter recent outcomes by event">
+        <button type="button" class="journal-filter" data-outcome-event="" aria-pressed="true">All events</button>
+        <button type="button" class="journal-filter" data-outcome-event="setup_admitted" aria-pressed="false">setup_admitted</button>
+        <button type="button" class="journal-filter" data-outcome-event="cycle_withheld" aria-pressed="false">cycle_withheld</button>
+        <button type="button" class="journal-filter" data-outcome-event="cycle_recovered" aria-pressed="false">cycle_recovered</button>
+        <button type="button" class="journal-filter" data-outcome-event="webhook_test" aria-pressed="false">webhook_test</button>
+        <button type="button" class="journal-filter" data-outcome-event="webhook" aria-pressed="false">webhook</button>
+      </div>
+      <p class="journal-export"><a class="journal-download" id="webhook-outcomes-download" href="/api/webhook/outcomes?format=csv&amp;limit=100" download>Download CSV</a> <span class="journal-export-note">up to 100 outcomes matching the current event filter; any truncation is marked in the file</span></p>
       <p class="webhook-detail" id="webhook-outcomes-note" hidden>Loading recent outcomes…</p>
       <ul class="webhook-outcome-list" id="webhook-outcome-list" hidden></ul>
       <p class="webhook-scope" id="webhook-scope">Configuration above: web app only (environment configuration). Scanner --webhook-url / --webhook-events flags are separate and not shown; setup_admitted is scanner-only and is never sent by the web app. Recorded outcomes cover both the scanner and the web app, which append to the same history file.</p>

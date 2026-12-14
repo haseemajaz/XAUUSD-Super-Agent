@@ -1,0 +1,82 @@
+"""Spreadsheet-aware CSV for the webhook-outcome history export.
+
+v2.5.154 Bundle B: ``GET /api/webhook/outcomes?format=csv`` renders
+the same filtered outcome records the JSON form returns, following
+the journal CSV pattern exactly (journal_csv.py): records are
+written verbatim — filtering and exporting select records, they
+never rewrite one — and the only rewrite is spreadsheet safety: a
+text cell whose first non-whitespace character is one of ``= + - @``,
+or which starts with tab/CR/LF whitespace, gains a leading
+apostrophe so a spreadsheet cannot interpret it as a formula.
+Truncation is never silent: when more outcomes match the filters
+than the limit returned, a trailing ``# truncated: ...`` comment row
+states how many of how many matching outcomes the file carries.
+"""
+import csv
+import io
+
+FIELDS = (
+    "ts_utc", "event", "outcome", "host", "process", "error",
+    "reason",
+)
+
+_TEXT_FIELDS = FIELDS
+
+
+class InvalidOutcomeExport(ValueError):
+    """An outcome record cannot be exported faithfully; no CSV is made."""
+
+
+def _text(value):
+    if value is None:
+        return ""
+    if not isinstance(value, str) or "\x00" in value:
+        raise InvalidOutcomeExport("Invalid text field")
+    stripped = value.lstrip()
+    leading = value[:len(value) - len(stripped)]
+    # Preserve values except for the explicit spreadsheet-safety
+    # apostrophe. Tabs and line breaks at the start can themselves
+    # be interpreted specially by spreadsheet importers.
+    if stripped[:1] in ("=", "+", "-", "@") or any(
+            char in leading for char in "\t\r\n"):
+        return "'" + value
+    return value
+
+
+def outcome_csv(records, total=None, limit=None):
+    """Return the complete CSV, or reject the whole export.
+
+    ``total`` is how many outcomes match the filters in all; when it
+    exceeds the rows given, the trailing truncation marker is added.
+    ``limit`` (the page size that produced the rows) is named in the
+    marker when known. A total smaller than the row count is a
+    caller error, never silently reconciled.
+    """
+    if not isinstance(records, list):
+        raise InvalidOutcomeExport("Outcome records unavailable")
+    if total is not None:
+        if isinstance(total, bool) or not isinstance(total, int) \
+                or total < len(records):
+            raise InvalidOutcomeExport("Invalid outcome total")
+    rows = []
+    for record in records:
+        if not isinstance(record, dict):
+            raise InvalidOutcomeExport("Invalid outcome record")
+        row = {name: _text(record.get(name)) for name in _TEXT_FIELDS}
+        rows.append(row)
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=FIELDS,
+                            lineterminator="\r\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    if total is not None and total > len(rows):
+        marker = (f"# truncated: showing {len(rows)} of {total} "
+                  f"matching outcomes")
+        if limit is not None:
+            marker += f" (limit {limit})"
+        marker += ("; narrow the event filter or raise the "
+                   "limit (max 100) for the rest")
+        # One quoted-when-needed field, so the marker stays a single
+        # comment row a reader can spot and a parser can skip.
+        csv.writer(stream, lineterminator="\r\n").writerow([marker])
+    return stream.getvalue()

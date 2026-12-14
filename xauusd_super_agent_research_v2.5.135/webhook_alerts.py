@@ -878,7 +878,8 @@ OUTCOME_LIST_DEFAULT_LIMIT = 20
 OUTCOME_LIST_MAX_LIMIT = 100
 
 
-def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT):
+def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
+                    event=None):
     """Newest-first outcome records for the dashboard list.
 
     Reuses read_history — the same field whitelist, vocabularies
@@ -893,7 +894,18 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT):
     never raises — an unexpected read failure reports
     available=False with no records, never a 500 and never a
     claimed zero.
+
+    v2.5.154 Bundle B: optional ``event`` narrows the list to one
+    event from EVENT_VOCABULARY (None means unfiltered); an event
+    outside the vocabulary is a caller error (ValueError), never
+    a silently unfiltered read. ``total``/``count`` then describe
+    the matching records only, and the payload echoes the filter
+    as ``event`` so the panel can verify the list it received is
+    the list it asked for. Filtering selects records; it never
+    rewrites one.
     """
+    if event is not None and event not in EVENT_VOCABULARY:
+        raise ValueError(f"unknown outcome event: {event!r}")
     try:
         bounded = max(1, min(int(limit), OUTCOME_LIST_MAX_LIMIT))
     except (TypeError, ValueError):
@@ -901,6 +913,8 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT):
     try:
         read = read_history(path)
         records = list(reversed(read["records"]))
+        if event is not None:
+            records = [r for r in records if r["event"] == event]
         return {
             "scope": OUTCOME_SCOPE,
             "available": True,
@@ -911,6 +925,7 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT):
             "corrupt": read["corrupt"],
             "truncated": read["truncated"],
             "limit": bounded,
+            "event": event,
         }
     except Exception:
         return {
@@ -923,6 +938,7 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT):
             "corrupt": 0,
             "truncated": False,
             "limit": bounded,
+            "event": event,
         }
 
 

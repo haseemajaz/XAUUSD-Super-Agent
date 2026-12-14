@@ -702,12 +702,42 @@ def api_webhook_outcomes():
     covers only the newest tail never pretends to be complete.
     Failure-isolated: an unexpected read failure reports
     available=False, never a 500. Routes 35 -> 36.
+    v2.5.154 Bundle B: optional ?event= narrows the list to one
+    event from EVENT_VOCABULARY (empty, repeated or unknown is a
+    400, same discipline as the journal ?state=); the payload echoes
+    the filter as "event" (null when unfiltered) so the panel can
+    verify the list it received is the list it asked for. Optional
+    ?format=csv renders the same filtered records as a
+    spreadsheet-safe CSV download following the journal CSV pattern
+    exactly (formula-injection escaping, truncation stated in
+    X-Outcomes-* headers and a trailing marker row, never silent);
+    ?format=json and no format are the JSON payload. Empty, repeated
+    or unknown format is a 400 with the same discipline — never a
+    silent fallback. An outcome history that cannot be read reports
+    a 503 for the CSV form (a file cannot carry available=False).
     """
     from webhook_alerts import (
+        EVENT_VOCABULARY as _event_vocab,
         OUTCOME_LIST_DEFAULT_LIMIT as _list_default,
         OUTCOME_LIST_MAX_LIMIT as _list_max,
         OUTCOME_SCOPE as _outcome_scope,
         recent_outcomes as _recent_outcomes)
+    formats = request.args.getlist("format")
+    if len(formats) > 1:
+        return jsonify({"error": "format must be given at most once",
+                        "allowed_formats": ["json", "csv"]}), 400
+    fmt = formats[0] if formats else "json"
+    if fmt not in ("json", "csv"):
+        return jsonify({"error": "unknown outcomes format",
+                        "allowed_formats": ["json", "csv"]}), 400
+    events = request.args.getlist("event")
+    if len(events) > 1:
+        return jsonify({"error": "event must be given at most once",
+                        "allowed_events": list(_event_vocab)}), 400
+    event = events[0] if events else None
+    if event is not None and event not in _event_vocab:
+        return jsonify({"error": "unknown outcome event",
+                        "allowed_events": list(_event_vocab)}), 400
     raw_limits = request.args.getlist("limit")
     if len(raw_limits) > 1:
         return jsonify({"error": "limit must be given at most once"}), 400
@@ -725,8 +755,44 @@ def api_webhook_outcomes():
         if limit < 1:
             return jsonify({"error": "limit must be at least 1"}), 400
         limit = min(limit, _list_max)
+    if fmt == "csv":
+        from outcome_csv import InvalidOutcomeExport, outcome_csv
+        try:
+            payload = _recent_outcomes(limit=limit, event=event)
+            if not payload.get("available"):
+                return jsonify(
+                    {"error": "Outcome history could not be read; "
+                              "no CSV was produced."}), 503
+            content = outcome_csv(payload["records"],
+                                  total=payload["total"],
+                                  limit=limit)
+        except InvalidOutcomeExport:
+            return jsonify({"error": "Outcome history contains a "
+                            "record that cannot be exported "
+                            "faithfully. No CSV was produced."}), 422
+        except Exception:
+            return jsonify(
+                {"error": "Outcome history could not be read; "
+                          "no CSV was produced."}), 503
+        now = datetime.now(timezone.utc)
+        return Response(
+            content,
+            mimetype="text/csv",
+            headers={
+                "Content-Disposition":
+                    "attachment; filename="
+                    f"xauusd_webhook_outcomes_{now:%Y%m%d}.csv",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-Outcomes-Total": str(payload["total"]),
+                "X-Outcomes-Returned": str(len(payload["records"])),
+                "X-Outcomes-Truncated":
+                    "true" if payload["total"]
+                    > len(payload["records"]) else "false",
+            },
+        )
     try:
-        return jsonify(_recent_outcomes(limit=limit))
+        return jsonify(_recent_outcomes(limit=limit, event=event))
     except Exception:
         return jsonify({
             "scope": _outcome_scope,
@@ -738,6 +804,7 @@ def api_webhook_outcomes():
             "corrupt": 0,
             "truncated": False,
             "limit": limit,
+            "event": event,
         })
 
 

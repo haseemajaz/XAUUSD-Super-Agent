@@ -19,6 +19,35 @@
  const OUTCOMES=Object.freeze(['delivered','failed','skipped','suppressed']);
  const PROCESSES=Object.freeze(['scanner','web']);
  const REASONS=Object.freeze(['event_disabled','withheld_throttle','redirect_refused','not_deliverable']);
+ /* v2.5.154 Bundle B: event filter chips for the recent-outcomes
+    list. The vocabulary mirrors webhook_alerts.EVENT_VOCABULARY;
+    '' means unfiltered. Filtering only narrows the read — a
+    filtered record keeps its true event label, and the route
+    echoes the filter so summariseRecentOutcomes can verify it. */
+ const OUTCOME_FILTER_EVENTS=Object.freeze([''].concat(OUTCOME_EVENTS));
+ const OUTCOME_EVENT_STORAGE_KEY='xau-outcomes-event';
+ function storedOutcomeEvent(value){
+  return OUTCOME_FILTER_EVENTS.includes(value)?value:'';
+ }
+ function buildOutcomesUrl(event,limit){
+  const params=new URLSearchParams();
+  if(OUTCOME_FILTER_EVENTS.includes(event)&&event)params.set('event',event);
+  const n=Number.isSafeInteger(limit)?Math.max(1,Math.min(limit,100)):20;
+  params.set('limit',String(n));
+  return '/api/webhook/outcomes?'+params.toString();
+ }
+ /* The export asks for the route's 100-row cap (not the 20 rows
+    the panel displays); the server marks any truncation in the
+    file, so the download never silently passes off a capped
+    slice as the whole history. Bogus filter values drop out
+    exactly as in buildOutcomesUrl. */
+ function buildOutcomesCsvUrl(event){
+  const params=new URLSearchParams();
+  params.set('format','csv');
+  if(OUTCOME_FILTER_EVENTS.includes(event)&&event)params.set('event',event);
+  params.set('limit','100');
+  return '/api/webhook/outcomes?'+params.toString();
+ }
  function enabledEvents(webhook){
   if(!webhook||!Array.isArray(webhook.enabled_events))return null;
   const enabled=webhook.enabled_events.filter(name=>EVENTS.includes(name));
@@ -136,12 +165,17 @@
   if(last)text+=' Latest: '+formatOutcome(last)+'.';
   return{state:'recorded',text:text+notes};
  }
- function summariseRecentOutcomes(payload){
+ function summariseRecentOutcomes(payload,event){
   /* The /api/webhook/outcomes list, validated exactly as the
      summary is: scope, availability, counts and every record
      must match the whitelist, or the list is unavailable — never
      a partial or guessed rendering. items is null when there is
-     no list to show, an array (possibly empty) otherwise. */
+     no list to show, an array (possibly empty) otherwise.
+     v2.5.154 Bundle B: the payload echoes the event filter it
+     was served under (null when unfiltered); a list whose echo
+     does not match the filter the panel asked for is
+     unavailable, never rendered as the filtered list. */
+  const requested=event||null;
   const unavailable={state:'unavailable',
    note:'Recent outcomes (scanner + web) unavailable — the outcome history could not be read; this is not a confirmed zero.',
    items:null};
@@ -160,6 +194,11 @@
      ||!payload.records.every(record=>record!==null&&validLast(record))){
    return unavailable;
   }
+  const echoed=payload.event===undefined?null:payload.event;
+  if(echoed!==requested
+     ||(echoed!==null&&!OUTCOME_EVENTS.includes(echoed)))return unavailable;
+  if(requested!==null
+     &&!payload.records.every(record=>record.event===requested))return unavailable;
   if(payload.available!==true)return unavailable;
   let notes='';
   if(payload.corrupt>0){
@@ -170,19 +209,19 @@
   }
   if(!payload.exists){
    return{state:'empty',
-    note:'No webhook outcomes recorded yet (scanner + web): no outcome history file exists — the normal state when webhooks are off or unused.'+notes,
+    note:'No webhook outcomes recorded yet (scanner + web): no outcome history file exists — the normal state when webhooks are off or unused.'+(requested?' No outcomes for event '+requested+'.':'')+notes,
     items:[]};
   }
   if(payload.total===0){
    return{state:'empty',
-    note:'No webhook outcomes recorded yet (scanner + web).'+notes,
+    note:'No webhook outcomes recorded yet (scanner + web).'+(requested?' No outcomes for event '+requested+'.':'')+notes,
     items:[]};
   }
   const shown=payload.count<payload.total
    ?'showing the newest '+payload.count+' of '+payload.total+' recorded outcomes'
    :'showing all '+payload.total+' recorded outcome'+(payload.total===1?'':'s');
   return{state:'recorded',
-   note:'Recent outcomes (scanner + web, newest first) — '+shown+'.'+notes,
+   note:'Recent outcomes (scanner + web, newest first'+(requested?', event '+requested:'')+') — '+shown+'.'+notes,
    items:payload.records.map(formatOutcome)};
  }
  function mount(){
@@ -197,9 +236,33 @@
   if(!summary||!detail||!scope)return;
   scope.textContent=SCOPE_NOTE;
   let stopped=false,sequence=0;
+  /* v2.5.154 Bundle B: the event filter persists across reload
+     (localStorage, like the journal filter), validated against
+     the known vocabulary — a stale or tampered value resets to
+     All. The download link mirrors the selection synchronously,
+     before the refresh fetch, so it can never lag behind the
+     chips. */
+  let filterEvent='';
+  try{filterEvent=storedOutcomeEvent(localStorage.getItem(OUTCOME_EVENT_STORAGE_KEY));}catch(error){filterEvent='';}
+  const download=document.getElementById('webhook-outcomes-download');
+  function syncDownload(){
+   if(download)download.href=buildOutcomesCsvUrl(filterEvent);
+  }
+  for(const btn of panel.querySelectorAll('[data-outcome-event]')){
+   btn.setAttribute('aria-pressed',String(btn.dataset.outcomeEvent===filterEvent));
+   btn.addEventListener('click',()=>{
+    filterEvent=storedOutcomeEvent(btn.dataset.outcomeEvent);
+    for(const b of panel.querySelectorAll('[data-outcome-event]'))b.setAttribute('aria-pressed',String(b.dataset.outcomeEvent===filterEvent));
+    try{localStorage.setItem(OUTCOME_EVENT_STORAGE_KEY,filterEvent);}catch(error){}
+    syncDownload();
+    refresh();
+   });
+  }
+  syncDownload();
   async function refresh(){
    if(stopped)return;
    const token=++sequence;
+   const requestedEvent=filterEvent;
    let data=null;
    try{
     const response=await fetch('/api/system/status',{method:'GET',cache:'no-store'});
@@ -210,7 +273,7 @@
       failed list never hides the configuration or the summary. */
    let recent=null;
    try{
-    const recentResponse=await fetch('/api/webhook/outcomes?limit=20',{method:'GET',cache:'no-store'});
+    const recentResponse=await fetch(buildOutcomesUrl(requestedEvent,20),{method:'GET',cache:'no-store'});
     if(recentResponse.ok)recent=await recentResponse.json();
    }catch(error){recent=null;}
    if(stopped||token!==sequence)return;
@@ -225,7 +288,7 @@
     outcomes.textContent=outcomeView.text;
    }
    if(outcomesNote&&outcomeList){
-    const recentView=summariseRecentOutcomes(recent);
+    const recentView=summariseRecentOutcomes(recent,requestedEvent);
     panel.dataset.recentOutcomesState=recentView.state;
     outcomesNote.hidden=false;
     outcomesNote.textContent=recentView.note;
@@ -250,5 +313,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({SCOPE_NOTE,EVENTS,OUTCOME_EVENTS,enabledEvents,summariseStatus,summariseOutcomes,formatOutcome,summariseRecentOutcomes});
+ return Object.freeze({SCOPE_NOTE,EVENTS,OUTCOME_EVENTS,OUTCOME_FILTER_EVENTS,OUTCOME_EVENT_STORAGE_KEY,enabledEvents,summariseStatus,summariseOutcomes,formatOutcome,summariseRecentOutcomes,storedOutcomeEvent,buildOutcomesUrl,buildOutcomesCsvUrl});
 });
