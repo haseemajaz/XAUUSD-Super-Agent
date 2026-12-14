@@ -789,6 +789,24 @@ are closed by this decision.
   arrival-order race Bundle A fixed for its sibling test,
   which flaked in this bundle's full-suite run.
 
+- Bundle C (digest/doctor parity): `test_v25155_bundle_c.py` —
+  the doctor prints a journal-trends line (per-window totals
+  and the ready/withheld run from the shared
+  `journal_trends_from_rows()` aggregation, fed by the doctor's
+  own read-only --data-dir read; a stale run WARNs as "Latest
+  run", a run with no age renders the section unavailable, and
+  the excluded count covers the whole journal the doctor reads
+  — no "within the served windows" qualifier) and the digest
+  shows the ready/withheld split per window from the same
+  by-state bucket (a malformed bucket renders the section
+  unavailable; an unrecognised state is stated per window,
+  never echoed). The doctor stays read-only by default and the
+  server's on-demand/cached trends discipline is untouched.
+  Deliberate logged seam changes: the v2.5.152 doctor test now
+  expects 18 run_checks lines (17 -> 18, the new
+  journal-trends line); the v2.5.154 digest test now asserts
+  the window split wording instead of the totals-only wording.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

@@ -58,9 +58,22 @@ def _stamp(moment):
 
 
 def _windows(current=1, prior=0):
-    return {"24h": {"current_total": current, "prior_total": prior},
-            "7d": {"current_total": current, "prior_total": prior},
-            "30d": {"current_total": current, "prior_total": prior}}
+    # v2.5.155 Bundle C: the digest renders the ready/withheld
+    # split from each window's by-state bucket, so a canned
+    # payload needs the bucket — committed carries the total,
+    # the other buckets are zero.
+    def _bucket(total):
+        return {"committed": total,
+                "committed_after_recovery": 0,
+                "recovered_incomplete": 0,
+                "staged": 0, "other": 0}
+
+    def _window(cur, pri):
+        return {"current_total": cur, "prior_total": pri,
+                "current": _bucket(cur), "prior": _bucket(pri)}
+    return {"24h": _window(current, prior),
+            "7d": _window(current, prior),
+            "30d": _window(current, prior)}
 
 
 class _DbCase(unittest.TestCase):

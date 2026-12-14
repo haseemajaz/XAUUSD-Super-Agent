@@ -223,6 +223,31 @@ def _fmt(value, suffix=""):
     return f"{value}{suffix}"
 
 
+def _window_split(bucket):
+    """(ready, withheld, other) for one window's by-state bucket.
+
+    Ready is committed + committed_after_recovery, withheld is
+    recovered_incomplete + staged — the same split the streak
+    walk uses — and anything outside the vocabulary counts under
+    "other", never upgraded. Returns None when the bucket is
+    malformed (a named count missing or negative), so the caller
+    renders the section unavailable instead of invented numbers.
+    """
+    if not isinstance(bucket, dict):
+        return None
+    values = []
+    for key in ("committed", "committed_after_recovery",
+                "recovered_incomplete", "staged"):
+        value = bucket.get(key)
+        if not isinstance(value, int) or value < 0:
+            return None
+        values.append(value)
+    other = bucket.get("other", 0)
+    if not isinstance(other, int) or other < 0:
+        return None
+    return (values[0] + values[1], values[2] + values[3], other)
+
+
 def render_html(summary):
     """One standalone HTML document; no external references."""
     tokens = _token_values()
@@ -382,12 +407,26 @@ def render_html(summary):
             window = windows.get(name) or {}
             current = window.get("current_total")
             prior = window.get("prior_total")
+            # v2.5.155 Bundle C: each window shows its
+            # ready/withheld split, not just its total — the split
+            # already exists in the aggregation's by-state bucket.
+            # The prior window stays a total, as before.
+            split = _window_split(window.get("current"))
             if not isinstance(current, int) or current < 0 \
-                    or not isinstance(prior, int) or prior < 0:
+                    or not isinstance(prior, int) or prior < 0 \
+                    or split is None:
                 window_parts = None
                 break
-            window_parts.append(
-                f"{label}: {current} cycles (prior {prior})")
+            ready_n, withheld_n, other_n = split
+            part = (f"{label}: {current} cycles ({ready_n} "
+                    f"ready, {withheld_n} withheld; "
+                    f"prior {prior})")
+            if other_n:
+                part = (f"{label}: {current} cycles ({ready_n} "
+                        f"ready, {withheld_n} withheld, {other_n} "
+                        f"in an unrecognised state; "
+                        f"prior {prior})")
+            window_parts.append(part)
         streaks = trends.get("streaks") or {}
         ready = streaks.get("ready")
         withheld = streaks.get("withheld")

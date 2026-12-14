@@ -98,7 +98,10 @@ class DigestTrendsTests(unittest.TestCase):
                          3)
         self.assertIn("<h2>Journal trends and streaks</h2>",
                       rendered)
-        self.assertIn("last 24 hours: 3 cycles (prior 0)",
+        # v2.5.155 Bundle C: each window now shows its
+        # ready/withheld split, not just its total.
+        self.assertIn("last 24 hours: 3 cycles (2 ready, "
+                      "1 withheld; prior 0)",
                       rendered)
         self.assertIn("Current run: 2 ready in a row.", rendered)
         # v2.5.155 Bundle A (audit L2): the excluded wording now

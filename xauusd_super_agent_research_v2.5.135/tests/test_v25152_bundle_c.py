@@ -235,11 +235,15 @@ class DoctorJournalTests(_DbCase):
             self.assertIn("no super_agent.db yet", line["detail"])
             self.assertEqual(list(Path(folder).iterdir()), [])
 
-    def test_run_checks_is_17_with_journal_line(self):
+    def test_run_checks_is_18_with_journal_trends_line(self):
+        # v2.5.155 Bundle C: the doctor gains a journal-trends
+        # line (17 -> 18 checks).
         with tempfile.TemporaryDirectory(dir=TMP) as folder:
             lines = doctor_cli.run_checks(data_dir=folder, port=0)
-            self.assertEqual(len(lines), 17)
+            self.assertEqual(len(lines), 18)
             self.assertIn("journal",
+                          [entry["check"] for entry in lines])
+            self.assertIn("journal-trends",
                           [entry["check"] for entry in lines])
 
     def test_counts_oldest_staged_and_stamp_anomalies_warn(self):

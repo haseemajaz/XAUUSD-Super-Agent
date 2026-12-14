@@ -5,8 +5,9 @@ at a time, at the moment it happened. This is the pre-flight version:
 one command that checks the whole list up front — Python, the pinned
 dependencies, MetaTrader5, both databases, the data directory, the
 dashboard port, the webhook configuration and its recorded
-outcome history, the scan-cycle journals in both databases,
-and the files the setup docs name — and prints a
+outcome history, the scan-cycle journals in both databases, the
+research journal's trends and streaks, and the files the setup
+docs name — and prints a
 PASS / WARN / FAIL line for each with the same actionable wording the
 startup paths use.
 
@@ -500,6 +501,112 @@ def check_journal(data_dir, now=None):
     return _line(status, "journal", research + ". " + ledger + ".")
 
 
+def check_journal_trends(data_dir, now=None):
+    """Research-journal trends/streak line (v2.5.155 Bundle C).
+
+    Audit section 5: the doctor had no trends check at all while
+    the digest and the panel already rendered one. This line
+    prints the per-window totals and the ready/withheld run from
+    the same journal_trends() aggregation the panel and the
+    digest use — the shared journal_trends_from_rows() helper,
+    fed by the doctor's own read-only URI against --data-dir
+    (the database module's journal_trends() reads the app's
+    configured path and would ignore --data-dir, exactly as the
+    journal and coverage checks note).
+
+    The doctor is a one-shot CLI, not a 30s poll, so computing
+    trends here pays no per-poll cost and does not touch the
+    server's on-demand/cached discipline (Bundle A): the read is
+    one SELECT over the research journal only — the ledger has
+    no trends aggregation — and the doctor stays read-only (no
+    pruning unless its existing opt-in flag is given).
+
+    Scope note for the wording: the doctor reads the whole
+    journal, so its ``excluded`` counts every future-dated or
+    unparseable row in the table — unlike the panel/digest,
+    whose bounded read counts only the rows it sees — and the
+    line says so plainly, without the panel's "within the served
+    windows" qualifier. A run whose newest cycle is over a day
+    old is the latest run, not a current one, and WARNs — that
+    staleness is the point of the line. A run with no age renders
+    the section unavailable (Bundle A, audit I2), never
+    "Current run". Status posture like the journal line: a
+    missing database is the normal fresh install (PASS, said
+    plainly, nothing created); anomalies WARN, never FAIL — the
+    database lines carry integrity."""
+    import database
+    moment = now or datetime.now(timezone.utc)
+    path = Path(data_dir) / "scanner.db"
+    if path.is_dir():
+        return _line(WARN, "journal-trends",
+                     "journal trends unavailable — scanner.db is a "
+                     "directory, not a database file; see the "
+                     "database check above.")
+    if not path.exists() or path.stat().st_size == 0:
+        return _line(PASS, "journal-trends",
+                     "journal trends unavailable — no scanner.db "
+                     "yet, so no cycles to trend; the research "
+                     "journal has no rows.")
+    try:
+        conn, _immutable = _connect_readonly(path)
+        try:
+            rows = conn.execute(
+                "SELECT state,started_utc FROM scan_cycles").fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        return _line(WARN, "journal-trends",
+                     "journal trends unavailable — scanner.db "
+                     "scan_cycles could not be read read-only "
+                     f"({exc}); see the database check above. The "
+                     "file was left untouched.")
+    try:
+        trends = database.journal_trends_from_rows(rows, moment)
+    except Exception as exc:  # noqa: BLE001 -- operator-facing
+        return _line(WARN, "journal-trends",
+                     "journal trends unavailable — the research "
+                     f"journal could not be aggregated ({exc}); "
+                     "see the database check above.")
+    labels = {"24h": "last 24 hours", "7d": "last 7 days",
+              "30d": "last 30 days"}
+    window_parts = []
+    for name, label in labels.items():
+        window = trends["windows"][name]
+        window_parts.append(
+            f"{label}: {window['current_total']} cycles "
+            f"(prior {window['prior_total']})")
+    streaks = trends["streaks"]
+    ready = streaks["ready"]
+    withheld = streaks["withheld"]
+    age = trends["streak_newest_age_seconds"]
+    if (ready > 0 or withheld > 0) and age is None:
+        return _line(WARN, "journal-trends",
+                     "journal trends unavailable — the trends "
+                     "payload is malformed (a run with no age); "
+                     "see the database check above.")
+    if ready == 0 and withheld == 0:
+        run = "No current run."
+        stale = False
+    else:
+        kind = "ready" if ready > 0 else "withheld"
+        count = ready if ready > 0 else withheld
+        if age > 86400:
+            run = (f"Latest run: {count} {kind} in a row "
+                   f"(newest cycle {_fmt_age(age)} ago).")
+            stale = True
+        else:
+            run = f"Current run: {count} {kind} in a row."
+            stale = False
+    detail = ("journal trends (research journal, same aggregation "
+              "as the panel and the digest): "
+              + "; ".join(window_parts) + ". " + run)
+    excluded = trends["excluded"]
+    if excluded > 0:
+        detail += (f" ({excluded} future-dated or unreadable "
+                   "row(s) excluded from trends.)")
+    return _line(WARN if stale else PASS, "journal-trends", detail)
+
+
 def check_data_dir(data_dir):
     data_dir = Path(data_dir)
     if not data_dir.exists():
@@ -796,6 +903,7 @@ def run_checks(data_dir=DATA_DIR, port=5000, root=PROJECT_ROOT):
     lines += check_databases(data_dir)
     lines.append(check_coverage(data_dir))
     lines.append(check_journal(data_dir))
+    lines.append(check_journal_trends(data_dir))
     lines.append(check_data_dir(data_dir))
     lines.append(check_port(port))
     lines.append(check_doc_references(root))

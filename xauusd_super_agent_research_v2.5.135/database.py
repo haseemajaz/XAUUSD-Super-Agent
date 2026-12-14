@@ -1221,11 +1221,46 @@ def journal_trends(now=None):
     are outside every served window and are not counted one by
     one. Future-dated and unparseable rows are in no window and
     no streak (they are skipped without breaking a run).
+    The pure aggregation lives in journal_trends_from_rows below,
+    so the doctor — which must read through its own read-only
+    --data-dir URI instead of this module's configured path —
+    renders the same numbers from its own read.
     Returns a plain dict.
     """
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
         raise ValueError("journal_trends now must carry a timezone")
+    prefilter_since = moment - 2 * JOURNAL_LONGEST_WINDOW
+    clause, prefilter_params = _window_prefilter(
+        "started_utc", prefilter_since, moment)
+    with _read_connection() as conn:
+        rows = conn.execute(
+            "SELECT state,started_utc FROM scan_cycles WHERE "
+            + clause + " ORDER BY started_utc DESC, rowid DESC",
+            prefilter_params).fetchall()
+    return journal_trends_from_rows(rows, moment)
+
+
+def journal_trends_from_rows(rows, now=None):
+    """Per-window trend and ready/withheld streak counts from rows.
+
+    The pure aggregation behind journal_trends(): ``rows`` are
+    (state, started_utc) pairs in any order — the walk sorts them
+    newest-first by started_utc (rowid breaks ties only inside
+    journal_trends' own fetch, which already orders that way).
+    The caller supplies the read scope, and ``excluded`` inherits
+    it: journal_trends() passes the SQL-prefiltered bounded read,
+    so its ``excluded`` counts only the rows that read sees (see
+    its docstring); a caller passing the whole journal — the
+    doctor's one-shot read-only check — counts every
+    future-dated or unparseable row in the table. Either way the
+    wording at the call site must match the scope it read.
+    Read-only, no writes; returns a plain dict.
+    """
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        raise ValueError("journal_trends_from_rows now must carry "
+                         "a timezone")
     windows = {}
     for name, span in JOURNAL_WINDOWS.items():
         windows[name] = {"current": _empty_by_state(),
@@ -1237,17 +1272,19 @@ def journal_trends(now=None):
     streak_done = False
     streak_newest_age_seconds = None
     streak_cutoff = moment - JOURNAL_LONGEST_WINDOW
-    prefilter_since = moment - 2 * JOURNAL_LONGEST_WINDOW
-    clause, prefilter_params = _window_prefilter(
-        "started_utc", prefilter_since, moment)
-    with _read_connection() as conn:
-        rows = conn.execute(
-            "SELECT state,started_utc FROM scan_cycles WHERE "
-            + clause + " ORDER BY started_utc DESC, rowid DESC",
-            prefilter_params).fetchall()
-    for row in rows:
-        state, started = row["state"], row["started_utc"]
-        instant = _stored_instant(started)
+    # Parse once and sort newest-first, so the walk does not
+    # depend on the caller's row order (the doctor reads the
+    # whole table unordered; journal_trends' own fetch already
+    # arrives in this order, and the sort is stable so its
+    # rowid tiebreak for equal stamps is preserved).
+    # Unparseable stamps sort last — they are excluded before
+    # the walk sees them.
+    parsed = [(row[0], _stored_instant(row[1])) for row in rows]
+    parsed.sort(key=lambda pair: (pair[1] is not None,
+                                  pair[1] or datetime.min.replace(
+                                      tzinfo=timezone.utc)),
+                reverse=True)
+    for state, instant in parsed:
         if instant is None or instant > moment:
             excluded += 1
             continue
