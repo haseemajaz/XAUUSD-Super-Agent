@@ -833,6 +833,18 @@ are closed by this decision.
   logged seam changes: the v2.5.155 doctor tests now assert the
   split wording instead of the totals-only wording.
 
+## v2.5.157 programme bundles
+
+- Bundle A (trends parity): `test_v25157_bundle_a.py` —
+  the panel trend line renders the per-window ready/withheld
+  split from the same by-state bucket the digest and the doctor
+  already render (a malformed bucket renders no line), and the
+  aggregation reports `streak_broken_by_unknown` — True only
+  when the newest row the streak walk sees is in an
+  unrecognised state, never folded into `excluded` — so the
+  panel, digest and doctor disclose it instead of a bare "No
+  current run."; the foreign state is named, never echoed.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

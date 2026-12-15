@@ -562,7 +562,10 @@ def check_journal_trends(data_dir, now=None):
     old is the latest run, not a current one, and WARNs — that
     staleness is the point of the line. A run with no age renders
     the section unavailable (Bundle A, audit I2), never
-    "Current run". Status posture like the journal line: a
+    "Current run". v2.5.157 Bundle A (audit L3): when the newest
+    row the streak walk sees is in an unrecognised state, the
+    line discloses it instead of a bare "No current run.".
+    Status posture like the journal line: a
     missing database is the normal fresh install (PASS, said
     plainly, nothing created); anomalies WARN, never FAIL — the
     database lines carry integrity."""
@@ -638,7 +641,17 @@ def check_journal_trends(data_dir, now=None):
                      "payload is malformed (a run with no age); "
                      "see the database check above.")
     if ready == 0 and withheld == 0:
-        run = "No current run."
+        # v2.5.157 Bundle A (audit L3): when the newest row the
+        # streak walk sees is in an unrecognised state, disclose
+        # it instead of a bare "No current run." — the same
+        # wording the panel and the digest render. The flag
+        # comes from the doctor's own aggregation read, so it is
+        # always present here; a run that exists is rendered as
+        # before (the flag can only be set when no run started).
+        run = ("No current run — the newest cycle is in an "
+               "unrecognised state."
+               if trends.get("streak_broken_by_unknown")
+               else "No current run.")
         stale = False
     else:
         kind = "ready" if ready > 0 else "withheld"

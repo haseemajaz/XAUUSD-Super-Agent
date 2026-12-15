@@ -444,18 +444,28 @@ def render_html(summary):
             kind, count = "withheld", withheld
         else:
             kind, count = None, 0
+        # v2.5.157 Bundle A (audit L3): the aggregation reports
+        # whether the newest row the streak walk sees is in an
+        # unrecognised state; the digest discloses that instead
+        # of a bare "No current run.". Absent on older payloads
+        # (treated as False); a present non-boolean is
+        # malformed, like a run with no age.
+        broken = trends.get("streak_broken_by_unknown", False)
         if window_parts is None \
                 or not isinstance(ready, int) or ready < 0 \
                 or not isinstance(withheld, int) or withheld < 0 \
                 or (age is not None
                     and (not isinstance(age, int) or age < 0)) \
-                or (kind is not None and age is None):
+                or (kind is not None and age is None) \
+                or not isinstance(broken, bool):
             parts.append("<p>Journal trends unavailable in this "
                          "digest (the trends payload was malformed)."
                          "</p>")
         else:
             if kind is None:
-                run = "No current run."
+                run = ("No current run — the newest cycle is in "
+                       "an unrecognised state." if broken
+                       else "No current run.")
             elif age > 86400:
                 run = (f"Latest run: {count} {kind} in a row "
                        f"(newest cycle {age // 86400}d ago).")

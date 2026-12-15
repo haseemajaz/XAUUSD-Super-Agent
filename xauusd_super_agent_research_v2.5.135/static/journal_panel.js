@@ -146,9 +146,18 @@
     over every served window regardless of the selected filter, so
     the wording never claims the trend follows the chips. Counts
     are validated as non-negative safe integers; a malformed
-    payload renders no line rather than invented numbers. */
+    payload renders no line rather than invented numbers.
+    v2.5.157 Bundle A (audit L1): each window also shows its
+    ready/withheld split from the same by-state bucket the
+    digest and the doctor already render — ready is committed +
+    committed_after_recovery, withheld is recovered_incomplete +
+    staged, anything outside the vocabulary counts under "other"
+    and is named, never echoed — so the panel is no longer the
+    odd one out of the three surfaces. A malformed bucket
+    renders no line, as before. */
  const TREND_WINDOWS=Object.freeze(['24h','7d','30d']);
  const TREND_WINDOW_LABELS=Object.freeze({'24h':'last 24 hours','7d':'last 7 days','30d':'last 30 days'});
+ const TREND_SPLIT_STATES=Object.freeze(['committed','committed_after_recovery','recovered_incomplete','staged']);
  function trendLine(trends){
   if(!trends||typeof trends!=='object')return '';
   const windows=trends.windows,streaks=trends.streaks;
@@ -158,7 +167,21 @@
    const w=windows[key];
    if(!w||typeof w!=='object')return '';
    if(!Number.isSafeInteger(w.current_total)||w.current_total<0||!Number.isSafeInteger(w.prior_total)||w.prior_total<0)return '';
-   parts.push(TREND_WINDOW_LABELS[key]+': '+w.current_total+' cycles (prior '+w.prior_total+')');
+   const bucket=w.current;
+   if(!bucket||typeof bucket!=='object')return '';
+   const counts=[];
+   for(const name of TREND_SPLIT_STATES){
+    const value=bucket[name];
+    if(!Number.isSafeInteger(value)||value<0)return '';
+    counts.push(value);
+   }
+   const other=bucket.other===undefined?0:bucket.other;
+   if(!Number.isSafeInteger(other)||other<0)return '';
+   const ready=counts[0]+counts[1],withheld=counts[2]+counts[3];
+   let part=TREND_WINDOW_LABELS[key]+': '+w.current_total+' cycles ('+ready+' ready, '+withheld+' withheld';
+   if(other>0)part+=', '+other+' in an unrecognised state';
+   part+='; prior '+w.prior_total+')';
+   parts.push(part);
   }
   if(!Number.isSafeInteger(streaks.ready)||streaks.ready<0||!Number.isSafeInteger(streaks.withheld)||streaks.withheld<0)return '';
   /* v2.5.154 Bundle A (audit L1): the streak is bounded to the
@@ -176,6 +199,15 @@
   const age=trends.streak_newest_age_seconds===undefined?null:trends.streak_newest_age_seconds;
   if(age!==null&&(!Number.isSafeInteger(age)||age<0))return '';
   if((streaks.ready>0||streaks.withheld>0)&&age===null)return '';
+  /* v2.5.157 Bundle A (audit L3): when the newest cycle the
+     streak walk sees is in an unrecognised state, the run is
+     broken by it — say so instead of a bare "No current run."
+     The flag is absent on older payloads, which render the old
+     wording; a present non-boolean flag is malformed and
+     renders no line. A run that exists is rendered as before:
+     the flag can only be set when no run started. */
+  const broken=trends.streak_broken_by_unknown;
+  if(broken!==undefined&&typeof broken!=='boolean')return '';
   let run='No current run.';
   if(streaks.ready>0||streaks.withheld>0){
    const kind=streaks.ready>0?'ready':'withheld';
@@ -183,6 +215,8 @@
    const label=(age!==null&&age>86400)?'Latest run':'Current run';
    run=label+': '+count+' '+kind+' in a row.';
    if(label==='Latest run')run+=' (newest cycle '+formatAge(age)+').';
+  }else if(broken===true){
+   run='No current run — the newest cycle is in an unrecognised state.';
   }
   let line='Trends (each window vs the prior window of the same length): '+parts.join('; ')+'. '+run;
   /* v2.5.155 Bundle A (audit L2): excluded counts only the

@@ -1221,6 +1221,11 @@ def journal_trends(now=None):
     are outside every served window and are not counted one by
     one. Future-dated and unparseable rows are in no window and
     no streak (they are skipped without breaking a run).
+    ``streak_broken_by_unknown`` (v2.5.157 Bundle A, audit L3)
+    is True only when the newest row the streak walk sees is in
+    an unrecognised state, so the run line can disclose it
+    instead of a bare "No current run."; it is never counted in
+    ``excluded``.
     The pure aggregation lives in journal_trends_from_rows below,
     so the doctor — which must read through its own read-only
     --data-dir URI instead of this module's configured path —
@@ -1271,6 +1276,17 @@ def journal_trends_from_rows(rows, now=None):
     run_kind = None
     streak_done = False
     streak_newest_age_seconds = None
+    # v2.5.157 Bundle A (audit L3): whether the newest row the
+    # streak walk sees is in an unrecognised state. The walk
+    # stops at that row with no run, so without this flag the
+    # panel/digest/doctor all say "No current run." with no
+    # hint that an unrecognised row broke the run. The flag is
+    # set only when the newest walk row itself is unknown — a
+    # foreign row underneath a run does not set it, and neither
+    # does a row older than the streak cutoff (that run is
+    # stale, not broken). It is never folded into ``excluded``,
+    # which is defined as future/unparseable rows.
+    streak_broken_by_unknown = False
     streak_cutoff = moment - JOURNAL_LONGEST_WINDOW
     # Parse once and sort newest-first, so the walk does not
     # depend on the caller's row order (the doctor reads the
@@ -1325,6 +1341,15 @@ def journal_trends_from_rows(rows, now=None):
         elif state in JOURNAL_WITHHELD_STATES:
             kind = "withheld"
         else:
+            # The newest walk row is unrecognised: no run can
+            # be current, and the call sites disclose that
+            # instead of a bare "No current run." — but only
+            # when no run has started yet (run_kind is None),
+            # i.e. this row is the newest the walk sees. A
+            # foreign row underneath a run ends it silently,
+            # as before.
+            if run_kind is None:
+                streak_broken_by_unknown = True
             streak_done = True
             continue
         if run_kind is None:
@@ -1341,6 +1366,7 @@ def journal_trends_from_rows(rows, now=None):
     return {"windows": windows,
             "streaks": {"ready": ready, "withheld": withheld},
             "streak_newest_age_seconds": streak_newest_age_seconds,
+            "streak_broken_by_unknown": streak_broken_by_unknown,
             "excluded": excluded,
             "generated_at": moment.isoformat()}
 
