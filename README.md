@@ -109,7 +109,7 @@ from the same folder with:
 .venv\Scripts\python.exe scanner.py
 ```
 
-Start with the [v2.5.153 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.153.md)
+Start with the [v2.5.158 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.158.md)
 for the complete first-run sequence. The root [START_HERE.md](START_HERE.md)
 is the historical complete-package guide and explains the two editions.
 
@@ -171,7 +171,7 @@ From the repository root, the browser core tests are:
 node --test browser_edition/tests/core.test.cjs
 ```
 
-The current verified counts are **4,792 Python tests**, **99 Node desktop
+The current verified counts are **4,924 Python tests**, **125 Node desktop
 tests**, and **13 browser-core tests**. The repository also contains **47
 Playwright suites**, but they have **not yet been executed**; Chromium still
 needs to be installed and the suites run as a separate manual gate. Native
@@ -181,7 +181,7 @@ be treated as live-validated.
 
 ## Documentation
 
-- [Current setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.153.md)
+- [Current setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.158.md)
 - [Application documentation](xauusd_super_agent_research_v2.5.135/DOCS.html)
 - [Changelog](xauusd_super_agent_research_v2.5.135/CHANGELOG.md)
 - [Windows/MT5 smoke checklist](xauusd_super_agent_research_v2.5.135/WINDOWS_MT5_SMOKE.md)
