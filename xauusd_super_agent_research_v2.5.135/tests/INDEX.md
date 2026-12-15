@@ -844,6 +844,11 @@ are closed by this decision.
   unrecognised state, never folded into `excluded` — so the
   panel, digest and doctor disclose it instead of a bare "No
   current run."; the foreign state is named, never echoed.
+  Deliberate logged seam change: the standalone Node suite
+  `journal_panel.test.cjs` now builds trend-line payloads with
+  the per-window by-state bucket the server sends and asserts
+  the split wording (plus two new tests for the split and the
+  broken-run disclosure) — Node desktop goes 114 → 116.
 
 - Bundle B (journal CSV attribution): `test_v25157_bundle_b.py`
   — GET /api/system/cycles?format=csv sets X-Journal-State,
