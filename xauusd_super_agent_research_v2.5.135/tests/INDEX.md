@@ -915,6 +915,34 @@ are closed by this decision.
   echo assertions expect "offset": 0, and the v2.5.150 panel
   test expects the offset-carrying buildCyclesUrl call.
 
+## v2.5.159 programme bundles
+
+- Bundle A (journal panel paging honesty): `test_v25159_bundle_a.py` —
+  the first "Load older cycles" click expands at offset 0 (a
+  superset of the 20-row preview, mirroring the outcomes panel)
+  instead of fetching offset 20 and dropping rows 1–20; later
+  clicks advance by the rows just shown. summarise() labels
+  list[0] "Latest cycle" only when the served page starts at
+  offset 0, and "First row on this page" past it; the recovery
+  caption is plain on the first page and explicitly page-scoped
+  ("On this page — …") past it. Node harness in
+  `journal_panel.test.cjs` (summarise offset labels) plus a
+  stub-DOM mount test in the bundle file asserting the first
+  expanded fetch URL carries limit=500 with no offset.
+
+- Bundle B (CSV truncated honesty): `test_v25159_bundle_b.py` —
+  both CSV builders and both CSV routes compute truncated as
+  offset + rows < total, so the last page and an empty
+  out-of-range page no longer claim a rest that does not exist
+  (header "false", no "# truncated:" marker, no "; page with
+  ?offset= for the rest" suffix). An empty out-of-range page
+  keeps a disclosure line ("# showing no rows (offset N) of
+  M …") without promising a rest. The JSON "truncated" field
+  on the outcomes payload is tail-scoped, not page-scoped, and
+  is unchanged. Deliberate logged seam changes: the v2.5.158
+  empty-out-of-range-page marker tests now assert the new
+  disclosure line instead of the old truncation marker.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

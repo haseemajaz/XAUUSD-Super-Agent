@@ -265,15 +265,27 @@
   if(Number.isSafeInteger(trends.excluded)&&trends.excluded>0)line+=' ('+trends.excluded+' future-dated or unreadable row(s) excluded from trends within the served windows.)';
   return line;
  }
- function summarise(cycles,nowMs,leaseSeconds){
+ /* v2.5.159 Bundle A (audit L1): the first row of the served
+    page is the latest cycle only on the first page (offset 0).
+    On a later page list[0] is the newest row of that page, so
+    the label says so — "First row on this page" — instead of
+    calling row 21 the latest cycle. The recovery caption is
+    likewise page-scoped: on the first page it is the plain
+    caption; on a later page it says the recovery it names is
+    on this page, so a recovery in rows 1–20 is never implied
+    by a page-2 caption. A bogus offset reads as the first
+    page, never a guessed page. */
+ function summarise(cycles,nowMs,leaseSeconds,offset){
   const list=Array.isArray(cycles)?cycles:[];
   const lease=Number.isFinite(leaseSeconds)&&leaseSeconds>0?leaseSeconds:300;
+  const off=Number.isSafeInteger(offset)&&offset>0?offset:0;
+  const latestLabel=off===0?'Latest cycle':'First row on this page';
   let caption='';
-  for(const c of list)if(c&&c.state==='committed_after_recovery'){caption=RECOVERY_CAPTION;break;}
-  if(!list.length)return{empty:true,latest:null,heartbeatAge:null,lease:lease,caption:caption};
+  for(const c of list)if(c&&c.state==='committed_after_recovery'){caption=off===0?RECOVERY_CAPTION:'On this page — '+RECOVERY_CAPTION;break;}
+  if(!list.length)return{empty:true,latest:null,heartbeatAge:null,lease:lease,caption:caption,latestLabel:latestLabel};
   const latest=list[0];
   const age=heartbeatAgeSeconds(latest.heartbeat_utc,nowMs);
-  return{empty:false,latest:latest,heartbeatAge:age,lease:lease,caption:caption};
+  return{empty:false,latest:latest,heartbeatAge:age,lease:lease,caption:caption,latestLabel:latestLabel};
  }
  function mount(){
   const panel=document.getElementById('journal-panel');
@@ -302,7 +314,14 @@
      the 500-row cap, and each later click advances the offset
      by the rows just shown, so a partial page never skips or
      repeats a row. Changing either filter resets to the first
-     page. */
+     page.
+     v2.5.159 Bundle A (audit L1): the first click expands at
+     offset 0 — the 500-row page is a superset of the 20-row
+     preview, exactly as the outcomes panel already does — so
+     the newest 20 rows stay on screen and the summary's
+     "Latest cycle" still describes list[0]. The old shape
+     fetched offset 20 and replaceChildren() dropped rows
+     1–20, while summarise() still called row 21 the latest. */
   let journalExpanded=false,journalOffset=0,lastCyclesCount=0;
   const loadOlder=document.getElementById('journal-load-older');
   /* Both chip groups share the wiring: validated value, aria-pressed
@@ -332,11 +351,11 @@
   wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;journalExpanded=false;journalOffset=0;syncDownload();});
   syncDownload();
   if(loadOlder)loadOlder.addEventListener('click',()=>{
-   /* First click expands to the route's 500-row cap; later
-      clicks page past it with ?offset=. The offset advances
-      by the rows just shown (a zero-row page does not move
-      it). */
-   if(!journalExpanded){journalExpanded=true;journalOffset=20;}
+   /* First click expands to the route's 500-row cap at
+      offset 0; later clicks page past it with ?offset=. The
+      offset advances by the rows just shown (a zero-row page
+      does not move it). */
+   if(!journalExpanded){journalExpanded=true;journalOffset=0;}
    else if(lastCyclesCount>0)journalOffset+=lastCyclesCount;
    refresh();
   });
@@ -364,7 +383,7 @@
    if(loadOlder)loadOlder.hidden=!moreCyclesAvailable(data);
    const lease=Number.isFinite(data.lease_seconds)?data.lease_seconds:300;
    if(leaseEl)leaseEl.textContent='Heartbeat lease '+lease+'s';
-   const view=summarise(data.cycles,now,lease);
+   const view=summarise(data.cycles,now,lease,journalExpanded?journalOffset:0);
    const description=filterDescription(requestedFilter,requestedWindow);
    const counts=summaryLine(data,requestedFilter,requestedWindow);
    if(data.summary&&data.summary.trends){lastTrends=data.summary.trends;lastTrendsAt=now;}
@@ -376,7 +395,7 @@
    }
    empty.hidden=true;
    const info=stateInfo(view.latest.state,view.heartbeatAge,lease);
-   summary.textContent='Latest cycle: '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+(description?' (filtered: '+description+')':'')+'.'+(counts?' '+counts:'')+(trends?' '+trends:'');
+   summary.textContent=view.latestLabel+': '+info.label+' · heartbeat '+(view.heartbeatAge===null?'unknown':formatAge(view.heartbeatAge))+(description?' (filtered: '+description+')':'')+'.'+(counts?' '+counts:'')+(trends?' '+trends:'');
    rows.replaceChildren();
    for(const c of data.cycles){
     const age=heartbeatAgeSeconds(c.heartbeat_utc,now);
