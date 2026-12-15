@@ -845,6 +845,16 @@ are closed by this decision.
   panel, digest and doctor disclose it instead of a bare "No
   current run."; the foreign state is named, never echoed.
 
+- Bundle B (journal CSV attribution): `test_v25157_bundle_b.py`
+  — GET /api/system/cycles?format=csv sets X-Journal-State,
+  X-Journal-Window and X-Journal-Since (null filters echoed as
+  absent headers, never invented; Since follows Window) and the
+  truncation marker names the active filters ("matching cycles
+  for state X in the last 7 days", omitting absent filters), so
+  a saved file records the selection that produced it. The
+  mirror of v2.5.156 Bundle B for the outcomes CSV; the
+  outcomes CSV and the journal JSON form are untouched.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

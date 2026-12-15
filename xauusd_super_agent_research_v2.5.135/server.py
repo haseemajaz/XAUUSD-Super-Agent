@@ -912,6 +912,11 @@ def api_system_cycles():
     # verbatim, formula-injection escaping, truncation stated in
     # X-Journal-* headers and a trailing marker row, never silent);
     # ?format=json and no format are the JSON payload.
+    # v2.5.157 Bundle B adds X-Journal-State/Window/Since headers
+    # and names the active filters in the truncation marker, so a
+    # saved file records the selection that produced it (null
+    # filters are absent, never invented). The mirror of v2.5.156
+    # Bundle B for the outcomes CSV.
     # Empty, repeated or unknown format is a 400 with the same
     # discipline as state/window/limit — never a silent fallback.
     # v2.5.152 Bundle C: the JSON payload gains total (matching
@@ -993,27 +998,42 @@ def api_system_cycles():
         try:
             cycles, total = recent_cycles_with_total(
                 limit, state=state, since_utc=since_utc)
-            content = journal_csv(cycles, total=total, limit=limit)
+            content = journal_csv(cycles, total=total, limit=limit,
+                                  state=state, window=window)
         except InvalidJournalExport:
             return jsonify({"error": "Journal contains a row that "
                             "cannot be exported faithfully. "
                             "No CSV was produced."}), 422
         except Exception as e:
             return jsonify({"error": str(e)}), 500
+        # v2.5.157 Bundle B (audit L2): the CSV carries its
+        # filters with it — X-Journal-State/Window/Since name
+        # the selection that produced the file, so a saved file
+        # is attributable. Null filters are echoed as absent
+        # headers, never invented: since_utc is only set when
+        # a window was asked for, so Since follows Window.
+        # The mirror of v2.5.156 Bundle B for the outcomes CSV.
+        headers = {
+            "Content-Disposition":
+                "attachment; filename="
+                f"xauusd_scan_journal_{now:%Y%m%d}.csv",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Journal-Total": str(total),
+            "X-Journal-Returned": str(len(cycles)),
+            "X-Journal-Truncated":
+                "true" if total > len(cycles) else "false",
+        }
+        if state is not None:
+            headers["X-Journal-State"] = state
+        if window is not None:
+            headers["X-Journal-Window"] = window
+        if since_utc is not None:
+            headers["X-Journal-Since"] = since_utc
         return Response(
             content,
             mimetype="text/csv",
-            headers={
-                "Content-Disposition":
-                    "attachment; filename="
-                    f"xauusd_scan_journal_{now:%Y%m%d}.csv",
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "X-Journal-Total": str(total),
-                "X-Journal-Returned": str(len(cycles)),
-                "X-Journal-Truncated":
-                    "true" if total > len(cycles) else "false",
-            },
+            headers=headers,
         )
     # v2.5.153 Bundle C: the JSON payload gains summary.trends —
     # per-window current-vs-prior by-state counts plus the current

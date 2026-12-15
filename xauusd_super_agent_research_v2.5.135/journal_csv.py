@@ -11,6 +11,13 @@ cannot interpret it as a formula (the opportunity_csv precedent).
 Truncation is never silent: when more cycles match the filters than
 the limit returned, a trailing ``# truncated: ...`` comment row
 states how many of how many matching cycles the file carries.
+
+v2.5.157 Bundle B (audit L2): a downloaded CSV carries its
+filters with it — the exporter names the active state/window
+filters in the truncation marker, so a saved file is
+attributable to the selection that produced it; absent filters
+are omitted, never invented. The mirror of v2.5.156 Bundle B
+for the outcomes CSV; the outcomes CSV is untouched here.
 """
 import csv
 import io
@@ -19,6 +26,8 @@ FIELDS = (
     "cycle_id", "state", "scan_count", "started_utc", "committed_utc",
     "owner", "heartbeat_utc",
 )
+
+_WINDOW_LABELS = {"24h": "24 hours", "7d": "7 days", "30d": "30 days"}
 
 _TEXT_FIELDS = tuple(name for name in FIELDS if name != "scan_count")
 
@@ -51,7 +60,8 @@ def _scan_count(value):
     return value
 
 
-def journal_csv(cycles, total=None, limit=None):
+def journal_csv(cycles, total=None, limit=None, state=None,
+                window=None):
     """Return the complete CSV, or reject the whole export.
 
     ``total`` is how many cycles match the filters in all; when it
@@ -59,9 +69,21 @@ def journal_csv(cycles, total=None, limit=None):
     ``limit`` (the page size that produced the rows) is named in the
     marker when known. A total smaller than the row count is a
     caller error, never silently reconciled.
+
+    ``state``/``window`` (v2.5.157 Bundle B) name the active
+    filters in the truncation marker — "matching cycles for state
+    committed in the last 7 days" — so a saved file records the
+    selection that produced it. Absent filters are omitted, never
+    invented; a state outside the vocabulary cannot reach here
+    (the route validates it first), and an unknown window is a
+    caller error.
     """
     if not isinstance(cycles, list):
         raise InvalidJournalExport("Journal rows unavailable")
+    if state is not None and not isinstance(state, str):
+        raise InvalidJournalExport("Invalid journal state")
+    if window is not None and window not in _WINDOW_LABELS:
+        raise InvalidJournalExport("Invalid journal window")
     if total is not None:
         if isinstance(total, bool) or not isinstance(total, int) \
                 or total < len(cycles):
@@ -81,6 +103,10 @@ def journal_csv(cycles, total=None, limit=None):
     if total is not None and total > len(rows):
         marker = (f"# truncated: showing {len(rows)} of {total} "
                   f"matching cycles")
+        if state is not None:
+            marker += f" for state {state}"
+        if window is not None:
+            marker += f" in the last {_WINDOW_LABELS[window]}"
         if limit is not None:
             marker += f" (limit {limit})"
         marker += ("; narrow the state/window filters or raise the "
