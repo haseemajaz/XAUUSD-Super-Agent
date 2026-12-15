@@ -94,10 +94,10 @@ class JournalCsvAttributionRouteTests(unittest.TestCase):
         page_rows = [_row()] if rows is None else rows
         page_total = len(page_rows) if total is None else total
 
-        def fake_page(limit=20, state=None, since_utc=None):
+        def fake_page(limit=20, state=None, since_utc=None, offset=0):
             return page_rows, page_total
 
-        def fake_recent(limit=20, state=None, since_utc=None):
+        def fake_recent(limit=20, state=None, since_utc=None, offset=0):
             return page_rows, page_total, {
                 "committed": 1, "committed_after_recovery": 0,
                 "recovered_incomplete": 0, "staged": 0,

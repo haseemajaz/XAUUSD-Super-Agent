@@ -1014,7 +1014,7 @@ def _window_prefilter(column, since, until):
              (until + timedelta(days=1)).isoformat()])
 
 
-def recent_cycles(limit=20, state=None, since_utc=None):
+def recent_cycles(limit=20, state=None, since_utc=None, offset=0):
     """Newest scan-cycle journal rows, newest first (v2.5.142, FE2).
 
     The journal's first list read: until now the only read API was
@@ -1042,27 +1042,37 @@ def recent_cycles(limit=20, state=None, since_utc=None):
     and lies in [since_utc, now]. Future-dated and unparseable
     rows are excluded from every window instead of appearing in
     all of them; the unwindowed list still shows them, honestly
-    labelled by the panel, so no history is silently dropped."""
-    count, where, params, window = _journal_filter(limit, state, since_utc)
+    labelled by the panel, so no history is silently dropped.
+
+    v2.5.158 Bundle B: optional ``offset`` pages past the 500
+    cap — ``OFFSET ?`` on the same query (one-line
+    parameterised change), or a slice of the Python-filtered
+    windowed list. ``total`` (where the caller asks for it)
+    stays the matching count; an out-of-range offset returns
+    an empty page, never an error. Unlike the outcomes tail,
+    the journal read has no bounded-tail cap to disclose: the
+    SQL read pages the whole matching set."""
+    count, skip, where, params, window = _journal_filter(
+        limit, state, since_utc, offset)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles " + where +
              "ORDER BY rowid DESC")
     with _read_connection() as conn:
         if window is None:
-            rows = conn.execute(query + " LIMIT ?",
-                                params + [count]).fetchall()
+            rows = conn.execute(query + " LIMIT ? OFFSET ?",
+                                params + [count, skip]).fetchall()
             return [dict(row) for row in rows]
         rows = conn.execute(query, params).fetchall()
     since, until = window
     matched = [dict(row) for row in rows
                if _in_window(row["started_utc"], since, until)]
-    return matched[:count]
+    return matched[skip:skip + count]
 
 
-def _journal_filter(limit, state, since_utc):
+def _journal_filter(limit, state, since_utc, offset=0):
     """Validate the journal read filters once for every reader.
 
-    Returns (capped limit, WHERE fragment or "", bound params,
+    Returns (capped limit, offset, WHERE fragment or "", bound params,
     window or None) where window is the exact (since, until)
     pair Python judges membership against; the WHERE fragment
     carries only the state predicate and the coarse julianday
@@ -1074,6 +1084,11 @@ def _journal_filter(limit, state, since_utc):
     except (TypeError, ValueError, OverflowError):
         count = 20
     count = max(1, min(count, 500))
+    try:
+        skip = int(offset)
+    except (TypeError, ValueError, OverflowError):
+        skip = 0
+    skip = max(0, skip)
     if state is not None and state not in JOURNAL_STATES:
         raise ValueError(f"unknown journal state: {state!r}")
     clauses = []
@@ -1091,10 +1106,11 @@ def _journal_filter(limit, state, since_utc):
         clauses.append(clause)
         params.extend(prefilter_params)
     where = "WHERE " + " AND ".join(clauses) + " " if clauses else ""
-    return count, where, params, window
+    return count, skip, where, params, window
 
 
-def recent_cycles_with_total(limit=20, state=None, since_utc=None):
+def recent_cycles_with_total(limit=20, state=None, since_utc=None,
+                             offset=0):
     """recent_cycles() plus how many cycles match the filters in all.
 
     v2.5.151 Bundle C, for the CSV export: the rows and the matching
@@ -1105,11 +1121,12 @@ def recent_cycles_with_total(limit=20, state=None, since_utc=None):
     Bundle A) the same parse-correct upper-bounded window as
     recent_cycles(). Returns (rows, total)."""
     rows, total, _by_state = recent_cycles_with_summary(
-        limit, state=state, since_utc=since_utc)
+        limit, state=state, since_utc=since_utc, offset=offset)
     return rows, total
 
 
-def recent_cycles_with_summary(limit=20, state=None, since_utc=None):
+def recent_cycles_with_summary(limit=20, state=None, since_utc=None,
+                               offset=0):
     """Journal rows, matching total and by-state counts (Bundle C).
 
     v2.5.152 Bundle C (audit section 5b): the JSON journal gains the
@@ -1129,8 +1146,15 @@ def recent_cycles_with_summary(limit=20, state=None, since_utc=None):
     outside the vocabulary counts under "other" (never echoed
     verbatim, never upgraded), so the counts always sum to the
     number of cycles in the by-state scope. Returns
-    (rows, total, by_state)."""
-    count, where, params, window = _journal_filter(limit, state, since_utc)
+    (rows, total, by_state).
+
+    v2.5.158 Bundle B: optional ``offset`` pages past the 500
+    cap — ``OFFSET ?`` on the same query, or a slice of the
+    Python-filtered windowed list. ``total`` and ``by_state``
+    are unpaged (they describe the whole matching set, so the
+    panel can say which page it is on); only the rows move."""
+    count, skip, where, params, window = _journal_filter(
+        limit, state, since_utc, offset)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles " + where +
              "ORDER BY rowid DESC")
@@ -1143,8 +1167,8 @@ def recent_cycles_with_summary(limit=20, state=None, since_utc=None):
 
     with _read_connection() as conn:
         if window is None:
-            rows = conn.execute(query + " LIMIT ?",
-                                params + [count]).fetchall()
+            rows = conn.execute(query + " LIMIT ? OFFSET ?",
+                                params + [count, skip]).fetchall()
             total = conn.execute(
                 "SELECT COUNT(*) FROM scan_cycles " + where,
                 params).fetchone()[0]
@@ -1165,7 +1189,7 @@ def recent_cycles_with_summary(limit=20, state=None, since_utc=None):
     for row in summary_rows:
         if _in_window(row["started_utc"], since, until):
             tally(row["state"])
-    return matched[:count], len(matched), by_state
+    return matched[skip:skip + count], len(matched), by_state
 
 
 # v2.5.153 Bundle C (audit F3/F4): journal trends and retention.

@@ -949,6 +949,16 @@ def api_system_cycles():
     # saved file records the selection that produced it (null
     # filters are absent, never invented). The mirror of v2.5.156
     # Bundle B for the outcomes CSV.
+    # v2.5.158 Bundle B adds optional ?offset= paging past the
+    # 500 cap (JSON + CSV): the same strict-ASCII-digits,
+    # at-most-once discipline as ?limit= (0 is a valid offset —
+    # the first page); the JSON filter block echoes it as
+    # "offset", "total" stays the matching count and "count"
+    # the page size. An out-of-range offset returns an empty
+    # page with the honest total, never a 400. The CSV
+    # truncation marker names the slice when offset is set
+    # ("showing rows 501–1000 of 1500…"), never a bare
+    # "showing 500 of 1500" on page 2.
     # Empty, repeated or unknown format is a 400 with the same
     # discipline as state/window/limit — never a silent fallback.
     # v2.5.152 Bundle C: the JSON payload gains total (matching
@@ -1000,6 +1010,25 @@ def api_system_cycles():
         if limit < 1:
             return jsonify({"error": "limit must be at least 1"}), 400
         limit = min(limit, 500)
+    # v2.5.158 Bundle B: ?offset= pages past the 500 cap, the
+    # same strict-ASCII-digits, at-most-once discipline as
+    # ?limit= (0 is a valid offset — the first page — unlike
+    # limit, where 0 is a 400). A huge offset is not an error:
+    # it is an out-of-range page, which returns empty with the
+    # honest total, so over-long digits collapse to a large
+    # sentinel instead of overflowing int().
+    raw_offsets = request.args.getlist("offset")
+    if len(raw_offsets) > 1:
+        return jsonify({"error": "offset must be given at most once"}), 400
+    if not raw_offsets:
+        offset = 0
+    else:
+        raw_offset = raw_offsets[0]
+        if not raw_offset or not all("0" <= ch <= "9"
+                                     for ch in raw_offset):
+            return jsonify({"error": "offset must be an integer"}), 400
+        digits = raw_offset.lstrip("0") or "0"
+        offset = 1000000000 if len(digits) > 9 else int(digits)
     # v2.5.155 Bundle A (audit M1): optional ?trends=1 asks for
     # summary.trends. The default is no trends — the aggregation
     # full-scans the journal in SQLite, so it is computed only
@@ -1029,9 +1058,10 @@ def api_system_cycles():
         from journal_csv import InvalidJournalExport, journal_csv
         try:
             cycles, total = recent_cycles_with_total(
-                limit, state=state, since_utc=since_utc)
+                limit, state=state, since_utc=since_utc, offset=offset)
             content = journal_csv(cycles, total=total, limit=limit,
-                                  state=state, window=window)
+                                  state=state, window=window,
+                                  offset=offset)
         except InvalidJournalExport:
             return jsonify({"error": "Journal contains a row that "
                             "cannot be exported faithfully. "
@@ -1055,6 +1085,7 @@ def api_system_cycles():
             "X-Journal-Returned": str(len(cycles)),
             "X-Journal-Truncated":
                 "true" if total > len(cycles) else "false",
+            "X-Journal-Offset": str(offset),
         }
         if state is not None:
             headers["X-Journal-State"] = state
@@ -1086,7 +1117,7 @@ def api_system_cycles():
             trends = None
     try:
         cycles, total, by_state = recent_cycles_with_summary(
-            limit, state=state, since_utc=since_utc)
+            limit, state=state, since_utc=since_utc, offset=offset)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     return jsonify({
@@ -1101,6 +1132,7 @@ def api_system_cycles():
             "trends": trends,
         },
         "filter": {"state": state, "limit": limit,
+                   "offset": offset,
                    "window": window, "since_utc": since_utc,
                    "trends": want_trends},
         "lease_seconds": int(DEFAULT_CYCLE_LEASE_SECONDS),

@@ -110,7 +110,7 @@ class TestCyclesRouteParams(unittest.TestCase):
     def _get(self, query):
         calls = []
 
-        def fake(limit=20, state=None, since_utc=None):
+        def fake(limit=20, state=None, since_utc=None, offset=0):
             calls.append((limit, state, since_utc))
             return ([{"cycle_id": "x", "state": state or "committed"}], 1, {"committed": 1, "committed_after_recovery": 0, "recovered_incomplete": 0, "staged": 0, "other": 0})
 
@@ -128,6 +128,7 @@ class TestCyclesRouteParams(unittest.TestCase):
         # filter metadata gained window/since_utc in v2.5.150 Bundle C
         self.assertEqual(payload["filter"],
                          {"state": "recovered_incomplete", "limit": 50,
+                          "offset": 0,
                           "window": None, "since_utc": None,
                           # v2.5.155 Bundle A (audit M1): the
                           # filter echo now carries trends.
@@ -141,6 +142,7 @@ class TestCyclesRouteParams(unittest.TestCase):
         self.assertEqual(calls, [(20, None, None)])
         self.assertEqual(resp.get_json()["filter"],
                          {"state": None, "limit": 20,
+                          "offset": 0,
                           "window": None, "since_utc": None,
                           # v2.5.155 Bundle A (audit M1): the
                           # filter echo now carries trends.

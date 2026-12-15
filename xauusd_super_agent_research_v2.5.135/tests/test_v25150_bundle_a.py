@@ -28,7 +28,7 @@ class TestCyclesRouteStrictParams(unittest.TestCase):
     def _get(self, query):
         calls = []
 
-        def fake(limit=20, state=None, since_utc=None):
+        def fake(limit=20, state=None, since_utc=None, offset=0):
             calls.append((limit, state, since_utc))
             return ([{"cycle_id": "x", "state": state or "committed"}], 1, {"committed": 1, "committed_after_recovery": 0, "recovered_incomplete": 0, "staged": 0, "other": 0})
 

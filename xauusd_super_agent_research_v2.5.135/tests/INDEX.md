@@ -893,6 +893,28 @@ are closed by this decision.
   v2.5.155 panel test now expects the offset-carrying
   buildOutcomesUrl call.
 
+- Bundle B (journal paging): `test_v25158_bundle_b.py` —
+  GET /api/system/cycles takes ?offset= (JSON + CSV) with the
+  same strict-ASCII-digits, at-most-once discipline as ?limit=
+  (empty, repeated or non-integer is a 400; 0 is a valid
+  offset, the first page); recent_cycles_with_summary(offset=...)
+  is OFFSET ? on the same query (a slice of the
+  Python-filtered list on the windowed path), newest-first
+  order preserved across pages with no row repeated or
+  skipped, and "total"/"by_state" stay unpaged. An
+  out-of-range offset returns an empty page with the honest
+  total, never a 400. The CSV form takes the same offset
+  (X-Journal-Offset header) and its truncation marker names
+  the slice when offset is set ("showing rows 501–1000 of
+  1500…"), never a bare "showing 500 of 1500" on page 2. The
+  panel "Load older cycles" pager offers the next page while
+  offset + shown < total (Node harness in
+  `journal_panel.test.cjs`). Deliberate logged seam changes:
+  the route fakes in the v2.5.142/149/150/151/152/153/157
+  tests accept the new offset kwarg, the v2.5.149/151 filter
+  echo assertions expect "offset": 0, and the v2.5.150 panel
+  test expects the offset-carrying buildCyclesUrl call.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

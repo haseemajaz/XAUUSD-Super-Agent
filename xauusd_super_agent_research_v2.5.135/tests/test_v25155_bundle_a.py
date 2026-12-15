@@ -160,7 +160,7 @@ class TrendsOnDemandTests(_RouteCase):
                   "excluded": 0,
                   "generated_at": NOW.isoformat()}
         counting, calls = self._counting(canned)
-        fake = lambda limit=20, state=None, since_utc=None: (
+        fake = lambda limit=20, state=None, since_utc=None, offset=0: (
             [], 0, {})
         with patch.object(self.server, "DB_AVAILABLE", True), \
                 patch.object(self.server,
@@ -189,7 +189,7 @@ class TrendsOnDemandTests(_RouteCase):
                   "excluded": 0,
                   "generated_at": NOW.isoformat()}
         counting, calls = self._counting(canned)
-        fake = lambda limit=20, state=None, since_utc=None: (
+        fake = lambda limit=20, state=None, since_utc=None, offset=0: (
             [], 0, {})
         with patch.object(self.server, "DB_AVAILABLE", True), \
                 patch.object(self.server,
@@ -217,7 +217,7 @@ class TrendsOnDemandTests(_RouteCase):
                 raise RuntimeError("journal unreadable")
             return dict(canned)
 
-        fake = lambda limit=20, state=None, since_utc=None: (
+        fake = lambda limit=20, state=None, since_utc=None, offset=0: (
             [], 0, {})
         with patch.object(self.server, "DB_AVAILABLE", True), \
                 patch.object(self.server,
@@ -231,7 +231,7 @@ class TrendsOnDemandTests(_RouteCase):
         self.assertEqual(len(calls), 2)
 
     def test_trends_param_validation(self):
-        fake = lambda limit=20, state=None, since_utc=None: (
+        fake = lambda limit=20, state=None, since_utc=None, offset=0: (
             [], 0, {})
         with patch.object(self.server, "DB_AVAILABLE", True), \
                 patch.object(self.server,
@@ -256,7 +256,7 @@ class TrendsOnDemandTests(_RouteCase):
                 patch.object(self.server,
                              "recent_cycles_with_total",
                              lambda limit, state=None,
-                             since_utc=None: ([], 0)):
+                             since_utc=None, offset=0: ([], 0)):
             resp = self.client.get(
                 "/api/system/cycles?format=csv&trends=1")
             self.assertEqual(resp.status_code, 400)

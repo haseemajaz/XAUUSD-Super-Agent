@@ -1,4 +1,5 @@
-/* Scan journal panel (v2.5.142, FE2). Display-only; GET only.
+/* Scan journal panel (v2.5.142, FE2; journal paging
+   v2.5.158 Bundle B). Display-only; GET only.
    Renders the web research DB's scan-cycle journal — the states the
    v2.5.137–140 lease/recovery machinery writes — from
    /api/system/cycles. It mutates nothing and approves nothing. */
@@ -18,7 +19,7 @@
  function windowLabel(window){
   return FILTER_WINDOWS.includes(window)&&window?WINDOW_LABELS[window]:'';
  }
- function buildCyclesUrl(state,limit,window,trends){
+ function buildCyclesUrl(state,limit,window,trends,offset){
   const params=new URLSearchParams();
   if(FILTER_STATES.includes(state)&&state)params.set('state',state);
   if(FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
@@ -28,6 +29,11 @@
   if(trends)params.set('trends','1');
   const n=Number.isSafeInteger(limit)?Math.max(1,Math.min(limit,500)):20;
   params.set('limit',String(n));
+  /* v2.5.158 Bundle B: ?offset= pages past the 500-row cap.
+     Only a safe non-negative integer rides along; anything
+     else is the first page, never a guessed offset. */
+  const off=Number.isSafeInteger(offset)&&offset>0?offset:0;
+  if(off>0)params.set('offset',String(off));
   return '/api/system/cycles?'+params.toString();
  }
  /* v2.5.151 Bundle C: CSV download of the same filtered journal.
@@ -138,7 +144,39 @@
   const shown=Array.isArray(data.cycles)?data.cycles.length:0;
   const scope=windowLabel(window)?'in the '+windowLabel(window):'all time';
   const ignored=state&&FILTER_STATES.includes(state)?'; state filter ignored for this breakdown':'';
-  return data.total+(data.total===1?' cycle matches':' cycles match')+' the current filters (showing '+shown+'). By state ('+scope+ignored+'): '+parts.join(', ')+'.';
+  /* v2.5.158 Bundle B: the filter block echoes the ?offset=
+     page the rows were served under (absent on older
+     payloads, read as the first page); a page whose rows do
+     not fit inside the total renders no line rather than
+     invented numbers. A page past the first names its slice
+     ("rows 21–40"), never a bare "showing 20" that reads as
+     the first page; an empty out-of-range page says so. */
+  const rawOffset=data.filter&&typeof data.filter==='object'?data.filter.offset:undefined;
+  const offset=rawOffset===undefined?0:rawOffset;
+  if(!Number.isSafeInteger(offset)||offset<0
+     ||(shown>0&&data.total<offset+shown))return '';
+  let shownText;
+  if(offset>0){
+   shownText=shown>0?'showing rows '+(offset+1)+'–'+(offset+shown):'showing no rows at offset '+offset;
+  }else{
+   shownText='showing '+shown;
+  }
+  return data.total+(data.total===1?' cycle matches':' cycles match')+' the current filters ('+shownText+'). By state ('+scope+ignored+'): '+parts.join(', ')+'.';
+ }
+ /* v2.5.158 Bundle B: "Load older cycles" is offered while
+    offset + shown < total — the SQL OFFSET pages the whole
+    matching set, so there is no cap to stop at. A malformed
+    payload offers nothing, never a pager into invented rows. */
+ function moreCyclesAvailable(data){
+  if(!data||typeof data!=='object'||!Array.isArray(data.cycles)
+     ||!Number.isSafeInteger(data.total)||data.total<0)return false;
+  const rawOffset=data.filter&&typeof data.filter==='object'?data.filter.offset:undefined;
+  const offset=rawOffset===undefined?0:rawOffset;
+  if(!Number.isSafeInteger(offset)||offset<0
+     ||(data.cycles.length>0&&data.total<offset+data.cycles.length))return false;
+  const rawLimit=data.filter&&typeof data.filter==='object'?data.filter.limit:undefined;
+  if(rawLimit!==undefined&&(!Number.isSafeInteger(rawLimit)||rawLimit<1||rawLimit>500))return false;
+  return offset+data.cycles.length<data.total;
  }
  /* v2.5.153 Bundle C: trend line (audit F3). Each served window is
     shown against the prior window of the same length, plus the
@@ -259,6 +297,14 @@
      drops rather than going stale. */
   let refreshCount=0;
   let lastTrends=null,lastTrendsAt=0;
+  /* v2.5.158 Bundle B: paging past the 500-row cap. The first
+     page is the 20-row preview; "Load older cycles" expands to
+     the 500-row cap, and each later click advances the offset
+     by the rows just shown, so a partial page never skips or
+     repeats a row. Changing either filter resets to the first
+     page. */
+  let journalExpanded=false,journalOffset=0,lastCyclesCount=0;
+  const loadOlder=document.getElementById('journal-load-older');
   /* Both chip groups share the wiring: validated value, aria-pressed
      on exactly the active chip, persisted choice, then refresh —
      the refresh guard makes a slow earlier response harmless. */
@@ -282,9 +328,18 @@
   function syncDownload(){
    if(download)download.href=buildCyclesCsvUrl(filterState,filterWindow);
   }
-  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;syncDownload();});
-  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;syncDownload();});
+  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;journalExpanded=false;journalOffset=0;syncDownload();});
+  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;journalExpanded=false;journalOffset=0;syncDownload();});
   syncDownload();
+  if(loadOlder)loadOlder.addEventListener('click',()=>{
+   /* First click expands to the route's 500-row cap; later
+      clicks page past it with ?offset=. The offset advances
+      by the rows just shown (a zero-row page does not move
+      it). */
+   if(!journalExpanded){journalExpanded=true;journalOffset=20;}
+   else if(lastCyclesCount>0)journalOffset+=lastCyclesCount;
+   refresh();
+  });
   async function refresh(){
    if(stopped)return;
    const token=guard.next();
@@ -294,7 +349,7 @@
    const wantTrends=refreshCount%4===1;
    let data=null;
    try{
-    const response=await fetch(buildCyclesUrl(requestedFilter,20,requestedWindow,wantTrends),{method:'GET',cache:'no-store'});
+    const response=await fetch(buildCyclesUrl(requestedFilter,journalExpanded?500:20,requestedWindow,wantTrends,journalExpanded?journalOffset:0),{method:'GET',cache:'no-store'});
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
    if(stopped||!guard.isCurrent(token))return;
@@ -302,8 +357,11 @@
    if(!data||!Array.isArray(data.cycles)){
     summary.textContent='Scan journal unavailable. The journal is read from the research database; check the app connection.';
     rows.replaceChildren();empty.hidden=true;caption.hidden=true;
+    if(loadOlder)loadOlder.hidden=true;
     return;
    }
+   lastCyclesCount=data.cycles.length;
+   if(loadOlder)loadOlder.hidden=!moreCyclesAvailable(data);
    const lease=Number.isFinite(data.lease_seconds)?data.lease_seconds:300;
    if(leaseEl)leaseEl.textContent='Heartbeat lease '+lease+'s';
    const view=summarise(data.cycles,now,lease);
@@ -343,5 +401,5 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);
   else mount();
  }
- return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise,summaryLine,trendLine});
+ return Object.freeze({RECOVERY_CAPTION,EMPTY_MESSAGE,FILTER_STATES,FILTER_STORAGE_KEY,FILTER_WINDOWS,WINDOW_STORAGE_KEY,buildCyclesUrl,buildCyclesCsvUrl,createRefreshGuard,storedFilterState,storedFilterWindow,windowLabel,filterDescription,emptyMessage,heartbeatAgeSeconds,formatAge,stateInfo,summarise,summaryLine,moreCyclesAvailable,trendLine});
 });

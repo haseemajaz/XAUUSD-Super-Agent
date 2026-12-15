@@ -362,7 +362,8 @@ class RouteTrendsTests(unittest.TestCase):
                                        "prior_total": 1}},
                   "streaks": {"ready": 3, "withheld": 0},
                   "excluded": 0}
-        fake = lambda limit=20, state=None, since_utc=None: (
+        # offset kwarg added v2.5.158 B.
+        fake = lambda limit=20, state=None, since_utc=None, offset=0: (
             [{"cycle_id": "x", "state": "committed"}], 1,
             {"committed": 1, "committed_after_recovery": 0,
              "recovered_incomplete": 0, "staged": 0, "other": 0})
@@ -378,7 +379,7 @@ class RouteTrendsTests(unittest.TestCase):
         self.assertEqual(resp.get_json()["summary"]["trends"], canned)
 
     def test_trends_failure_isolated_to_null(self):
-        fake = lambda limit=20, state=None, since_utc=None: (
+        fake = lambda limit=20, state=None, since_utc=None, offset=0: (
             [{"cycle_id": "x", "state": "committed"}], 1,
             {"committed": 1, "committed_after_recovery": 0,
              "recovered_incomplete": 0, "staged": 0, "other": 0})

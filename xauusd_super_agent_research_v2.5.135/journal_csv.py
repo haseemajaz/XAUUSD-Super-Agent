@@ -61,7 +61,7 @@ def _scan_count(value):
 
 
 def journal_csv(cycles, total=None, limit=None, state=None,
-                window=None):
+                window=None, offset=0):
     """Return the complete CSV, or reject the whole export.
 
     ``total`` is how many cycles match the filters in all; when it
@@ -77,6 +77,15 @@ def journal_csv(cycles, total=None, limit=None, state=None,
     invented; a state outside the vocabulary cannot reach here
     (the route validates it first), and an unknown window is a
     caller error.
+
+    ``offset`` (v2.5.158 Bundle B) names the slice when set:
+    the marker says "showing rows 501–1000 of 1500 matching
+    cycles" instead of a bare "showing 500 of 1500" on page 2,
+    so a saved page-2 file cannot be mistaken for the first
+    500. An empty page at an out-of-range offset says so
+    ("showing no rows (offset N) of M"). The total must cover
+    the slice when rows are present (total >= offset + rows),
+    never silently reconciled.
     """
     if not isinstance(cycles, list):
         raise InvalidJournalExport("Journal rows unavailable")
@@ -84,9 +93,13 @@ def journal_csv(cycles, total=None, limit=None, state=None,
         raise InvalidJournalExport("Invalid journal state")
     if window is not None and window not in _WINDOW_LABELS:
         raise InvalidJournalExport("Invalid journal window")
+    if isinstance(offset, bool) or not isinstance(offset, int) \
+            or offset < 0:
+        raise InvalidJournalExport("Invalid journal offset")
     if total is not None:
         if isinstance(total, bool) or not isinstance(total, int) \
-                or total < len(cycles):
+                or (len(cycles) > 0
+                    and total < offset + len(cycles)):
             raise InvalidJournalExport("Invalid journal total")
     rows = []
     for cycle in cycles:
@@ -101,16 +114,28 @@ def journal_csv(cycles, total=None, limit=None, state=None,
     writer.writeheader()
     writer.writerows(rows)
     if total is not None and total > len(rows):
-        marker = (f"# truncated: showing {len(rows)} of {total} "
-                  f"matching cycles")
+        if offset and rows:
+            marker = (f"# truncated: showing rows {offset + 1}–"
+                      f"{offset + len(rows)} of {total} "
+                      f"matching cycles")
+        elif offset:
+            marker = (f"# truncated: showing no rows "
+                      f"(offset {offset}) of {total} "
+                      f"matching cycles")
+        else:
+            marker = (f"# truncated: showing {len(rows)} of {total} "
+                      f"matching cycles")
         if state is not None:
             marker += f" for state {state}"
         if window is not None:
             marker += f" in the last {_WINDOW_LABELS[window]}"
         if limit is not None:
             marker += f" (limit {limit})"
-        marker += ("; narrow the state/window filters or raise the "
-                   "limit (max 500) for the rest")
+        if offset:
+            marker += "; page with ?offset= for the rest"
+        else:
+            marker += ("; narrow the state/window filters or raise the "
+                       "limit (max 500) for the rest")
         # One quoted-when-needed field, so the marker stays a single
         # comment row a reader can spot and a parser can skip.
         csv.writer(stream, lineterminator="\r\n").writerow([marker])

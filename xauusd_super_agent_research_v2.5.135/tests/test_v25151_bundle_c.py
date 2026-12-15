@@ -181,11 +181,11 @@ class TestCyclesRouteCsv(unittest.TestCase):
         page_rows = [_row()] if rows is None else rows
         page_total = len(page_rows) if total is None else total
 
-        def fake_page(limit=20, state=None, since_utc=None):
+        def fake_page(limit=20, state=None, since_utc=None, offset=0):
             calls.append(("page", limit, state, since_utc))
             return page_rows, page_total
 
-        def fake_recent(limit=20, state=None, since_utc=None):
+        def fake_recent(limit=20, state=None, since_utc=None, offset=0):
             calls.append(("recent", limit, state, since_utc))
             # total/by_state return added v2.5.152 Bundle C
             return page_rows, page_total, {"committed": 1, "committed_after_recovery": 0, "recovered_incomplete": 0, "staged": 0, "other": 0}
@@ -281,7 +281,8 @@ class TestCyclesRouteCsv(unittest.TestCase):
                          {"cycles", "count", "total", "summary",
                           "filter", "lease_seconds"})
         self.assertEqual(plain_payload["filter"],
-                         {"state": None, "limit": 20, "window": None,
+                         {"state": None, "limit": 20, "offset": 0,
+                          "window": None,
                           "since_utc": None,
                           # v2.5.155 Bundle A (audit M1): the
                           # filter echo now carries trends.
@@ -311,8 +312,12 @@ class TestBundleCPanelAndDocs(unittest.TestCase):
         self.assertIn("params.set('format','csv')", js)
         self.assertIn("syncDownload", js)
         # Re-pointed on chip change, not only after a refresh lands.
-        self.assertIn("filterState=value;syncDownload();", js)
-        self.assertIn("filterWindow=value;syncDownload();", js)
+        # v2.5.158 Bundle B: a chip change also resets paging to
+        # the first page before re-pointing the download.
+        self.assertIn("filterState=value;journalExpanded=false;"
+                      "journalOffset=0;syncDownload();", js)
+        self.assertIn("filterWindow=value;journalExpanded=false;"
+                      "journalOffset=0;syncDownload();", js)
 
     def test_docs_export_and_window_parity(self):
         docs = (ROOT / "DOCS.html").read_text(encoding="utf-8")

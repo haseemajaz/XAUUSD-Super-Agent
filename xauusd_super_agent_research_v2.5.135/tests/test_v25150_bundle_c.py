@@ -144,7 +144,7 @@ class TestCyclesRouteWindow(unittest.TestCase):
     def _get(self, query):
         calls = []
 
-        def fake(limit=20, state=None, since_utc=None):
+        def fake(limit=20, state=None, since_utc=None, offset=0):
             calls.append((limit, state, since_utc))
             return ([{"cycle_id": "x",
                       "state": state or "recovered_incomplete"}],
@@ -225,8 +225,11 @@ class TestCyclesRouteWindow(unittest.TestCase):
         # v2.5.155 Bundle A (audit M1): the refresh now also
         # passes wantTrends — trends is asked for only every
         # fourth refresh.
-        self.assertIn("buildCyclesUrl(requestedFilter,20,"
-                      "requestedWindow,wantTrends)", js)
+        # v2.5.158 Bundle B: the refresh now also passes the
+        # paging offset — 20 rows unexpanded, 500 past it.
+        self.assertIn("buildCyclesUrl(requestedFilter,"
+                      "journalExpanded?500:20,requestedWindow,"
+                      "wantTrends,journalExpanded?journalOffset:0)", js)
         self.assertIn("guard.isCurrent(token)", js)
 
 

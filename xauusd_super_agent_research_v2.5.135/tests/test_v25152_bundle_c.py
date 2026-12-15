@@ -169,7 +169,7 @@ class CyclesRouteSummaryTests(unittest.TestCase):
     def _get(self, query):
         calls = []
 
-        def fake(limit=20, state=None, since_utc=None):
+        def fake(limit=20, state=None, since_utc=None, offset=0):
             calls.append((limit, state, since_utc))
             by_state = {"committed": 4,
                         "committed_after_recovery": 1,
