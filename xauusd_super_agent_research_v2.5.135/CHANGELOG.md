@@ -4,6 +4,57 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.157
+
+Bundles A→B→C from the v2.5.157 improvement audit, picked
+together ("do it all"). The audit re-verified the v2.5.156 surface
+(pages.yml build/deploy split, Actions at Node 24 majors,
+outcomes CSV attribution, doctor trends split) and found 0 High,
+0 Medium, 3 Lows and 5 Infos. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering
+stays headless-unverified. The MT5 allowlist guard's deeper
+evasion remains **unprobed, not clean** (see "Honest gaps"
+below) — do not claim it clean. No browser-edition bundle:
+v2.5.152 Bundle D stands and the Pages staged set is still
+exactly six files, so there is no Bundle D in v2.5.157.
+
+- Bundle A (trends parity): the panel trend line renders the
+  per-window ready/withheld split from the same by-state bucket
+  the digest and the doctor already render, so the panel is no
+  longer the odd one out of the three surfaces; a malformed
+  bucket renders no line, as before. The aggregation reports
+  `streak_broken_by_unknown` — True only when the newest row
+  the streak walk sees is in an unrecognised state, never
+  folded into `excluded` — and the panel, digest and doctor
+  disclose it instead of a bare "No current run."; the foreign
+  state is named, never echoed.
+- Bundle B (journal CSV attribution): GET
+  `/api/system/cycles?format=csv` sets `X-Journal-State`,
+  `X-Journal-Window` and `X-Journal-Since` (null filters
+  echoed as absent headers, never invented; Since follows
+  Window) and the truncation marker names the active filters
+  ("... matching cycles for state committed in the last 7 days
+  ...", omitting absent filters), so a saved file records the
+  selection that produced it. The mirror of v2.5.156 Bundle B
+  for the outcomes CSV; the outcomes CSV and the journal JSON
+  form are untouched.
+- Bundle C (CI annotation hygiene): the three account-switch
+  abort tests capture stderr around the deliberate aborts and
+  assert the traceback lands in the buffer, so the expected
+  tracebacks stop surfacing as CI error annotations. No
+  production change: the generic handlers' `log.error` +
+  `traceback.print_exc()` stay as the operator diagnostic for
+  a real mid-scan account switch.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+Outcomes pagination past 100 remains deferred.
+
 ## v2.5.156
 
 Bundles A→B→C from the v2.5.156 improvement audit, picked
