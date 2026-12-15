@@ -1,6 +1,8 @@
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -255,8 +257,23 @@ class IntegrationRecoveryTests(unittest.TestCase):
         harness.feed=SimpleNamespace(get_account=get_account,get_tick=lambda:{'bid':100.,'ask':100.2,'time':datetime.now(UTC),'symbol':'XAUUSD'})
         harness.health=SimpleNamespace(error=lambda:calls.append('error'))
         harness.checker=SimpleNamespace(check_tick=lambda tick:calls.append('checker'))
-        harness._loop()
+        # v2.5.157 Bundle C (audit I1): the deliberate abort's
+        # traceback is a real operator diagnostic in production
+        # (scanner._loop's generic handler prints it), but in
+        # this test it is expected noise — GitHub's problem
+        # matcher turns the printed ValueError into a CI error
+        # annotation on an otherwise green run. Capture stderr
+        # here so the deliberate traceback never prints; the
+        # production handler is untouched. The assertion pins
+        # the capture itself: the traceback must land in the
+        # buffer (if the redirect were dropped it would print
+        # to the suite log instead, and if the production
+        # diagnostic were silenced the buffer would be empty).
+        captured=io.StringIO()
+        with redirect_stderr(captured):
+            harness._loop()
         self.assertEqual(calls,['error'])
+        self.assertIn("Traceback",captured.getvalue())
 
     def test_failed_close_rolls_back_watermark(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -333,7 +350,20 @@ class WebAndDeploymentBoundaryTests(unittest.TestCase):
             'chart_store':charts,'datetime':datetime,'timezone':UTC,'time':time,'require_same_account':require_same_account,'require_fresh_tick':require_fresh_tick}
         from scope_builder import merge_scope
         exec(compile(ast.fix_missing_locations(ast.Module(body=nodes,type_ignores=[])),str(source),'exec'),merge_scope(scope))
-        scope['scanner_loop']()
+        # v2.5.157 Bundle C (audit I1): as in the scanner abort
+        # test above — the deliberate account-switch traceback
+        # is a real operator diagnostic in production
+        # (server.scanner_loop's generic handler prints it),
+        # but in this test it is expected noise that GitHub's
+        # problem matcher turns into a CI error annotation.
+        # Capture stderr so it never prints; the production
+        # handler is untouched. The assertion pins the capture
+        # itself (see above). Covers both web abort tests,
+        # which share this helper.
+        captured=io.StringIO()
+        with redirect_stderr(captured):
+            scope['scanner_loop']()
+        self.assertIn("Traceback",captured.getvalue())
         self.assertFalse(state['connected']);self.assertEqual(state['signals'],[])
         self.assertEqual(charts,{});self.assertNotIn('ohlcv',calls)
         return state

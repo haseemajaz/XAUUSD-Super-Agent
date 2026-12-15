@@ -855,6 +855,17 @@ are closed by this decision.
   mirror of v2.5.156 Bundle B for the outcomes CSV; the
   outcomes CSV and the journal JSON form are untouched.
 
+- Bundle C (CI annotation hygiene): no new test module — the
+  three account-switch abort tests in
+  `test_v2516_profile_quote_integrity.py` capture stderr around
+  the deliberate aborts (`scanner._loop` once,
+  `server.scanner_loop` twice via the shared `web_abort`
+  helper) and assert no "Traceback" is printed, so the
+  expected tracebacks stop surfacing as CI error annotations.
+  No production change: the generic handlers' `log.error` +
+  `traceback.print_exc()` stay as the operator diagnostic for
+  a real mid-scan account switch.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
