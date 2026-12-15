@@ -4,6 +4,60 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.158
+
+Bundles A→B from the v2.5.158 improvement audit, picked
+together ("do it all"). The audit re-verified the v2.5.157 surface
+(trends parity, journal CSV attribution, CI annotation hygiene)
+and found 0 High, 0 Medium, 2 Lows and 5 Infos. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering
+stays headless-unverified. The MT5 allowlist guard's deeper
+evasion remains **unprobed, not clean** (see "Honest gaps"
+below) — do not claim it clean. No browser-edition bundle:
+v2.5.152 Bundle D stands and the Pages staged set is still
+exactly six files, so there is no Bundle C in v2.5.158.
+
+- Bundle A (outcomes paging): GET `/api/webhook/outcomes`
+  takes `?offset=` with the same strict-ASCII-digits,
+  at-most-once discipline as `?limit=` (empty, repeated or
+  non-integer is a 400; 0 is a valid offset, the first page).
+  `read_history()` already materialises the whole bounded
+  tail, so the offset is a slice of a list already held, not
+  a tail-read redesign: the payload echoes "offset", "total"
+  stays the matching-in-tail count and "count" the page size,
+  and an out-of-range offset returns an empty page with the
+  honest total, never a 400. The CSV form takes the same
+  offset (X-Outcomes-Offset header) and its truncation marker
+  names the slice when offset is set ("showing rows 101–200
+  of 950…"), never a bare "showing 100 of 950" on page 2.
+  The panel "Load older outcomes" pager offers the next page
+  while offset + count < total. Pages beyond the bounded tail
+  are genuinely unavailable — total is tail-scoped and
+  truncated already discloses it.
+- Bundle B (journal paging): GET `/api/system/cycles` takes
+  `?offset=` (JSON + CSV) with the same discipline.
+  `recent_cycles_with_summary()` is `OFFSET ?` on the same
+  query (a slice of the Python-filtered list on the windowed
+  path); newest-first order is preserved across pages with no
+  row repeated or skipped, "total" and "by_state" stay
+  unpaged, and an out-of-range offset returns an empty page
+  with the honest total, never a 400. The CSV form takes the
+  same offset (X-Journal-Offset header) and its truncation
+  marker names the slice ("showing rows 501–1000 of 1500…").
+  The panel "Load older cycles" pager offers the next page
+  while offset + shown < total, and the summary line names
+  the slice it shows.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+Outcomes pagination past 100 and journal paging past 500 are
+now shipped (Bundles A and B above).
+
 ## v2.5.157
 
 Bundles A→B→C from the v2.5.157 improvement audit, picked
