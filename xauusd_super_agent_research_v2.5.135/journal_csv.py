@@ -64,11 +64,21 @@ def journal_csv(cycles, total=None, limit=None, state=None,
                 window=None, offset=0):
     """Return the complete CSV, or reject the whole export.
 
-    ``total`` is how many cycles match the filters in all; when it
-    exceeds the rows given, the trailing truncation marker is added.
-    ``limit`` (the page size that produced the rows) is named in the
-    marker when known. A total smaller than the row count is a
-    caller error, never silently reconciled.
+    ``total`` is how many cycles match the filters in all; when
+    more rows exist past the served page (``offset + rows < total``),
+    the trailing truncation marker is added. ``limit`` (the page
+    size that produced the rows) is named in the marker when known.
+    A total smaller than the row count is a caller error, never
+    silently reconciled.
+
+    v2.5.159 Bundle B (audit L2): the truncation condition is
+    page-aware — the old ``total > len(rows)`` over-claimed at
+    offset > 0, so the last page and an empty out-of-range page
+    both promised a rest ("; page with ?offset= for the rest")
+    that did not exist. Now the marker and its suffix appear
+    only when a rest exists; an empty out-of-range page keeps a
+    disclosure line ("# showing no rows (offset N) of M …")
+    that promises no rest.
 
     ``state``/``window`` (v2.5.157 Bundle B) name the active
     filters in the truncation marker — "matching cycles for state
@@ -113,14 +123,16 @@ def journal_csv(cycles, total=None, limit=None, state=None,
                             lineterminator="\r\n")
     writer.writeheader()
     writer.writerows(rows)
-    if total is not None and total > len(rows):
-        if offset and rows:
+    truncated = total is not None and offset + len(rows) < total
+    empty_page = total is not None and not rows and offset > 0
+    if truncated or empty_page:
+        if not rows:
+            marker = (f"# {'truncated: ' if truncated else ''}"
+                      f"showing no rows (offset {offset}) of "
+                      f"{total} matching cycles")
+        elif offset:
             marker = (f"# truncated: showing rows {offset + 1}–"
                       f"{offset + len(rows)} of {total} "
-                      f"matching cycles")
-        elif offset:
-            marker = (f"# truncated: showing no rows "
-                      f"(offset {offset}) of {total} "
                       f"matching cycles")
         else:
             marker = (f"# truncated: showing {len(rows)} of {total} "
@@ -131,11 +143,12 @@ def journal_csv(cycles, total=None, limit=None, state=None,
             marker += f" in the last {_WINDOW_LABELS[window]}"
         if limit is not None:
             marker += f" (limit {limit})"
-        if offset:
-            marker += "; page with ?offset= for the rest"
-        else:
-            marker += ("; narrow the state/window filters or raise the "
-                       "limit (max 500) for the rest")
+        if truncated:
+            if offset:
+                marker += "; page with ?offset= for the rest"
+            else:
+                marker += ("; narrow the state/window filters or raise "
+                           "the limit (max 500) for the rest")
         # One quoted-when-needed field, so the marker stays a single
         # comment row a reader can spot and a parser can skip.
         csv.writer(stream, lineterminator="\r\n").writerow([marker])

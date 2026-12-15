@@ -156,10 +156,15 @@ class OutcomeCsvOffsetMarkerTests(unittest.TestCase):
                       "in the last 24 hours (limit 2)", content)
 
     def test_empty_out_of_range_page_marker_says_so(self):
+        # v2.5.159 Bundle B (audit L2): an empty out-of-range
+        # page keeps its disclosure line but no longer claims
+        # a truncation or a rest that does not exist.
         content = outcome_csv.outcome_csv(
             [], total=5, limit=2, offset=99)
-        self.assertIn("# truncated: showing no rows (offset 99) "
+        self.assertIn("# showing no rows (offset 99) "
                       "of 5 matching outcomes (limit 2)", content)
+        self.assertNotIn("truncated", content)
+        self.assertNotIn("for the rest", content)
 
     def test_first_page_marker_unchanged(self):
         rows = [_record() for _ in range(2)]

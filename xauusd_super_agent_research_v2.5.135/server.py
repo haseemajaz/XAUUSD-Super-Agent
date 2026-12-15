@@ -843,9 +843,15 @@ def api_webhook_outcomes():
             "X-Content-Type-Options": "nosniff",
             "X-Outcomes-Total": str(payload["total"]),
             "X-Outcomes-Returned": str(len(payload["records"])),
+            # v2.5.159 Bundle B (audit L2): truncated is
+            # page-aware — offset + rows < total — so the last
+            # page and an empty out-of-range page no longer
+            # claim a rest that does not exist. (The JSON
+            # "truncated" field is tail-scoped, not
+            # page-scoped, and is unchanged.)
             "X-Outcomes-Truncated":
-                "true" if payload["total"]
-                > len(payload["records"]) else "false",
+                "true" if offset + len(payload["records"])
+                < payload["total"] else "false",
             "X-Outcomes-Offset": str(offset),
         }
         if event is not None:
@@ -1083,8 +1089,13 @@ def api_system_cycles():
             "X-Content-Type-Options": "nosniff",
             "X-Journal-Total": str(total),
             "X-Journal-Returned": str(len(cycles)),
+            # v2.5.159 Bundle B (audit L2): truncated is
+            # page-aware — offset + rows < total — so the last
+            # page and an empty out-of-range page no longer
+            # claim a rest that does not exist.
             "X-Journal-Truncated":
-                "true" if total > len(cycles) else "false",
+                "true" if offset + len(cycles)
+                < total else "false",
             "X-Journal-Offset": str(offset),
         }
         if state is not None:

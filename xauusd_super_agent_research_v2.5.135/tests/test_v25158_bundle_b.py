@@ -170,10 +170,15 @@ class JournalCsvOffsetMarkerTests(unittest.TestCase):
                       "(limit 1)", text)
 
     def test_empty_out_of_range_page_marker_says_so(self):
+        # v2.5.159 Bundle B (audit L2): an empty out-of-range
+        # page keeps its disclosure line but no longer claims
+        # a truncation or a rest that does not exist.
         text = journal_csv.journal_csv(
             [], total=1500, limit=500, offset=9999)
-        self.assertIn("# truncated: showing no rows (offset 9999) "
+        self.assertIn("# showing no rows (offset 9999) "
                       "of 1500 matching cycles (limit 500)", text)
+        self.assertNotIn("truncated", text)
+        self.assertNotIn("for the rest", text)
 
     def test_first_page_marker_unchanged(self):
         text = journal_csv.journal_csv([_row()], total=9, limit=1)
