@@ -263,7 +263,7 @@ class PanelTests(unittest.TestCase):
                      "OUTCOME_FILTER_WINDOWS"):
             self.assertIn(name, js)
         self.assertIn("summariseRecentOutcomes(recent,requestedEvent,requestedWindow)", js)
-        self.assertIn("buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow)", js)
+        self.assertIn("buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow,expanded?outcomesOffset:0)", js)
         self.assertIn("buildOutcomesCsvUrl(filterEvent,filterWindow)", js)
         self.assertNotIn("innerHTML", js)
 

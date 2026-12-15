@@ -908,7 +908,7 @@ def _record_instant(record):
 
 
 def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
-                    event=None, window=None, now=None):
+                    event=None, window=None, now=None, offset=0):
     """Newest-first outcome records for the dashboard list.
 
     Reuses read_history — the same field whitelist, vocabularies
@@ -945,6 +945,19 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
     when unwindowed), so the metadata cannot disagree with the
     rows. ``now`` is the reader's clock (tests pin it to assert
     exact boundary instants); omitted it is datetime.now(UTC).
+
+    v2.5.158 Bundle A: optional ``offset`` pages past the
+    100-row cap — ``records[offset:offset+limit]`` of the list
+    already held in memory. read_history() materialises the
+    whole bounded tail (history pruned to ≤1,000 records / 90
+    days / 512 KiB; the reader tail-reads up to 4 MiB), so an
+    offset is a slice, not a tail-read redesign. ``total``
+    stays the matching-in-tail count and ``count`` the page
+    size; the payload echoes ``offset``. An out-of-range
+    offset returns an empty page with the honest total, never
+    an error. Honest bound, unchanged: pages beyond the
+    bounded tail are genuinely unavailable — ``total`` is
+    tail-scoped and ``truncated`` already discloses it.
     """
     if event is not None and event not in EVENT_VOCABULARY:
         raise ValueError(f"unknown outcome event: {event!r}")
@@ -958,6 +971,12 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
     except (TypeError, ValueError):
         bounded = OUTCOME_LIST_DEFAULT_LIMIT
     try:
+        skip = max(0, offset) \
+            if isinstance(offset, int) and not isinstance(offset, bool) \
+            else 0
+    except (TypeError, ValueError):
+        skip = 0
+    try:
         read = read_history(path)
         records = list(reversed(read["records"]))
         if event is not None:
@@ -966,16 +985,18 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
             records = [r for r in records
                        if (instant := _record_instant(r)) is not None
                        and since <= instant <= reader_now]
+        page = records[skip:skip + bounded]
         return {
             "scope": OUTCOME_SCOPE,
             "available": True,
             "exists": read["exists"],
-            "records": records[:bounded],
-            "count": min(len(records), bounded),
+            "records": page,
+            "count": len(page),
             "total": len(records),
             "corrupt": read["corrupt"],
             "truncated": read["truncated"],
             "limit": bounded,
+            "offset": skip,
             "event": event,
             "window": window,
             "since_utc": since.isoformat() if since is not None
@@ -992,6 +1013,7 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
             "corrupt": 0,
             "truncated": False,
             "limit": bounded,
+            "offset": skip,
             "event": event,
             "window": window,
             "since_utc": since.isoformat() if since is not None

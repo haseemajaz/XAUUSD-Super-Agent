@@ -728,6 +728,17 @@ def api_webhook_outcomes():
     is a 400 with the same discipline — never a silent fallback.
     An outcome history that cannot be read reports a 503 for the
     CSV form (a file cannot carry available=False).
+    v2.5.158 Bundle A: optional ?offset= pages past the 100-row
+    cap — the same strict-ASCII-digits, at-most-once discipline
+    as ?limit= (empty, repeated or non-integer is a 400); the
+    payload echoes it as "offset", "total" stays the
+    matching-in-tail count and "count" the page size. An
+    out-of-range offset returns an empty page with the honest
+    total, never a 400. Pages beyond the bounded tail are
+    genuinely unavailable — total is tail-scoped and truncated
+    already discloses it — and the CSV truncation marker names
+    the slice when offset is set ("showing rows 101–200 of
+    950…"), never a bare "showing 100 of 950" on page 2.
     """
     from webhook_alerts import (
         EVENT_VOCABULARY as _event_vocab,
@@ -777,11 +788,30 @@ def api_webhook_outcomes():
         if limit < 1:
             return jsonify({"error": "limit must be at least 1"}), 400
         limit = min(limit, _list_max)
+    # v2.5.158 Bundle A: ?offset= pages past the 100-row cap, the
+    # same strict-ASCII-digits, at-most-once discipline as ?limit=
+    # (0 is a valid offset — the first page — unlike limit, where
+    # 0 is a 400). A huge offset is not an error: it is an
+    # out-of-range page, which returns empty with the honest
+    # total, so over-long digits collapse to a large sentinel
+    # instead of overflowing int().
+    raw_offsets = request.args.getlist("offset")
+    if len(raw_offsets) > 1:
+        return jsonify({"error": "offset must be given at most once"}), 400
+    if not raw_offsets:
+        offset = 0
+    else:
+        raw_offset = raw_offsets[0]
+        if not raw_offset or not all("0" <= ch <= "9"
+                                     for ch in raw_offset):
+            return jsonify({"error": "offset must be an integer"}), 400
+        digits = raw_offset.lstrip("0") or "0"
+        offset = 1000000000 if len(digits) > 9 else int(digits)
     if fmt == "csv":
         from outcome_csv import InvalidOutcomeExport, outcome_csv
         try:
             payload = _recent_outcomes(limit=limit, event=event,
-                                       window=window)
+                                       window=window, offset=offset)
             if not payload.get("available"):
                 return jsonify(
                     {"error": "Outcome history could not be read; "
@@ -789,7 +819,7 @@ def api_webhook_outcomes():
             content = outcome_csv(payload["records"],
                                   total=payload["total"],
                                   limit=limit, event=event,
-                                  window=window)
+                                  window=window, offset=offset)
         except InvalidOutcomeExport:
             return jsonify({"error": "Outcome history contains a "
                             "record that cannot be exported "
@@ -816,6 +846,7 @@ def api_webhook_outcomes():
             "X-Outcomes-Truncated":
                 "true" if payload["total"]
                 > len(payload["records"]) else "false",
+            "X-Outcomes-Offset": str(offset),
         }
         if event is not None:
             headers["X-Outcomes-Event"] = event
@@ -827,7 +858,7 @@ def api_webhook_outcomes():
                         headers=headers)
     try:
         return jsonify(_recent_outcomes(limit=limit, event=event,
-                                        window=window))
+                                        window=window, offset=offset))
     except Exception:
         return jsonify({
             "scope": _outcome_scope,
@@ -839,6 +870,7 @@ def api_webhook_outcomes():
             "corrupt": 0,
             "truncated": False,
             "limit": limit,
+            "offset": offset,
             "event": event,
             "window": window,
             "since_utc": None,

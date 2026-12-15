@@ -76,8 +76,8 @@ class RecentOutcomesTests(HistoryCase):
         self.assertEqual(
             set(payload),
             {"scope", "available", "exists", "records", "count",
-             "total", "corrupt", "truncated", "limit", "event",
-             "window", "since_utc"})
+             "total", "corrupt", "truncated", "limit", "offset",
+             "event", "window", "since_utc"})
         self.assertIsNone(payload["event"])
         self.assertIsNone(payload["window"])
         self.assertIsNone(payload["since_utc"])

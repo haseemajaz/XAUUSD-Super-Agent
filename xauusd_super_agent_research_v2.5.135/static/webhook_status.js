@@ -1,12 +1,15 @@
 /* Webhook status block (v2.5.151 Bundle B; outcomes v2.5.152
    Bundle B; recent-outcomes list v2.5.153 Bundle B; window
-   filter + show-more v2.5.155 Bundle B). Display-only;
+   filter + show-more v2.5.155 Bundle B; outcomes paging
+   v2.5.158 Bundle A). Display-only;
    GET only. Renders, from the existing /api/system/status route
    (no new route): the web app's own webhook configuration —
    configured or not, the host only (never the URL), and the
    enabled events — and the recorded outcome counts. The recent
    outcomes list reads the bounded GET /api/webhook/outcomes
-   endpoint (newest first, limit 20, or 100 after "show more"). The scopes differ and are
+   endpoint (newest first, limit 20, or 100 after "show more",
+   then further 100-row pages past the cap with ?offset=).
+   The scopes differ and are
    labelled as such: the configuration is the web process's
    environment only (a standalone scanner's --webhook-url /
    --webhook-events flags are separate and not shown, and
@@ -44,12 +47,17 @@
  function windowLabel(window){
   return window?OUTCOME_WINDOW_LABELS[window]:'';
  }
- function buildOutcomesUrl(event,limit,window){
+ function buildOutcomesUrl(event,limit,window,offset){
   const params=new URLSearchParams();
   if(OUTCOME_FILTER_EVENTS.includes(event)&&event)params.set('event',event);
   if(OUTCOME_FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
   const n=Number.isSafeInteger(limit)?Math.max(1,Math.min(limit,100)):20;
   params.set('limit',String(n));
+  /* v2.5.158 Bundle A: ?offset= pages past the 100-row cap.
+     Only a safe non-negative integer rides along; anything
+     else is the first page, never a guessed offset. */
+  const off=Number.isSafeInteger(offset)&&offset>0?offset:0;
+  if(off>0)params.set('offset',String(off));
   return '/api/webhook/outcomes?'+params.toString();
  }
  /* The export asks for the route's 100-row cap (not the 20 rows
@@ -221,6 +229,14 @@
   const echoed=payload.event===undefined?null:payload.event;
   if(echoed!==requested
      ||(echoed!==null&&!OUTCOME_EVENTS.includes(echoed)))return unavailable;
+  /* v2.5.158 Bundle A: the payload echoes the ?offset= page
+     it was served under (absent on older payloads, read as
+     the first page); a page whose rows do not fit inside the
+     total — offset + count past total — is a list this panel
+     did not ask for, never rendered. */
+  const offset=payload.offset===undefined?0:payload.offset;
+  if(!Number.isSafeInteger(offset)||offset<0
+     ||(payload.count>0&&payload.total<offset+payload.count))return unavailable;
   if(requested!==null
      &&!payload.records.every(record=>record.event===requested))return unavailable;
   const echoedWindow=payload.window===undefined?null:payload.window;
@@ -259,9 +275,20 @@
     note:'No webhook outcomes recorded yet (scanner + web).'+(requested?' No outcomes for event '+requested+'.':'')+windowNote+notes,
     items:[]};
   }
-  const shown=payload.count<payload.total
-   ?'showing the newest '+payload.count+' of '+payload.total+' recorded outcomes'
-   :'showing all '+payload.total+' recorded outcome'+(payload.total===1?'':'s');
+  /* v2.5.158 Bundle A: a page past the first names its slice
+     ("rows 101–200 of 950"), never a bare "newest 100 of 950"
+     that reads as the first page; an empty out-of-range page
+     says so instead of claiming the newest zero. */
+  let shown;
+  if(offset>0){
+   shown=payload.count>0
+    ?'showing rows '+(offset+1)+'–'+(offset+payload.count)+' of '+payload.total+' recorded outcomes'
+    :'showing no rows at offset '+offset+' of '+payload.total+' recorded outcomes';
+  }else if(payload.count<payload.total){
+   shown='showing the newest '+payload.count+' of '+payload.total+' recorded outcomes';
+  }else{
+   shown='showing all '+payload.total+' recorded outcome'+(payload.total===1?'':'s');
+  }
   return{state:'recorded',
    note:'Recent outcomes (scanner + web, newest first'+(requestedWindow?', '+windowLabel(requestedWindow):'')+(requested?', event '+requested:'')+') — '+shown+'.'+notes,
    items:payload.records.map(formatOutcome)};
@@ -271,14 +298,22 @@
     route's 100-row cap — the panel fetches limit=100 on demand,
     never past it; true pagination past 100 needs a tail-read
     redesign and is out of scope. A list already at the cap, or
-    one showing everything it matched, has nothing more to show. */
+    one showing everything it matched, has nothing more to show.
+    v2.5.158 Bundle A: that premise was wrong — read_history()
+    already holds the whole bounded tail, so ?offset= pages
+    past the cap as a slice. "Load older" is offered while
+    offset + count < total, at any page size; the limit<100
+    condition is gone. */
  function moreOutcomesAvailable(payload){
   if(!payload||typeof payload!=='object'||Array.isArray(payload)
      ||!Number.isInteger(payload.count)||payload.count<0
      ||!Number.isInteger(payload.total)||payload.total<0
      ||payload.total<payload.count
      ||!Number.isInteger(payload.limit)||payload.limit<1||payload.limit>100)return false;
-  return payload.limit<100&&payload.count<payload.total;
+  const offset=payload.offset===undefined?0:payload.offset;
+  if(!Number.isSafeInteger(offset)||offset<0
+     ||(payload.count>0&&payload.total<offset+payload.count))return false;
+  return offset+payload.count<payload.total;
  }
  function mount(){
   const panel=document.getElementById('webhook-panel');
@@ -307,7 +342,13 @@
      new selection starts at the 20-row page again. */
   let filterWindow='';
   try{filterWindow=storedOutcomeWindow(localStorage.getItem(OUTCOME_WINDOW_STORAGE_KEY));}catch(error){filterWindow='';}
-  let expanded=false;
+  /* v2.5.158 Bundle A: paging past the 100-row cap. The first
+     page is the 20-row preview; "Show more" expands to the
+     100-row cap, and each later "Load older outcomes" click
+     advances the offset by the rows just shown, so a partial
+     page never skips or repeats a row. Changing either filter
+     resets to the first page. */
+  let expanded=false,outcomesOffset=0,lastOutcomesCount=0;
   const showMore=document.getElementById('webhook-outcomes-show-more');
   const download=document.getElementById('webhook-outcomes-download');
   function syncDownload(){
@@ -319,7 +360,7 @@
     filterEvent=storedOutcomeEvent(btn.dataset.outcomeEvent);
     for(const b of panel.querySelectorAll('[data-outcome-event]'))b.setAttribute('aria-pressed',String(b.dataset.outcomeEvent===filterEvent));
     try{localStorage.setItem(OUTCOME_EVENT_STORAGE_KEY,filterEvent);}catch(error){}
-    expanded=false;
+    expanded=false;outcomesOffset=0;
     syncDownload();
     refresh();
    });
@@ -330,16 +371,19 @@
     filterWindow=storedOutcomeWindow(btn.dataset.outcomeWindow);
     for(const b of panel.querySelectorAll('[data-outcome-window]'))b.setAttribute('aria-pressed',String(b.dataset.outcomeWindow===filterWindow));
     try{localStorage.setItem(OUTCOME_WINDOW_STORAGE_KEY,filterWindow);}catch(error){}
-    expanded=false;
+    expanded=false;outcomesOffset=0;
     syncDownload();
     refresh();
    });
   }
   if(showMore)showMore.addEventListener('click',()=>{
-   /* Show more fetches the route's 100-row cap on demand; the
-      button hides once expanded, and the note still states the
-      page when the total runs past the cap. */
-   expanded=true;
+   /* First click expands to the route's 100-row cap; later
+      clicks page past it with ?offset=. The offset advances
+      by the rows just shown (a zero-row page does not move
+      it), and the note still states the page when the total
+      runs past the cap. */
+   if(!expanded){expanded=true;outcomesOffset=0;}
+   else if(lastOutcomesCount>0)outcomesOffset+=lastOutcomesCount;
    refresh();
   });
   syncDownload();
@@ -358,10 +402,11 @@
       failed list never hides the configuration or the summary. */
    let recent=null;
    try{
-    const recentResponse=await fetch(buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow),{method:'GET',cache:'no-store'});
+    const recentResponse=await fetch(buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow,expanded?outcomesOffset:0),{method:'GET',cache:'no-store'});
     if(recentResponse.ok)recent=await recentResponse.json();
    }catch(error){recent=null;}
    if(stopped||token!==sequence)return;
+   if(recent&&Number.isInteger(recent.count))lastOutcomesCount=recent.count;
    const webhook=data?data.webhook:null;
    const view=summariseStatus(webhook);
    panel.dataset.state=view.state;
@@ -388,7 +433,13 @@
     }else{
      outcomeList.hidden=true;
     }
-    if(showMore)showMore.hidden=!moreOutcomesAvailable(recent);
+    if(showMore){
+     showMore.hidden=!moreOutcomesAvailable(recent);
+     /* The button's job changes once expanded: "Show more"
+        grows the preview to the cap; "Load older outcomes"
+        pages past it. */
+     showMore.textContent=expanded?'Load older outcomes':'Show more';
+    }
    }
   }
   refresh();

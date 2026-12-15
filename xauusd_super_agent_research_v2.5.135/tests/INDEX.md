@@ -871,6 +871,28 @@ are closed by this decision.
   `traceback.print_exc()` stay as the operator diagnostic for
   a real mid-scan account switch.
 
+## v2.5.158 programme bundles
+
+- Bundle A (outcomes paging): `test_v25158_bundle_a.py` —
+  GET /api/webhook/outcomes takes ?offset= with the same
+  strict-ASCII-digits, at-most-once discipline as ?limit=
+  (empty, repeated or non-integer is a 400; 0 is a valid
+  offset, the first page); recent_outcomes(offset=...) slices
+  the list read_history() already holds in memory, the
+  payload echoes "offset", "total" stays the matching-in-tail
+  count and "count" the page size, and an out-of-range offset
+  returns an empty page with the honest total, never a 400.
+  The CSV form takes the same offset (X-Outcomes-Offset
+  header) and its truncation marker names the slice when
+  offset is set ("showing rows 101–200 of 950…"), never a
+  bare "showing 100 of 950" on page 2. The panel "Load older
+  outcomes" pager offers the next page while offset + count
+  < total (Node harness in `webhook_status.test.cjs`).
+  Deliberate logged seam changes: the v2.5.153 outcomes
+  payload-shape test now expects the "offset" key, and the
+  v2.5.155 panel test now expects the offset-carrying
+  buildOutcomesUrl call.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
