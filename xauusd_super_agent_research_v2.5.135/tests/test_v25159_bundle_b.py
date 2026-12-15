@@ -26,8 +26,6 @@ from unittest.mock import patch
 import journal_csv
 import outcome_csv
 import webhook_alerts
-from journal_csv import InvalidJournalExport
-from outcome_csv import InvalidOutcomeExport
 
 ROOT = Path(__file__).resolve().parents[1]
 TMP = str(Path.home() / "workspace" / ".tmp-v25159" / "b" / "work")

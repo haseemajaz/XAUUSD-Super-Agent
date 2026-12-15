@@ -4,6 +4,51 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.159
+
+Bundles A→B from the v2.5.159 improvement audit, picked
+together ("do it all"). The audit re-verified the v2.5.158 surface
+(outcomes paging, journal paging, README counts fix) and found
+0 High, 0 Medium, 2 Lows and 7 Infos, both findings live-reproduced
+in the new paging surface. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering
+stays headless-unverified. The MT5 allowlist guard's deeper
+evasion remains **unprobed, not clean** (see "Honest gaps"
+below) — do not claim it clean. No browser-edition bundle:
+v2.5.152 Bundle D stands and the Pages staged set is still
+exactly six files, so there is no Bundle C in v2.5.159.
+
+- Bundle A (journal panel paging honesty): the first "Load
+  older cycles" click expands at offset 0 — the 500-row page
+  is a superset of the 20-row preview, mirroring the outcomes
+  panel — instead of fetching offset 20 and dropping rows
+  1–20 while the summary still called row 21 the latest cycle
+  (live-reproduced: the summary flipped to a 2h-old staged
+  cycle while the true latest, Committed 5s ago, was hidden).
+  The summary claims "Latest cycle" only when the served page
+  starts at offset 0 and says "First row on this page" past
+  it; the recovery caption is plain on the first page and
+  explicitly page-scoped past it.
+- Bundle B (CSV truncated honesty): both CSV builders and
+  both CSV routes compute truncated as offset + rows < total,
+  so the last page and an empty out-of-range page no longer
+  claim a rest that does not exist (header "false", no
+  "# truncated:" marker, no "; page with ?offset= for the
+  rest" suffix). An empty out-of-range page keeps a disclosure
+  line ("# showing no rows (offset N) of M …") that promises
+  no rest. The JSON "truncated" field on the outcomes payload
+  is tail-scoped, not page-scoped, and is unchanged.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+Journal panel paging honesty and CSV truncated honesty are
+now shipped (Bundles A and B above).
+
 ## v2.5.158
 
 Bundles A→B from the v2.5.158 improvement audit, picked
