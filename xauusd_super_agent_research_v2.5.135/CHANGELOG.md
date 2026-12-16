@@ -4,6 +4,62 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.163
+
+Bundle A from the v2.5.163 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.161 surface
+(CSV download carries the window pin) and probed fresh ground
+— doctor and digest under degraded data, webhook history
+validation, route parameter discipline, the browser edition —
+and found 0 High, 0 Medium, 1 Low and 9 Infos, the finding
+live-reproduced in the test suite's own writes. Research-only
+safety boundary unchanged: execution remains disabled
+everywhere; no execution path added; DB schema stays v7;
+routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not
+clean** (see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. The GitHub Actions pins
+were re-verified live again this cycle (all six at their latest
+releases, exact pins, not unpinned majors). The v2.5.162 study
+shipped nothing (convergence confirmed with evidence).
+
+- Bundle A (test suite stops polluting the real webhook
+  history): the dispatch path records every outcome in the
+  history JSONL under `webhook_alerts.DATA_DIR`, which defaults
+  to the tree's real `data/` dir. The history test classes
+  patch `DATA_DIR` to a temp dir, but the dispatch-path test
+  classes did not: a suite run wrote ~50 synthetic records
+  (closed-port and local-receiver deliveries) into the real
+  `data/webhook_outcomes.jsonl` and once fired the 512 KiB
+  prune, which kept the newest 1,000 records and dropped
+  ~1,900 — including whatever genuine operator history had
+  accumulated (live-reproduced: 2,899 records at study start,
+  1,049 after one baseline run). The six dispatch-path modules
+  now patch `DATA_DIR` to a temp dir for the whole module and
+  wait for the temp history to go quiet before lifting the
+  patch, because `notify_*` dispatches on a daemon thread and a
+  hanging endpoint can still be inside its 5s timeout when the
+  last test returns. A new regression test proves dispatch with
+  `DATA_DIR` patched leaves the real history byte-identical and
+  pins the patch in every dispatch-path module. The polluted
+  tree file was deleted (gitignored, regenerates on first
+  dispatch) so doctor/digest start from the honest empty state.
+  No route, panel, digest or doctor behaviour changes —
+  test-only fix.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+Cursor/keyset pagination remains the deferred M-priced
+redesign: the repeat survives only unwindowed, where panels
+replace (not accumulate) each page, so it shows as one visible
+duplicated row at a page boundary and nothing is ever skipped;
+windowed paging never repeats or skips.
+
 ## v2.5.161
 
 Bundle A from the v2.5.161 improvement audit, picked
