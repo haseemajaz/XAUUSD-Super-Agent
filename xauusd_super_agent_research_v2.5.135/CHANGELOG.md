@@ -4,6 +4,52 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.160
+
+Bundle A from the v2.5.160 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.159 surface
+(journal panel paging honesty, CSV truncated honesty) and found
+0 High, 0 Medium, 1 Low and 9 Infos, the finding live-reproduced
+in the paging surface. Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering
+stays headless-unverified. The MT5 allowlist guard's deeper
+evasion remains **unprobed, not clean** (see "Honest gaps"
+below) — do not claim it clean. No browser-edition bundle:
+v2.5.152 Bundle D stands and the Pages staged set is still
+exactly six files. The GitHub Actions pins were re-verified
+live this cycle (all six at their latest releases) — correcting
+the record: the workflows carry exact pins, not unpinned
+majors as the v2.5.158/159 audits said.
+
+- Bundle A (window-bound pin for paged reads): both routes
+  resolved the window from the request clock, so a record
+  within the inter-fetch gap of the window boundary aged out
+  between page fetches (live-reproduced: one outcome record
+  3s inside the 24h boundary, ?window=24h total 6 at t1, 5
+  after an 8s sleep; the unwindowed control stayed at 6).
+  The routes now accept the first page's echoed since_utc as
+  the window bound (strict ISO-8601 parse, at-most-once, 400
+  on bad, and it requires ?window=), and the panels pass it
+  back on later page fetches. The upper bound is pinned the
+  same way — until = pinned since + the fixed window — so
+  every page judges against one fixed interval. The JSON
+  "truncated" field is tail-scoped, not page-scoped, and is
+  unchanged.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+The window-bound pin is now shipped (Bundle A above). Offset
+paging on live append-only data can still repeat a row when a
+new record lands between page fetches — inherent to offset
+paging, recorded in the audit, not a window-bound defect;
+cursor/keyset pagination remains the deferred M-priced
+redesign.
+
 ## v2.5.159
 
 Bundles A→B from the v2.5.159 improvement audit, picked
