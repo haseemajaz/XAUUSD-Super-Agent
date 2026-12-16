@@ -1,4 +1,4 @@
-# Test suite index (v2.5.159)
+# Test suite index (v2.5.160)
 
 Generated map of the 251 test modules in this directory to the
 subsystem they primarily cover. The suite is run with:
@@ -942,6 +942,28 @@ are closed by this decision.
   is unchanged. Deliberate logged seam changes: the v2.5.158
   empty-out-of-range-page marker tests now assert the new
   disclosure line instead of the old truncation marker.
+
+## v2.5.160 programme bundles
+
+- Bundle A (window-bound pin for paged reads): `test_v25160_bundle_a.py` —
+  both routes accept the first page's echoed `since_utc` as the
+  window bound (strict ISO-8601 parse, at-most-once, 400 on bad,
+  and it requires `?window=`), so a record within the
+  inter-fetch gap of the boundary can no longer age out between
+  page fetches; the upper bound is pinned the same way (until =
+  pinned since + the fixed window), and the panels pass the
+  first page's `since_utc` back on later page fetches
+  (buildCyclesUrl / buildOutcomesUrl carry it past offset 0
+  only, and only when it parses; a stub-DOM mount test asserts
+  the journal panel's second "Load older cycles" click carries
+  it). The JSON `truncated` field is tail-scoped, not
+  page-scoped, and is unchanged. Deliberate logged seam
+  changes: the v2.5.150 / v2.5.158 journal panel-wiring
+  assertions and the v2.5.155 / v2.5.158 outcomes
+  panel-wiring assertions now expect the pinned-bound
+  argument on the refresh fetch calls; the cycles route passes
+  `until_utc` to the journal readers only when a pin is
+  active, so older fakes of those readers keep working.
 
 ## Consolidation status (updated v2.5.138, T6)
 

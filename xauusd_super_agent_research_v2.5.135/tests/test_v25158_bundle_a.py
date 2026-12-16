@@ -267,8 +267,12 @@ class OutcomesOffsetRouteTests(HistoryCase):
     def test_panel_pager_wiring(self):
         js = (ROOT / "static" / "webhook_status.js").read_text(
             encoding="utf-8")
+        # v2.5.160 Bundle A: the refresh now also passes the
+        # pinned window bound on later pages.
         self.assertIn("buildOutcomesUrl(requestedEvent,expanded?100:20,"
-                      "requestedWindow,expanded?outcomesOffset:0)", js)
+                      "requestedWindow,expanded?outcomesOffset:0,"
+                      "expanded&&outcomesOffset>0?pinnedSinceUtc:null)",
+                      js)
         self.assertIn("outcomesOffset+=lastOutcomesCount", js)
         self.assertIn("offset+payload.count<payload.total", js)
         self.assertIn("'Load older outcomes'", js)

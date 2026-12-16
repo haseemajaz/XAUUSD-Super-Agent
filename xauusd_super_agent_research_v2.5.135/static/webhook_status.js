@@ -47,7 +47,7 @@
  function windowLabel(window){
   return window?OUTCOME_WINDOW_LABELS[window]:'';
  }
- function buildOutcomesUrl(event,limit,window,offset){
+ function buildOutcomesUrl(event,limit,window,offset,sinceUtc){
   const params=new URLSearchParams();
   if(OUTCOME_FILTER_EVENTS.includes(event)&&event)params.set('event',event);
   if(OUTCOME_FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
@@ -58,6 +58,14 @@
      else is the first page, never a guessed offset. */
   const off=Number.isSafeInteger(offset)&&offset>0?offset:0;
   if(off>0)params.set('offset',String(off));
+  /* v2.5.160 Bundle A: ?since_utc= pins the window bound
+     across pages — the first page's echoed since_utc passed
+     back on later fetches, so a boundary record cannot age
+     out between pages. Only a parseable stamp rides along,
+     and only past the first page; anything else is the first
+     page's fresh bound, never a guessed one. */
+  if(off>0&&typeof sinceUtc==='string'
+     &&Number.isFinite(Date.parse(sinceUtc)))params.set('since_utc',sinceUtc);
   return '/api/webhook/outcomes?'+params.toString();
  }
  /* The export asks for the route's 100-row cap (not the 20 rows
@@ -349,6 +357,12 @@
      page never skips or repeats a row. Changing either filter
      resets to the first page. */
   let expanded=false,outcomesOffset=0,lastOutcomesCount=0;
+  /* v2.5.160 Bundle A: the window bound pinned from the
+     latest first-page response — the panel passes it back as
+     ?since_utc= on later page fetches, so a boundary record
+     cannot age out between pages. Cleared whenever the
+     filters change; null means unwindowed or not yet read. */
+  let pinnedSinceUtc=null;
   const showMore=document.getElementById('webhook-outcomes-show-more');
   const download=document.getElementById('webhook-outcomes-download');
   function syncDownload(){
@@ -360,7 +374,7 @@
     filterEvent=storedOutcomeEvent(btn.dataset.outcomeEvent);
     for(const b of panel.querySelectorAll('[data-outcome-event]'))b.setAttribute('aria-pressed',String(b.dataset.outcomeEvent===filterEvent));
     try{localStorage.setItem(OUTCOME_EVENT_STORAGE_KEY,filterEvent);}catch(error){}
-    expanded=false;outcomesOffset=0;
+    expanded=false;outcomesOffset=0;pinnedSinceUtc=null;
     syncDownload();
     refresh();
    });
@@ -371,7 +385,7 @@
     filterWindow=storedOutcomeWindow(btn.dataset.outcomeWindow);
     for(const b of panel.querySelectorAll('[data-outcome-window]'))b.setAttribute('aria-pressed',String(b.dataset.outcomeWindow===filterWindow));
     try{localStorage.setItem(OUTCOME_WINDOW_STORAGE_KEY,filterWindow);}catch(error){}
-    expanded=false;outcomesOffset=0;
+    expanded=false;outcomesOffset=0;pinnedSinceUtc=null;
     syncDownload();
     refresh();
    });
@@ -402,11 +416,21 @@
       failed list never hides the configuration or the summary. */
    let recent=null;
    try{
-    const recentResponse=await fetch(buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow,expanded?outcomesOffset:0),{method:'GET',cache:'no-store'});
+    const recentResponse=await fetch(buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow,expanded?outcomesOffset:0,expanded&&outcomesOffset>0?pinnedSinceUtc:null),{method:'GET',cache:'no-store'});
     if(recentResponse.ok)recent=await recentResponse.json();
    }catch(error){recent=null;}
    if(stopped||token!==sequence)return;
    if(recent&&Number.isInteger(recent.count))lastOutcomesCount=recent.count;
+   /* v2.5.160 Bundle A: a first-page response (re)pins the
+      window bound from the since_utc it echoes — later page
+      fetches pass it back, so the window cannot move under
+      the pager. Unwindowed first pages clear the pin. */
+   if(!(expanded&&outcomesOffset>0)){
+    pinnedSinceUtc=(requestedWindow&&recent
+      &&typeof recent.since_utc==='string'
+      &&Number.isFinite(Date.parse(recent.since_utc)))
+      ?recent.since_utc:null;
+   }
    const webhook=data?data.webhook:null;
    const view=summariseStatus(webhook);
    panel.dataset.state=view.state;

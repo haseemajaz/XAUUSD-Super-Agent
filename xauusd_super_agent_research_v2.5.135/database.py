@@ -1014,7 +1014,8 @@ def _window_prefilter(column, since, until):
              (until + timedelta(days=1)).isoformat()])
 
 
-def recent_cycles(limit=20, state=None, since_utc=None, offset=0):
+def recent_cycles(limit=20, state=None, since_utc=None, offset=0,
+                  until_utc=None):
     """Newest scan-cycle journal rows, newest first (v2.5.142, FE2).
 
     The journal's first list read: until now the only read API was
@@ -1051,9 +1052,14 @@ def recent_cycles(limit=20, state=None, since_utc=None, offset=0):
     stays the matching count; an out-of-range offset returns
     an empty page, never an error. Unlike the outcomes tail,
     the journal read has no bounded-tail cap to disclose: the
-    SQL read pages the whole matching set."""
+    SQL read pages the whole matching set.
+
+    v2.5.160 Bundle A: optional ``until_utc`` pins the
+    window's upper bound (see _journal_filter) — without it
+    ``until`` is the reader's clock on every call, so a
+    boundary record can age out between page fetches."""
     count, skip, where, params, window = _journal_filter(
-        limit, state, since_utc, offset)
+        limit, state, since_utc, offset, until_utc)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles " + where +
              "ORDER BY rowid DESC")
@@ -1069,7 +1075,7 @@ def recent_cycles(limit=20, state=None, since_utc=None, offset=0):
     return matched[skip:skip + count]
 
 
-def _journal_filter(limit, state, since_utc, offset=0):
+def _journal_filter(limit, state, since_utc, offset=0, until_utc=None):
     """Validate the journal read filters once for every reader.
 
     Returns (capped limit, offset, WHERE fragment or "", bound params,
@@ -1078,6 +1084,17 @@ def _journal_filter(limit, state, since_utc, offset=0):
     carries only the state predicate and the coarse julianday
     prefilter. An unknown state or an invalid bound is a
     ValueError, never a silently unfiltered/unbounded read.
+
+    v2.5.160 Bundle A (audit L1): optional ``until_utc`` pins
+    the window's upper bound the same strict way — without it
+    ``until`` is the reader's clock on every call, so a record
+    within the inter-fetch gap of the boundary ages out
+    between page 1 and page 2 and appears on neither page.
+    The route passes the first page's pinned since plus the
+    fixed window as ``until`` (since + window), so a paged
+    windowed read judges every page against one fixed
+    interval. ``until_utc`` without ``since_utc`` is ignored:
+    an upper bound alone is not a window.
     """
     try:
         count = int(limit)
@@ -1099,7 +1116,8 @@ def _journal_filter(limit, state, since_utc, offset=0):
     window = None
     if since_utc is not None:
         since = _parse_window_bound(since_utc)
-        until = datetime.now(timezone.utc)
+        until = _parse_window_bound(until_utc) \
+            if until_utc is not None else datetime.now(timezone.utc)
         window = (since, until)
         clause, prefilter_params = _window_prefilter(
             "started_utc", since, until)
@@ -1110,7 +1128,7 @@ def _journal_filter(limit, state, since_utc, offset=0):
 
 
 def recent_cycles_with_total(limit=20, state=None, since_utc=None,
-                             offset=0):
+                             offset=0, until_utc=None):
     """recent_cycles() plus how many cycles match the filters in all.
 
     v2.5.151 Bundle C, for the CSV export: the rows and the matching
@@ -1121,12 +1139,13 @@ def recent_cycles_with_total(limit=20, state=None, since_utc=None,
     Bundle A) the same parse-correct upper-bounded window as
     recent_cycles(). Returns (rows, total)."""
     rows, total, _by_state = recent_cycles_with_summary(
-        limit, state=state, since_utc=since_utc, offset=offset)
+        limit, state=state, since_utc=since_utc, offset=offset,
+        until_utc=until_utc)
     return rows, total
 
 
 def recent_cycles_with_summary(limit=20, state=None, since_utc=None,
-                               offset=0):
+                               offset=0, until_utc=None):
     """Journal rows, matching total and by-state counts (Bundle C).
 
     v2.5.152 Bundle C (audit section 5b): the JSON journal gains the
@@ -1154,7 +1173,7 @@ def recent_cycles_with_summary(limit=20, state=None, since_utc=None,
     are unpaged (they describe the whole matching set, so the
     panel can say which page it is on); only the rows move."""
     count, skip, where, params, window = _journal_filter(
-        limit, state, since_utc, offset)
+        limit, state, since_utc, offset, until_utc)
     query = ("SELECT cycle_id,state,scan_count,started_utc,committed_utc,"
              "owner,heartbeat_utc FROM scan_cycles " + where +
              "ORDER BY rowid DESC")

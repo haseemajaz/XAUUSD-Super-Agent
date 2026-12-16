@@ -19,7 +19,7 @@
  function windowLabel(window){
   return FILTER_WINDOWS.includes(window)&&window?WINDOW_LABELS[window]:'';
  }
- function buildCyclesUrl(state,limit,window,trends,offset){
+ function buildCyclesUrl(state,limit,window,trends,offset,sinceUtc){
   const params=new URLSearchParams();
   if(FILTER_STATES.includes(state)&&state)params.set('state',state);
   if(FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
@@ -34,6 +34,14 @@
      else is the first page, never a guessed offset. */
   const off=Number.isSafeInteger(offset)&&offset>0?offset:0;
   if(off>0)params.set('offset',String(off));
+  /* v2.5.160 Bundle A: ?since_utc= pins the window bound
+     across pages — the first page's echoed since_utc passed
+     back on later fetches, so a boundary record cannot age
+     out between pages. Only a parseable stamp rides along,
+     and only past the first page; anything else is the first
+     page's fresh bound, never a guessed one. */
+  if(off>0&&typeof sinceUtc==='string'
+     &&Number.isFinite(Date.parse(sinceUtc)))params.set('since_utc',sinceUtc);
   return '/api/system/cycles?'+params.toString();
  }
  /* v2.5.151 Bundle C: CSV download of the same filtered journal.
@@ -323,6 +331,12 @@
      fetched offset 20 and replaceChildren() dropped rows
      1–20, while summarise() still called row 21 the latest. */
   let journalExpanded=false,journalOffset=0,lastCyclesCount=0;
+  /* v2.5.160 Bundle A: the window bound pinned from the
+     latest first-page response — the panel passes it back as
+     ?since_utc= on later page fetches, so a boundary record
+     cannot age out between pages. Cleared whenever the
+     filters change; null means unwindowed or not yet read. */
+  let pinnedSinceUtc=null;
   const loadOlder=document.getElementById('journal-load-older');
   /* Both chip groups share the wiring: validated value, aria-pressed
      on exactly the active chip, persisted choice, then refresh —
@@ -347,8 +361,8 @@
   function syncDownload(){
    if(download)download.href=buildCyclesCsvUrl(filterState,filterWindow);
   }
-  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;journalExpanded=false;journalOffset=0;syncDownload();});
-  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;journalExpanded=false;journalOffset=0;syncDownload();});
+  wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;journalExpanded=false;journalOffset=0;pinnedSinceUtc=null;syncDownload();});
+  wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;journalExpanded=false;journalOffset=0;pinnedSinceUtc=null;syncDownload();});
   syncDownload();
   if(loadOlder)loadOlder.addEventListener('click',()=>{
    /* First click expands to the route's 500-row cap at
@@ -368,7 +382,7 @@
    const wantTrends=refreshCount%4===1;
    let data=null;
    try{
-    const response=await fetch(buildCyclesUrl(requestedFilter,journalExpanded?500:20,requestedWindow,wantTrends,journalExpanded?journalOffset:0),{method:'GET',cache:'no-store'});
+    const response=await fetch(buildCyclesUrl(requestedFilter,journalExpanded?500:20,requestedWindow,wantTrends,journalExpanded?journalOffset:0,journalExpanded&&journalOffset>0?pinnedSinceUtc:null),{method:'GET',cache:'no-store'});
     if(response.ok)data=await response.json();
    }catch(error){data=null;}
    if(stopped||!guard.isCurrent(token))return;
@@ -378,6 +392,15 @@
     rows.replaceChildren();empty.hidden=true;caption.hidden=true;
     if(loadOlder)loadOlder.hidden=true;
     return;
+   }
+   /* v2.5.160 Bundle A: a first-page response (re)pins the
+      window bound from the filter block it echoes — later
+      page fetches pass it back, so the window cannot move
+      under the pager. Unwindowed first pages clear the pin. */
+   if(!(journalExpanded&&journalOffset>0)){
+    const echoed=data.filter&&typeof data.filter==='object'?data.filter.since_utc:undefined;
+    pinnedSinceUtc=(requestedWindow&&typeof echoed==='string'
+      &&Number.isFinite(Date.parse(echoed)))?echoed:null;
    }
    lastCyclesCount=data.cycles.length;
    if(loadOlder)loadOlder.hidden=!moreCyclesAvailable(data);

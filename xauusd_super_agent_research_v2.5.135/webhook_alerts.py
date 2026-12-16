@@ -907,8 +907,42 @@ def _record_instant(record):
     return stamp if stamp.tzinfo is not None else None
 
 
+def parse_pinned_since(value):
+    """Validate a pinned window bound; return it as an aware UTC datetime.
+
+    v2.5.160 Bundle A (audit L1): the route accepts the first
+    page's echoed ``since_utc`` as the window bound, so a paged
+    windowed read no longer recomputes the bound from the
+    request clock on every page. Strict ISO-8601 with an offset
+    ('Z' allowed), normalised to UTC; a datetime is accepted
+    as-is. Anything else — empty, unparseable, naive, wrong
+    type — is a caller error (ValueError), never a silently
+    unwindowed read. The mirror of database._parse_window_bound
+    for this module, which must stay independent of the
+    database package.
+    """
+    if isinstance(value, datetime):
+        stamp = value
+    elif isinstance(value, str) and value.strip():
+        text = value.strip()
+        if text.endswith(("Z", "z")):
+            text = text[:-1] + "+00:00"
+        try:
+            stamp = datetime.fromisoformat(text)
+        except ValueError:
+            raise ValueError(
+                f"invalid pinned since_utc: {value!r}") from None
+    else:
+        raise ValueError(f"invalid pinned since_utc: {value!r}")
+    if stamp.tzinfo is None:
+        raise ValueError(
+            f"pinned since_utc must carry a timezone: {value!r}")
+    return stamp.astimezone(timezone.utc)
+
+
 def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
-                    event=None, window=None, now=None, offset=0):
+                    event=None, window=None, now=None, offset=0,
+                    since_utc=None):
     """Newest-first outcome records for the dashboard list.
 
     Reuses read_history — the same field whitelist, vocabularies
@@ -958,14 +992,33 @@ def recent_outcomes(path=None, limit=OUTCOME_LIST_DEFAULT_LIMIT,
     an error. Honest bound, unchanged: pages beyond the
     bounded tail are genuinely unavailable — ``total`` is
     tail-scoped and ``truncated`` already discloses it.
+
+    v2.5.160 Bundle A: optional ``since_utc`` pins the window
+    bound across pages — the first page's echoed ``since_utc``
+    passed back verbatim. Without it the bound is resolved
+    from the reader's clock on every call, so a record within
+    the inter-fetch gap of the boundary ages out between page
+    1 and page 2 and appears on neither page. With a pin the
+    window is the fixed [since, since + window] interval the
+    first page used (``until`` is derived the same way, so the
+    upper bound does not drift either); without a window the
+    pin is a plain lower bound against the reader's clock. A
+    bad pin is a caller error (ValueError), never a silently
+    unwindowed read. ``truncated`` is untouched: still
+    tail-scoped, not page-scoped.
     """
     if event is not None and event not in EVENT_VOCABULARY:
         raise ValueError(f"unknown outcome event: {event!r}")
     if window is not None and window not in OUTCOME_WINDOWS:
         raise ValueError(f"unknown outcome window: {window!r}")
     reader_now = now if now is not None else datetime.now(timezone.utc)
-    since = (reader_now - OUTCOME_WINDOWS[window]) \
-        if window is not None else None
+    if since_utc is not None:
+        since = parse_pinned_since(since_utc)
+        if window is not None:
+            reader_now = since + OUTCOME_WINDOWS[window]
+    else:
+        since = (reader_now - OUTCOME_WINDOWS[window]) \
+            if window is not None else None
     try:
         bounded = max(1, min(int(limit), OUTCOME_LIST_MAX_LIMIT))
     except (TypeError, ValueError):

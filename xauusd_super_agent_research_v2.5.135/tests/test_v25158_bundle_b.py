@@ -292,9 +292,13 @@ class CyclesOffsetRouteTests(unittest.TestCase):
         self.assertIn("Load older cycles", html)
         js = (ROOT / "static" / "journal_panel.js").read_text(
             encoding="utf-8")
+        # v2.5.160 Bundle A: the refresh now also passes the
+        # pinned window bound on later pages.
         self.assertIn("buildCyclesUrl(requestedFilter,"
                       "journalExpanded?500:20,requestedWindow,"
-                      "wantTrends,journalExpanded?journalOffset:0)",
+                      "wantTrends,journalExpanded?journalOffset:0,"
+                      "journalExpanded&&journalOffset>0?"
+                      "pinnedSinceUtc:null)",
                       js)
         self.assertIn("journalOffset+=lastCyclesCount", js)
         self.assertIn("moreCyclesAvailable", js)

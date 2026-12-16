@@ -314,10 +314,14 @@ class TestBundleCPanelAndDocs(unittest.TestCase):
         # Re-pointed on chip change, not only after a refresh lands.
         # v2.5.158 Bundle B: a chip change also resets paging to
         # the first page before re-pointing the download.
+        # v2.5.160 Bundle A: a chip change also clears the pinned
+        # window bound, so the next first page resolves fresh.
         self.assertIn("filterState=value;journalExpanded=false;"
-                      "journalOffset=0;syncDownload();", js)
+                      "journalOffset=0;pinnedSinceUtc=null;"
+                      "syncDownload();", js)
         self.assertIn("filterWindow=value;journalExpanded=false;"
-                      "journalOffset=0;syncDownload();", js)
+                      "journalOffset=0;pinnedSinceUtc=null;"
+                      "syncDownload();", js)
 
     def test_docs_export_and_window_parity(self):
         docs = (ROOT / "DOCS.html").read_text(encoding="utf-8")

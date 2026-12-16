@@ -739,6 +739,14 @@ def api_webhook_outcomes():
     already discloses it — and the CSV truncation marker names
     the slice when offset is set ("showing rows 101–200 of
     950…"), never a bare "showing 100 of 950" on page 2.
+    v2.5.160 Bundle A: optional ?since_utc= pins the window
+    bound across pages — the first page's echoed since_utc
+    passed back verbatim, strict ISO-8601 parse, at-most-once,
+    400 on bad, and it requires ?window= (a pin without a
+    window is a 400, never a silently unwindowed read). Absent
+    it resolves from the server clock as before. The panels
+    pass the first page's since_utc on later page fetches, so
+    a boundary record can no longer age out between pages.
     """
     from webhook_alerts import (
         EVENT_VOCABULARY as _event_vocab,
@@ -746,6 +754,7 @@ def api_webhook_outcomes():
         OUTCOME_LIST_MAX_LIMIT as _list_max,
         OUTCOME_SCOPE as _outcome_scope,
         OUTCOME_WINDOWS as _outcome_windows,
+        parse_pinned_since as _parse_pinned_since,
         recent_outcomes as _recent_outcomes)
     formats = request.args.getlist("format")
     if len(formats) > 1:
@@ -771,6 +780,25 @@ def api_webhook_outcomes():
     if window is not None and window not in _outcome_windows:
         return jsonify({"error": "unknown outcome window",
                         "allowed_windows": list(_outcome_windows)}), 400
+    # v2.5.160 Bundle A: ?since_utc= pins the window bound
+    # across pages — the first page's echoed since_utc passed
+    # back verbatim. Strict ISO-8601 parse, at-most-once, 400
+    # on bad (empty, repeated, unparseable, naive); it requires
+    # ?window=, since a pin without a window is not a windowed
+    # read at all. Absent, the bound resolves from the server
+    # clock as before.
+    raw_pins = request.args.getlist("since_utc")
+    if len(raw_pins) > 1:
+        return jsonify({"error": "since_utc must be given at most "
+                        "once"}), 400
+    pinned_since = None
+    if raw_pins:
+        if window is None:
+            return jsonify({"error": "since_utc requires window"}), 400
+        try:
+            pinned_since = _parse_pinned_since(raw_pins[0])
+        except ValueError:
+            return jsonify({"error": "invalid since_utc"}), 400
     raw_limits = request.args.getlist("limit")
     if len(raw_limits) > 1:
         return jsonify({"error": "limit must be given at most once"}), 400
@@ -811,7 +839,8 @@ def api_webhook_outcomes():
         from outcome_csv import InvalidOutcomeExport, outcome_csv
         try:
             payload = _recent_outcomes(limit=limit, event=event,
-                                       window=window, offset=offset)
+                                       window=window, offset=offset,
+                                       since_utc=pinned_since)
             if not payload.get("available"):
                 return jsonify(
                     {"error": "Outcome history could not be read; "
@@ -864,7 +893,8 @@ def api_webhook_outcomes():
                         headers=headers)
     try:
         return jsonify(_recent_outcomes(limit=limit, event=event,
-                                        window=window, offset=offset))
+                                        window=window, offset=offset,
+                                        since_utc=pinned_since))
     except Exception:
         return jsonify({
             "scope": _outcome_scope,
@@ -965,6 +995,16 @@ def api_system_cycles():
     # truncation marker names the slice when offset is set
     # ("showing rows 501–1000 of 1500…"), never a bare
     # "showing 500 of 1500" on page 2.
+    # v2.5.160 Bundle A: optional ?since_utc= pins the window
+    # bound across pages — the first page's echoed since_utc
+    # passed back verbatim, strict ISO-8601 parse, at-most-once,
+    # 400 on bad, and it requires ?window=. Absent it resolves
+    # from the server clock as before. The upper bound is pinned
+    # the same way: until = pinned since + the fixed window, so
+    # every page judges against one fixed [since, until]
+    # interval and a boundary record can no longer age out
+    # between pages. The panels pass the first page's since_utc
+    # on later page fetches.
     # Empty, repeated or unknown format is a 400 with the same
     # discipline as state/window/limit — never a silent fallback.
     # v2.5.152 Bundle C: the JSON payload gains total (matching
@@ -999,6 +1039,31 @@ def api_system_cycles():
     if window is not None and window not in JOURNAL_WINDOWS:
         return jsonify({"error": "unknown journal window",
                         "allowed_windows": list(JOURNAL_WINDOWS)}), 400
+    # v2.5.160 Bundle A: ?since_utc= pins the window bound
+    # across pages — the first page's echoed since_utc passed
+    # back verbatim. Strict ISO-8601 parse, at-most-once, 400
+    # on bad (empty, repeated, unparseable, naive); it requires
+    # ?window=, since a pin without a window is not a windowed
+    # read at all. Absent, the bound resolves from the server
+    # clock as before. (The library re-parses the bound
+    # strictly in _journal_filter; this is the route's 400.)
+    raw_pins = request.args.getlist("since_utc")
+    if len(raw_pins) > 1:
+        return jsonify({"error": "since_utc must be given at most "
+                        "once"}), 400
+    pinned_since = None
+    if raw_pins:
+        if window is None:
+            return jsonify({"error": "since_utc requires window"}), 400
+        text = raw_pins[0].strip()
+        if text.endswith(("Z", "z")):
+            text = text[:-1] + "+00:00"
+        try:
+            pinned_since = datetime.fromisoformat(text)
+        except ValueError:
+            return jsonify({"error": "invalid since_utc"}), 400
+        if pinned_since.tzinfo is None:
+            return jsonify({"error": "invalid since_utc"}), 400
     raw_limits = request.args.getlist("limit")
     if len(raw_limits) > 1:
         return jsonify({"error": "limit must be given at most once"}), 400
@@ -1052,8 +1117,19 @@ def api_system_cycles():
                         "allowed_trends": ["0", "1"]}), 400
     want_trends = bool(raw_trends) and raw_trends[0] == "1"
     now = datetime.now(timezone.utc)
-    since_utc = (now - JOURNAL_WINDOWS[window]).isoformat() \
-        if window is not None else None
+    # v2.5.160 Bundle A: with a pin the window is the fixed
+    # [since, since + window] interval the first page used —
+    # until is pinned the same way, never re-resolved from the
+    # request clock, so no boundary record ages out between
+    # pages. Without a pin both bounds resolve from now.
+    if pinned_since is not None:
+        pinned_utc = pinned_since.astimezone(timezone.utc)
+        since_utc = pinned_utc.isoformat()
+        until_utc = (pinned_utc + JOURNAL_WINDOWS[window]).isoformat()
+    else:
+        since_utc = (now - JOURNAL_WINDOWS[window]).isoformat() \
+            if window is not None else None
+        until_utc = None
     if fmt == "csv":
         # v2.5.155 Bundle A: trends is JSON-only — a CSV export
         # has no trends section, so asking for it there is a 400
@@ -1063,8 +1139,14 @@ def api_system_cycles():
                             "with format=json"}), 400
         from journal_csv import InvalidJournalExport, journal_csv
         try:
-            cycles, total = recent_cycles_with_total(
-                limit, state=state, since_utc=since_utc, offset=offset)
+            # v2.5.160 Bundle A: until_utc rides along only
+            # when a pin is active — older fakes of this reader
+            # take (limit, state, since_utc, offset) only.
+            read_kwargs = {"limit": limit, "state": state,
+                           "since_utc": since_utc, "offset": offset}
+            if until_utc is not None:
+                read_kwargs["until_utc"] = until_utc
+            cycles, total = recent_cycles_with_total(**read_kwargs)
             content = journal_csv(cycles, total=total, limit=limit,
                                   state=state, window=window,
                                   offset=offset)
@@ -1127,8 +1209,14 @@ def api_system_cycles():
         except Exception:
             trends = None
     try:
+        # v2.5.160 Bundle A: until_utc rides along only when a
+        # pin is active — see the CSV path above.
+        read_kwargs = {"limit": limit, "state": state,
+                       "since_utc": since_utc, "offset": offset}
+        if until_utc is not None:
+            read_kwargs["until_utc"] = until_utc
         cycles, total, by_state = recent_cycles_with_summary(
-            limit, state=state, since_utc=since_utc, offset=offset)
+            **read_kwargs)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     return jsonify({

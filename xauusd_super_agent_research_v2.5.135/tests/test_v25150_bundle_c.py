@@ -227,9 +227,13 @@ class TestCyclesRouteWindow(unittest.TestCase):
         # fourth refresh.
         # v2.5.158 Bundle B: the refresh now also passes the
         # paging offset — 20 rows unexpanded, 500 past it.
+        # v2.5.160 Bundle A: the refresh now also passes the
+        # pinned window bound on later pages.
         self.assertIn("buildCyclesUrl(requestedFilter,"
                       "journalExpanded?500:20,requestedWindow,"
-                      "wantTrends,journalExpanded?journalOffset:0)", js)
+                      "wantTrends,journalExpanded?journalOffset:0,"
+                      "journalExpanded&&journalOffset>0?"
+                      "pinnedSinceUtc:null)", js)
         self.assertIn("guard.isCurrent(token)", js)
 
 
