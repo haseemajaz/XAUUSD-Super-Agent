@@ -4,6 +4,53 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.161
+
+Bundle A from the v2.5.161 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.160 surface
+(window-bound pin for paged reads) and found 0 High, 0 Medium,
+1 Low and 8 Infos, the finding live-reproduced in the pin's new
+ground. Research-only safety boundary unchanged: execution
+remains disabled everywhere; no execution path added; DB schema
+stays v7; routes stay 36. Coverage thresholds remain provisional
+and unchanged. The Playwright Chromium download was not
+attempted; panel/chart rendering stays headless-unverified. The
+MT5 allowlist guard's deeper evasion remains **unprobed, not
+clean** (see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. The GitHub Actions pins
+were re-verified live again this cycle (all six at their latest
+releases, exact pins, not unpinned majors).
+
+- Bundle A (CSV download carries the pin): both panels' CSV
+  download URL builders took only (state|event, window), never
+  the active pin, so a download re-resolved the window from the
+  request clock at download time (live-reproduced: a pinned
+  view total 6 at t1, a CSV downloaded 8s later with 5 rows,
+  the boundary record absent). The builders now take the
+  active pin (same guard as the page-fetch builders: window
+  set and a parseable stamp — the route 400s a pin without a
+  window), and both panels re-point the download link once the
+  pin is known from the first-page response, so the file covers
+  the same pinned window as the rows on screen. No route
+  change — the routes already honoured ?since_utc= on CSV. The
+  JSON "truncated" field is tail-scoped, not page-scoped, and
+  is unchanged; the offset-0 download (a download is the first
+  page of the selection) stays deliberate.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+The window-bound pin now reaches the CSV downloads too
+(Bundle A above). Offset paging on live append-only data can
+still repeat a row when a new record lands between page
+fetches — inherent to offset paging, recorded in the audit,
+not a window-bound defect; cursor/keyset pagination remains
+the deferred M-priced redesign. Windowed paging never repeats
+or skips: the pinned until excludes records that land after
+the first page.
+
 ## v2.5.160
 
 Bundle A from the v2.5.160 improvement audit, picked
