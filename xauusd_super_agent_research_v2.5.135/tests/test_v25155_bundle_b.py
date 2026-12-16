@@ -266,7 +266,10 @@ class PanelTests(unittest.TestCase):
         # v2.5.160 Bundle A: the refresh now also passes the
         # pinned window bound on later pages.
         self.assertIn("buildOutcomesUrl(requestedEvent,expanded?100:20,requestedWindow,expanded?outcomesOffset:0,expanded&&outcomesOffset>0?pinnedSinceUtc:null)", js)
-        self.assertIn("buildOutcomesCsvUrl(filterEvent,filterWindow)", js)
+        # v2.5.161 Bundle A: the download link now also carries
+        # the active pin, so the file covers the same pinned
+        # window as the rows on screen.
+        self.assertIn("buildOutcomesCsvUrl(filterEvent,filterWindow,pinnedSinceUtc)", js)
         self.assertNotIn("innerHTML", js)
 
 

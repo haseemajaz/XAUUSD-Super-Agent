@@ -50,11 +50,22 @@
     the download never silently passes off a capped slice as the
     whole journal. Bogus filter values drop out exactly as in
     buildCyclesUrl — the link can only carry validated vocabulary. */
- function buildCyclesCsvUrl(state,window){
+ function buildCyclesCsvUrl(state,window,sinceUtc){
   const params=new URLSearchParams();
   params.set('format','csv');
   if(FILTER_STATES.includes(state)&&state)params.set('state',state);
   if(FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
+  /* v2.5.161 Bundle A: the download carries the active pin —
+     the same guard as buildCyclesUrl, minus the offset (a
+     download is the first page of the selection). Without it
+     the file re-resolves the window at download time and can
+     disagree with the view it was downloaded from — a
+     boundary record aged out between the view and the
+     download. Only a parseable stamp rides along, and only
+     with a window (the route 400s a pin without one). */
+  if(FILTER_WINDOWS.includes(window)&&window
+     &&typeof sinceUtc==='string'
+     &&Number.isFinite(Date.parse(sinceUtc)))params.set('since_utc',sinceUtc);
   params.set('limit','500');
   return '/api/system/cycles?'+params.toString();
  }
@@ -359,7 +370,7 @@
      the selection the chips show — no race with the row refresh. */
   const download=document.getElementById('journal-download');
   function syncDownload(){
-   if(download)download.href=buildCyclesCsvUrl(filterState,filterWindow);
+   if(download)download.href=buildCyclesCsvUrl(filterState,filterWindow,pinnedSinceUtc);
   }
   wireChips('[data-journal-state]','journalState',storedFilterState,FILTER_STORAGE_KEY,()=>filterState,value=>{filterState=value;journalExpanded=false;journalOffset=0;pinnedSinceUtc=null;syncDownload();});
   wireChips('[data-journal-window]','journalWindow',storedFilterWindow,WINDOW_STORAGE_KEY,()=>filterWindow,value=>{filterWindow=value;journalExpanded=false;journalOffset=0;pinnedSinceUtc=null;syncDownload();});
@@ -401,6 +412,10 @@
     const echoed=data.filter&&typeof data.filter==='object'?data.filter.since_utc:undefined;
     pinnedSinceUtc=(requestedWindow&&typeof echoed==='string'
       &&Number.isFinite(Date.parse(echoed)))?echoed:null;
+    /* v2.5.161 Bundle A: the download link is re-pointed
+       once the pin is known, so the file covers the same
+       pinned window as the rows on screen. */
+    syncDownload();
    }
    lastCyclesCount=data.cycles.length;
    if(loadOlder)loadOlder.hidden=!moreCyclesAvailable(data);

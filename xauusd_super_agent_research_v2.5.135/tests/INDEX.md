@@ -965,6 +965,33 @@ are closed by this decision.
   `until_utc` to the journal readers only when a pin is
   active, so older fakes of those readers keep working.
 
+## v2.5.161 programme bundles
+
+- Bundle A (CSV download carries the pin): `test_v25161_bundle_a.py` —
+  both panels' CSV download URL builders took only (state|event,
+  window), never the active pin, so a download re-resolved the
+  window from the request clock at download time (audit's live
+  repro: pinned view total 6 at t1, CSV downloaded 8s later
+  with 5 rows, the boundary record absent). The builders now
+  take the active pin (same guard as the page-fetch builders:
+  window set and a parseable stamp — the route 400s a pin
+  without a window), and both panels re-point the download link
+  once the pin is known from the first-page response, so the
+  file covers the same pinned window as the rows on screen.
+  Node harness in `journal_panel.test.cjs` /
+  `webhook_status.test.cjs` (CSV builder pin cases) plus
+  stub-DOM mount tests in the bundle file asserting the
+  download href carries `since_utc=<pin>` after the first page
+  on both panels (and none when unwindowed), and frozen-clock
+  download-after-gap probe tests asserting the pinned CSV
+  keeps the boundary record the unpinned one loses. No route
+  change — the routes already honoured the pin on CSV. The
+  JSON `truncated` field is tail-scoped, not page-scoped, and
+  is unchanged; the offset-0 download (a download is the first
+  page of the selection) stays deliberate. Deliberate logged
+  seam change: the v2.5.155 outcomes panel-wiring assertion
+  now expects the pinned-bound argument on the download call.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

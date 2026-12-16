@@ -74,11 +74,22 @@
     slice as the whole history. Bogus filter values drop out
     exactly as in buildOutcomesUrl. The window rides along, so
     the file covers the same windowed matching set as the list. */
- function buildOutcomesCsvUrl(event,window){
+ function buildOutcomesCsvUrl(event,window,sinceUtc){
   const params=new URLSearchParams();
   params.set('format','csv');
   if(OUTCOME_FILTER_EVENTS.includes(event)&&event)params.set('event',event);
   if(OUTCOME_FILTER_WINDOWS.includes(window)&&window)params.set('window',window);
+  /* v2.5.161 Bundle A: the download carries the active pin —
+     the same guard as buildOutcomesUrl, minus the offset (a
+     download is the first page of the selection). Without it
+     the file re-resolves the window at download time and can
+     disagree with the view it was downloaded from — a
+     boundary record aged out between the view and the
+     download. Only a parseable stamp rides along, and only
+     with a window (the route 400s a pin without one). */
+  if(OUTCOME_FILTER_WINDOWS.includes(window)&&window
+     &&typeof sinceUtc==='string'
+     &&Number.isFinite(Date.parse(sinceUtc)))params.set('since_utc',sinceUtc);
   params.set('limit','100');
   return '/api/webhook/outcomes?'+params.toString();
  }
@@ -366,7 +377,7 @@
   const showMore=document.getElementById('webhook-outcomes-show-more');
   const download=document.getElementById('webhook-outcomes-download');
   function syncDownload(){
-   if(download)download.href=buildOutcomesCsvUrl(filterEvent,filterWindow);
+   if(download)download.href=buildOutcomesCsvUrl(filterEvent,filterWindow,pinnedSinceUtc);
   }
   for(const btn of panel.querySelectorAll('[data-outcome-event]')){
    btn.setAttribute('aria-pressed',String(btn.dataset.outcomeEvent===filterEvent));
@@ -430,6 +441,10 @@
       &&typeof recent.since_utc==='string'
       &&Number.isFinite(Date.parse(recent.since_utc)))
       ?recent.since_utc:null;
+    /* v2.5.161 Bundle A: the download link is re-pointed
+       once the pin is known, so the file covers the same
+       pinned window as the rows on screen. */
+    syncDownload();
    }
    const webhook=data?data.webhook:null;
    const view=summariseStatus(webhook);
