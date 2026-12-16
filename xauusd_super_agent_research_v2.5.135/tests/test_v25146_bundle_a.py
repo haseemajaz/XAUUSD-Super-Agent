@@ -34,6 +34,48 @@ from trade_ledger import TradeLedger
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# v2.5.163 Bundle A — the dispatch path records every outcome in the
+# history JSONL under webhook_alerts.DATA_DIR, which defaults to the
+# tree's real data/ dir. These tests dispatch to local receivers and
+# closed ports, so without this patch a suite run writes synthetic
+# records into the real history and can prune genuine operator
+# history at the 512 KiB cap (audit L1). The patch stays up for the
+# whole module because notify_* dispatches on a daemon thread;
+# tearDownModule waits for the temp history to go quiet first, or a
+# straggler (a hanging endpoint inside its 5s timeout) would record
+# into the real file after the patch lifted.
+_TMP_DATA_DIR = None
+_DATA_DIR_PATCHER = None
+
+
+def setUpModule():
+    global _TMP_DATA_DIR, _DATA_DIR_PATCHER
+    _TMP_DATA_DIR = tempfile.TemporaryDirectory()
+    _DATA_DIR_PATCHER = patch.object(
+        webhook_alerts, "DATA_DIR", Path(_TMP_DATA_DIR.name))
+    _DATA_DIR_PATCHER.start()
+
+
+def tearDownModule():
+    global _TMP_DATA_DIR, _DATA_DIR_PATCHER
+    history = (Path(_TMP_DATA_DIR.name)
+               / webhook_alerts.HISTORY_FILENAME)
+    deadline = time.monotonic() + 8.0
+    last_size = -1
+    quiet_since = None
+    while time.monotonic() < deadline:
+        size = history.stat().st_size if history.exists() else 0
+        now = time.monotonic()
+        if size == last_size:
+            if quiet_since is not None and now - quiet_since >= 0.3:
+                break
+        else:
+            last_size = size
+            quiet_since = now
+        time.sleep(0.05)
+    _DATA_DIR_PATCHER.stop()
+    _TMP_DATA_DIR.cleanup()
+
 
 class _Receiver:
     def __init__(self, hang_seconds=0.0):

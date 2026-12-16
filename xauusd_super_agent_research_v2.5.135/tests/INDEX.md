@@ -992,6 +992,37 @@ are closed by this decision.
   seam change: the v2.5.155 outcomes panel-wiring assertion
   now expects the pinned-bound argument on the download call.
 
+## v2.5.163 programme bundles
+
+- Bundle A (test suite stops polluting the real webhook history):
+  `test_v25163_bundle_a.py` — the dispatch path records every
+  outcome in the history JSONL under `webhook_alerts.DATA_DIR`,
+  which defaults to the tree's real `data/` dir. The history test
+  classes patch `DATA_DIR` to a temp dir, but the dispatch-path
+  test classes did not: a suite run wrote ~50 synthetic records
+  (closed-port and local-receiver deliveries) into the real
+  `data/webhook_outcomes.jsonl` and once fired the 512 KiB prune,
+  which kept the newest 1,000 records and dropped ~1,900 —
+  including whatever genuine operator history had accumulated
+  (audit's live repro: 2,899 records at study start, 1,049
+  after one baseline run). The six dispatch-path modules
+  (`test_v25142_fe1.py`, `test_v25143_bundle_a.py`,
+  `test_v25144_bundle_a.py`, `test_v25146_bundle_a.py`,
+  `test_v25150_bundle_d.py`, `test_v25151_bundle_a.py`) now
+  patch `webhook_alerts.DATA_DIR` to a temp dir for the whole
+  module (`setUpModule`) and wait for the temp history to go
+  quiet in `tearDownModule` before lifting the patch, because
+  `notify_*` dispatches on a daemon thread and a hanging
+  endpoint can still be inside its 5s timeout when the last
+  test returns. The bundle file proves the invariant: dispatch
+  with `DATA_DIR` patched records into the temp history and
+  leaves the real history file byte-identical, and source pins
+  assert every dispatch-path module carries the patch. The
+  polluted tree file itself was deleted in-cycle (gitignored,
+  regenerates on first dispatch) so doctor/digest start from
+  the honest empty state. No route, panel, digest or doctor
+  behaviour changes — test-only fix.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
