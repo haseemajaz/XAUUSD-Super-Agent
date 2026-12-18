@@ -4,6 +4,79 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.165
+
+Bundles A→B from the v2.5.165 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.164 surface (the
+webhook-history escape stays closed under a full baseline run —
+no `webhook_outcomes.jsonl` in the real data dir afterwards;
+CLI corrupt-input guidance holds on all four `ledger_cli`
+commands; ruff 0.17.8) and probed fresh ground — doctor on a
+v6-schema DB and on a garbage DB, server error paths, webhook
+dispatch with undeliverable URLs, scanner flag validation,
+`serve_browser.py` from the wrong directory, snapshot create
+on a missing data dir — and found 0 High, 0 Medium, 1 Low and
+10 Infos, the one finding live-reproduced. Research-only safety
+boundary unchanged: execution remains disabled everywhere; no
+execution path added; DB schema stays v7; routes stay 36.
+Coverage thresholds remain provisional and unchanged. The
+Playwright Chromium download was not attempted; panel/chart
+rendering stays headless-unverified. The MT5 allowlist guard's
+deeper evasion remains **unprobed, not clean** (see "Honest
+gaps" below) — do not claim it clean. No browser-edition
+bundle: v2.5.152 Bundle D stands and the Pages staged set is
+still exactly six files. The GitHub Actions pins were
+re-verified live again this cycle (five of six at their latest
+releases, exact pins, not unpinned majors; the sixth is Bundle
+B below).
+
+- Bundle A (snapshot_cli corrupt-input guidance, all shapes):
+  the v2.5.164 Bundle B fix caught only `ValueError` from
+  `restore_data_dir` in `cmd_restore`, and three further
+  corrupt-input shapes escaped it as raw tracebacks: (1)
+  restore on a structurally malformed manifest (`"files"` a
+  list) — `AttributeError` in `_verify_manifest`; (2) restore
+  on a snapshot whose DB copy is corrupt but whose manifest
+  hash was updated to match — `sqlite3.DatabaseError` in
+  `_db_schema_version`; (3) create on a data dir with a
+  corrupt `scanner.db` — `DatabaseError` in `_backup_db`,
+  leaving a partial snapshot dir. All three were
+  live-reproduced and all fail closed (exit 1, live data
+  untouched), which is why this is a Low. The fix:
+  `_verify_manifest` validates manifest shape and raises
+  `ValueError` for any malformed manifest; `_db_schema_version`
+  and `_backup_db` convert `DatabaseError` into the library's
+  `ValueError` refusal; `cmd_create` prints a one-line refusal
+  and removes the partial snapshot dir on failure (only files
+  this create wrote — a pre-existing dir or its files are
+  never removed); `cmd_list` reports an unknown schema
+  version instead of tracebacking on a corrupt snapshot
+  database. Subprocess-level tests prove all three shapes
+  (exit 1, no Traceback on stderr, live data byte-identical,
+  no snapshot dir left behind on shape 3) and guard the
+  healthy create path and the list path. `tests/INDEX.md`
+  gains the v2.5.165 section registering the new regression
+  module.
+
+- Bundle B (upload-pages-artifact v5.0.0 → v5.0.1): the only
+  Actions drift in the series. v5.0.1 is a macOS
+  artifact-comparison test fix plus internal dependency
+  bumps — no functional change for the Linux Pages deploy.
+  One-line pin in `.github/workflows/pages.yml`, verified by
+  the fresh Pages run the push triggers. This is the second
+  pinned-dependency drift in the series (ruff 0.17.8 was the
+  first, v2.5.164 Bundle C).
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+Cursor/keyset pagination remains the deferred M-priced
+redesign: the repeat survives only unwindowed, where panels
+replace (not accumulate) each page, so it shows as one visible
+duplicated row at a page boundary and nothing is ever skipped;
+windowed paging never repeats or skips.
+
 ## v2.5.164
 
 Bundles A→B→C from the v2.5.164 improvement audit, picked
