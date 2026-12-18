@@ -1063,6 +1063,13 @@ are closed by this decision.
   byte-identical) and guards the honest-empty summary on a
   missing DB and the clean missing-snapshot refusal.
 
+- Bundle C (tooling currency: ruff 0.17.7 → 0.17.8): the
+  first pinned-dependency drift in the series, verified clean
+  on both trees with 0.17.8 before the bump. Pin in
+  `requirements-dev.txt`, both pin-enforcement tests, and the
+  local venv; CI installs ruff from `requirements-dev.txt`,
+  so no workflow change is needed.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

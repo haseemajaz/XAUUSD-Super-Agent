@@ -75,6 +75,11 @@ class TestBaselineManifest(unittest.TestCase):
             "fib_fvg_research.py",
             "gold_intelligence.py",
             "gui_dashboard.py",
+            # v2.5.164 Bundle B (L2): ledger_cli.py catches
+            # sqlite3.DatabaseError and prints the shared
+            # recovery guidance instead of a raw traceback, so
+            # it joins the changed set.
+            "ledger_cli.py",
             "ma_rsi_analysis.py",
             "mt5_feed.py",
             "patterns.py",

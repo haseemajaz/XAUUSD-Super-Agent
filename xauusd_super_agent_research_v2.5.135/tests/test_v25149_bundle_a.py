@@ -154,7 +154,7 @@ class TestRefreshPins(unittest.TestCase):
         req = (ROOT / "requirements.txt").read_text(encoding="utf-8")
         dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
         self.assertIn("pandas==3.1.2", req)
-        self.assertIn("ruff==0.17.7", dev)
+        self.assertIn("ruff==0.17.8", dev)
 
 
 if __name__ == "__main__":
