@@ -4,6 +4,80 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.164
+
+Bundles A→B→C from the v2.5.164 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.163 surface (test
+suite stops polluting the real webhook history) and probed fresh
+ground — the v2.5.163 fix under a full baseline run, scanner
+without MT5, backtest engine edge cases, snapshot / ledger /
+digest / doctor CLI surfaces, env-var and server guards — and
+found 0 High, 0 Medium, 2 Low and 10 Infos, both findings
+live-reproduced. Research-only safety boundary unchanged:
+execution remains disabled everywhere; no execution path added;
+DB schema stays v7; routes stay 36. Coverage thresholds remain
+provisional and unchanged. The Playwright Chromium download was
+not attempted; panel/chart rendering stays headless-unverified.
+The MT5 allowlist guard's deeper evasion remains **unprobed, not
+clean** (see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. The GitHub Actions pins
+were re-verified live again this cycle (all six at their latest
+releases, exact pins, not unpinned majors). The v2.5.163 fix
+itself leaked under a full run — see Bundle A.
+
+- Bundle A (close the webhook-history escape): the v2.5.163
+  quiet-wait leaked — a delivery to a hanging endpoint times
+  out after 5s, outlives the 0.3s quiet window, and records
+  into the real file once the patch lifts (live-reproduced: one
+  synthetic `cycle_recovered` / failed / TimeoutError record
+  appeared in the tree's real `data/webhook_outcomes.jsonl`
+  during a full baseline run, a file that did not exist before
+  the run). The six dispatch-path modules now join every live
+  `webhook-alert` delivery thread in `tearDownModule` (shared
+  8s deadline, comfortably past the 5s delivery timeout)
+  before lifting the `DATA_DIR` patch, and
+  `test_v25151_bundle_b.py` carries the same join as a safety
+  net. The regression test proves the hang shape too: notify
+  to a hanging receiver, close only after the delivery thread
+  has connected, join the thread, lift the patch, and assert
+  the record lands in the temp history while the real file is
+  byte-identical; source pins assert every module joins the
+  delivery threads. No route, panel, digest or doctor
+  behaviour changes — test-only fix.
+
+- Bundle B (CLI corrupt-input guidance): `ledger_cli` and
+  `snapshot_cli restore` surfaced a raw traceback on corrupt
+  input instead of the v2.5.141 recovery-guidance standard
+  (already used by `scanner.py` and `server.py`). `ledger_cli`
+  now catches `sqlite3.DatabaseError` around `TradeLedger`
+  construction and the four commands and prints the shared
+  recovery guidance (exit 1, file untouched); `snapshot_cli
+  restore` catches `ValueError` from `restore_data_dir`
+  (manifest / schema / hash refusals) and prints a one-line
+  refusal plus the recovery pointer (exit 1, live data
+  untouched). The library keeps raising `ValueError`, as its
+  docstring promises. Subprocess-level tests prove both
+  surfaces and guard the honest-empty summary on a missing DB
+  and the clean missing-snapshot refusal.
+
+- Bundle C (tooling currency: ruff 0.17.7 → 0.17.8): the
+  first pinned-dependency drift in the series, verified clean
+  on both trees with 0.17.8 before the bump. Pin in
+  `requirements-dev.txt`, both pin-enforcement tests, and the
+  local venv; CI installs ruff from `requirements-dev.txt`,
+  so no workflow change is needed.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 guard deeper evasion unprobed.
+Cursor/keyset pagination remains the deferred M-priced
+redesign: the repeat survives only unwindowed, where panels
+replace (not accumulate) each page, so it shows as one visible
+duplicated row at a page boundary and nothing is ever skipped;
+windowed paging never repeats or skips.
+
 ## v2.5.163
 
 Bundle A from the v2.5.163 improvement audit, picked
