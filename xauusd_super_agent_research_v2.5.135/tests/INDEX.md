@@ -1023,6 +1023,30 @@ are closed by this decision.
   the honest empty state. No route, panel, digest or doctor
   behaviour changes — test-only fix.
 
+## v2.5.164 programme bundles
+
+- Bundle A (close the webhook-history escape): the v2.5.163
+  quiet-wait leaked — a delivery to a hanging endpoint times
+  out after 5s, outlives the 0.3s quiet window, and records
+  into the real file once the patch lifts (audit L1 — one
+  synthetic `cycle_recovered` / failed / TimeoutError record
+  escaped during a full baseline run). The six dispatch-path
+  modules (`test_v25142_fe1.py`, `test_v25143_bundle_a.py`,
+  `test_v25144_bundle_a.py`, `test_v25146_bundle_a.py`,
+  `test_v25150_bundle_d.py`, `test_v25151_bundle_a.py`) now
+  join every live `webhook-alert` delivery thread in
+  `tearDownModule` (shared 8s deadline, past the 5s delivery
+  timeout) before lifting the `DATA_DIR` patch, and
+  `test_v25151_bundle_b.py` (per-test patcher, no hang test)
+  carries the same join as a safety net. The v2.5.163
+  regression file proves the hang shape too: notify to a
+  hanging receiver, close only after the delivery thread has
+  connected, join the thread, lift the patch, and assert the
+  record lands in the temp history while the real file is
+  byte-identical; source pins assert every module joins the
+  delivery threads. No route, panel, digest or doctor
+  behaviour changes — test-only fix.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

@@ -61,6 +61,25 @@ class _Receiver:
         self.server.server_close()
 
 
+def tearDownModule():
+    # v2.5.164 Bundle A — safety net, same deterministic wait as the
+    # six module-patched dispatch modules: join every live
+    # webhook-alert delivery thread before the module ends. This
+    # module patches DATA_DIR per test (not per module) and has no
+    # hanging endpoint, so its notifies are waited for inside the
+    # tests; the join only guards against a future straggler
+    # recording into the real file after a per-test patch lifts.
+    # The shared 8s deadline is comfortably past the 5s delivery
+    # timeout.
+    deadline = time.monotonic() + 8.0
+    for thread in threading.enumerate():
+        if thread.name == "webhook-alert":
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            thread.join(timeout=remaining)
+
+
 class HistoryTestCase(unittest.TestCase):
     """Every test records into a temp data dir, never the tree."""
 

@@ -38,9 +38,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # records into the real history and can prune genuine operator
 # history at the 512 KiB cap (audit L1). The patch stays up for the
 # whole module because notify_* dispatches on a daemon thread;
-# tearDownModule waits for the temp history to go quiet first, or a
-# straggler (a hanging endpoint inside its 5s timeout) would record
-# into the real file after the patch lifted.
+# tearDownModule joins every live webhook-alert delivery thread
+# first (v2.5.164 Bundle A), or a straggler (a hanging endpoint
+# inside its 5s timeout) would record into the real file after
+# the patch lifted.
 _TMP_DATA_DIR = None
 _DATA_DIR_PATCHER = None
 
@@ -55,21 +56,22 @@ def setUpModule():
 
 def tearDownModule():
     global _TMP_DATA_DIR, _DATA_DIR_PATCHER
-    history = (Path(_TMP_DATA_DIR.name)
-               / webhook_alerts.HISTORY_FILENAME)
+    # v2.5.164 Bundle A — deterministic wait: join every live
+    # webhook-alert delivery thread before lifting the patch. The
+    # old quiet-wait (temp history unchanged for 0.3s) could not
+    # distinguish "no more deliveries" from "a delivery still in
+    # flight to a hanging endpoint": the delivery times out after
+    # 5s, outlives the quiet window, and then records into the
+    # real file (audit L1 — one synthetic record escaped during
+    # a full baseline run). The shared 8s deadline is comfortably
+    # past the 5s delivery timeout.
     deadline = time.monotonic() + 8.0
-    last_size = -1
-    quiet_since = None
-    while time.monotonic() < deadline:
-        size = history.stat().st_size if history.exists() else 0
-        now = time.monotonic()
-        if size == last_size:
-            if quiet_since is not None and now - quiet_since >= 0.3:
+    for thread in threading.enumerate():
+        if thread.name == "webhook-alert":
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 break
-        else:
-            last_size = size
-            quiet_since = now
-        time.sleep(0.05)
+            thread.join(timeout=remaining)
     _DATA_DIR_PATCHER.stop()
     _TMP_DATA_DIR.cleanup()
 ALL = frozenset(webhook_alerts.ALL_EVENTS)
