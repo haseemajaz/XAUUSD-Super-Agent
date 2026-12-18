@@ -1047,6 +1047,22 @@ are closed by this decision.
   delivery threads. No route, panel, digest or doctor
   behaviour changes — test-only fix.
 
+- Bundle B (CLI corrupt-input guidance): `ledger_cli` and
+  `snapshot_cli restore` surfaced a raw traceback on corrupt
+  input instead of the v2.5.141 recovery-guidance standard
+  (already used by `scanner.py` and `server.py`). `ledger_cli`
+  now catches `sqlite3.DatabaseError` around `TradeLedger`
+  construction and the four commands and prints the shared
+  recovery guidance (exit 1, file untouched); `snapshot_cli
+  restore` catches `ValueError` from `restore_data_dir`
+  (manifest / schema / hash refusals) and prints a one-line
+  refusal plus the recovery pointer (exit 1, live data
+  untouched). The library keeps raising `ValueError`, as its
+  docstring promises. `test_v25164_bundle_b.py` proves both at
+  the subprocess level (exit 1, no Traceback on stderr, file
+  byte-identical) and guards the honest-empty summary on a
+  missing DB and the clean missing-snapshot refusal.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

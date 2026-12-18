@@ -98,7 +98,18 @@ def cmd_restore(args):
             "covers the app's runtime lease; also stop any tool writing "
             "the data directory directly, e.g. ledger_cli.)")
     lease.close()
-    return restore_data_dir(src, data_dir=data_dir)
+    try:
+        return restore_data_dir(src, data_dir=data_dir)
+    except ValueError as exc:
+        # v2.5.164 (audit L2): a refused restore fails closed with
+        # a one-line refusal and the recovery pointer instead of a
+        # raw traceback. The library keeps raising ValueError (its
+        # docstring promises it); only this CLI surface is guided.
+        # Semantics unchanged — exit 1, live data untouched.
+        raise SystemExit(
+            f"Restore refused: {exc}. The live database was left "
+            "untouched — see DOCS.html, 'Backups & snapshots', or "
+            "restore a different snapshot.")
 
 
 def main(argv=None):
