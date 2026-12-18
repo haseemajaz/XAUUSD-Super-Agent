@@ -25,12 +25,19 @@ preserved beside themselves on every restore. See DOCS.html
 """
 import argparse
 import json
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 from app_paths import DATA_DIR
-from data_snapshot import _db_schema_version, restore_data_dir, snapshot_data_dir
+from data_snapshot import (
+    _DB_NAME,
+    _EXPORT_NAME,
+    _db_schema_version,
+    restore_data_dir,
+    snapshot_data_dir,
+)
 from runtime_lease import RuntimeLease
 
 _SNAPSHOTS = "snapshots"
@@ -52,7 +59,32 @@ def cmd_create(args):
     data_dir = Path(args.data_dir)
     name = args.name or "snapshot-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dest = _snapshots_dir(data_dir) / name
-    manifest = snapshot_data_dir(dest, data_dir=data_dir)
+    # Files already in dest before this call (an empty pre-existing
+    # dir, or a non-empty one the library refuses) are not ours to
+    # remove on failure — only files this create may have written.
+    existed = dest.exists()
+    pre_existing = {p.name for p in dest.iterdir()} if existed else set()
+    try:
+        manifest = snapshot_data_dir(dest, data_dir=data_dir)
+    except ValueError as exc:
+        # v2.5.165 (audit L1, shape 3): a corrupt source database
+        # fails closed with a one-line refusal instead of a raw
+        # traceback, and the partial snapshot dir is removed so no
+        # litter is left behind (the manifest is written last, so
+        # on failure the dir holds at most a partial DB copy).
+        # Semantics unchanged — exit 1, live data untouched.
+        if not existed and dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        else:
+            for leftover in (_DB_NAME, _EXPORT_NAME):
+                if leftover not in pre_existing:
+                    partial = dest / leftover
+                    if partial.exists():
+                        partial.unlink()
+        raise SystemExit(
+            f"Snapshot create refused: {exc}. No snapshot was "
+            "created and the live data was left untouched — see "
+            "DOCS.html, 'Backups & snapshots'.")
     return {"created": str(dest), "name": name,
             "created_utc": manifest["created_utc"], "files": sorted(manifest["files"])}
 
@@ -72,7 +104,16 @@ def cmd_list(args):
                      "files": sorted((manifest.get("files") or {}).keys())}
             dbfile = child / "scanner.db"
             if dbfile.exists():
-                entry["schema_version"] = _db_schema_version(dbfile)
+                try:
+                    entry["schema_version"] = _db_schema_version(dbfile)
+                except ValueError:
+                    # v2.5.165: _db_schema_version now raises
+                    # ValueError (not a raw DatabaseError) for a
+                    # corrupt snapshot database — list must not
+                    # traceback on one bad snapshot; the version is
+                    # simply unknown and restore still refuses it
+                    # cleanly through the guided path.
+                    entry["schema_version"] = None
             entries.append(entry)
     return {"snapshots": entries}
 

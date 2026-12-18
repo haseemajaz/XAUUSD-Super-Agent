@@ -43,8 +43,17 @@ def _sha256(path: Path) -> str:
 
 
 def _backup_db(source: Path, target: Path) -> None:
-    with sqlite3.connect(str(source)) as src, sqlite3.connect(str(target)) as dst:
-        src.backup(dst)
+    try:
+        with sqlite3.connect(str(source)) as src, sqlite3.connect(str(target)) as dst:
+            src.backup(dst)
+    except sqlite3.DatabaseError as exc:
+        # v2.5.165 (audit L1, shape 3): a corrupt/unreadable source
+        # database fails closed with the library's ValueError refusal
+        # contract instead of a raw sqlite3.DatabaseError, so the
+        # CLI surfaces print the guided refusal (see snapshot_cli).
+        raise ValueError(
+            f"Database file could not be read (corrupt or not a "
+            f"database): {source}") from exc
 
 
 def snapshot_data_dir(dest, *, data_dir=None) -> dict:
@@ -78,9 +87,19 @@ def _verify_manifest(src: Path) -> dict:
     if not manifest_path.exists():
         raise ValueError(f"Not a data snapshot (no manifest.json): {src}")
     manifest = json.loads(manifest_path.read_text())
+    # v2.5.165 (audit L1, shape 1): validate the manifest shape
+    # before touching it — a JSON list manifest fails on
+    # manifest.get, and a non-dict "files" fails on .items(),
+    # both as raw AttributeErrors. Any malformed manifest is a
+    # ValueError refusal, which cmd_restore already guides.
+    if not isinstance(manifest, dict):
+        raise ValueError("Snapshot manifest is malformed (expected a JSON object)")
     if manifest.get("format") != SNAPSHOT_FORMAT:
         raise ValueError("Unsupported snapshot format")
-    for name, expected in (manifest.get("files") or {}).items():
+    files = manifest.get("files") or {}
+    if not isinstance(files, dict):
+        raise ValueError("Snapshot manifest is malformed ('files' must be an object)")
+    for name, expected in files.items():
         candidate = src / name
         if not candidate.exists():
             raise ValueError(f"Snapshot is missing {name}")
@@ -91,8 +110,18 @@ def _verify_manifest(src: Path) -> dict:
 
 def _db_schema_version(db_path: Path) -> int:
     """PRAGMA user_version of a database file, opened read-only."""
-    with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as conn:
-        return int(conn.execute("PRAGMA user_version").fetchone()[0])
+    try:
+        with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as conn:
+            return int(conn.execute("PRAGMA user_version").fetchone()[0])
+    except sqlite3.DatabaseError as exc:
+        # v2.5.165 (audit L1, shape 2): a corrupt snapshot database
+        # whose manifest hash was re-computed to match passes the
+        # hash check by construction, so the corrupt file reaches
+        # this read — it fails closed with the library's ValueError
+        # refusal contract instead of a raw DatabaseError.
+        raise ValueError(
+            f"Database file could not be read (corrupt or not a "
+            f"database): {db_path}") from exc
 
 
 def restore_data_dir(src, *, data_dir=None) -> dict:

@@ -1070,6 +1070,33 @@ are closed by this decision.
   local venv; CI installs ruff from `requirements-dev.txt`,
   so no workflow change is needed.
 
+## v2.5.165 programme bundles
+
+- Bundle A (snapshot_cli corrupt-input guidance, all shapes):
+  the v2.5.164 Bundle B fix caught only ValueError from
+  `restore_data_dir` in `cmd_restore`, and three further
+  corrupt-input shapes escaped it as raw tracebacks (audit
+  L1, all live-reproduced, all failing closed — exit 1, live
+  data untouched). `_verify_manifest` now validates manifest
+  shape and raises ValueError for a non-dict manifest or a
+  non-dict `files` value; `_db_schema_version` and
+  `_backup_db` convert `sqlite3.DatabaseError` into the
+  library's ValueError refusal; `cmd_create` prints a
+  one-line refusal and removes the partial snapshot dir on
+  failure; `cmd_list` reports an unknown schema version
+  instead of tracebacking on a corrupt snapshot database.
+  `test_v25165_bundle_a.py` proves all three shapes at the
+  subprocess level (exit 1, no Traceback on stderr, live
+  data byte-identical, no snapshot dir left behind on shape
+  3) and guards the healthy create path and the list path.
+
+- Bundle B (upload-pages-artifact v5.0.0 → v5.0.1): the only
+  Actions drift in the series (other five at latest, exact
+  pins). v5.0.1 is a macOS test fix plus internal dependency
+  bumps — no functional change for the Linux Pages deploy.
+  One-line pin in `.github/workflows/pages.yml`, verified by
+  the fresh Pages run the push triggers.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
