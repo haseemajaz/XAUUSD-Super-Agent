@@ -1118,6 +1118,15 @@ are closed by this decision.
   snapshots/, live data byte-identical) and guards the healthy
   create and restore paths.
 
+- Bundle B (digest output write guidance): `digest_cli.main()`
+  called `mkdir` / `write_text` with no error handling, so an
+  unwritable `--output` path printed a raw traceback (audit
+  L3, both shapes live-reproduced). `main()` now catches
+  `OSError` around the mkdir/write and prints a clean one-line
+  refusal naming the path, exit 1. `test_v25166_bundle_b.py`
+  proves both shapes at the subprocess level and guards the
+  healthy --output to a fresh subdirectory.
+
 
 ## Consolidation status (updated v2.5.138, T6)
 

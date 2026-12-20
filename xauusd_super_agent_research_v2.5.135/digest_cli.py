@@ -588,8 +588,17 @@ def main(argv=None):
         dest = DATA_DIR / "digests" / (
             "digest-" + datetime.now(timezone.utc).strftime("%Y-%m-%d")
             + ".html")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(render_html(summary), encoding="utf-8")
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(render_html(summary), encoding="utf-8")
+    except OSError as exc:
+        # v2.5.166 (audit L3): an unwritable --output path (a
+        # read-only parent, or a file where a directory is needed)
+        # fails closed with a clean one-line refusal naming the
+        # path instead of a raw traceback. Same class as v2.5.164
+        # L2 and v2.5.165 L1; exit 1, digest itself unaffected.
+        print(f"digest: cannot write {dest}: {exc}", file=sys.stderr)
+        return 1
     print(f"digest: wrote {dest} "
           f"(period {summary['period_label']}, headline "
           f"{summary['headline']['state']})")
