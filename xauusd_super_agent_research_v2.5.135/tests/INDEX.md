@@ -1097,6 +1097,28 @@ are closed by this decision.
   One-line pin in `.github/workflows/pages.yml`, verified by
   the fresh Pages run the push triggers.
 
+## v2.5.166 programme bundles
+
+- Bundle A (snapshot name + manifest filename validation):
+  `cmd_create` used `--name` as a raw path component, so
+  "../evil-snap" landed in the data dir itself and an absolute
+  name landed anywhere on disk, invisible to list/restore
+  (audit L1, all three shapes live-reproduced); `_verify_manifest`
+  validated manifest shape (v2.5.165) but not filenames, so a
+  hand-crafted "../../escape.txt" with a matching hash passed
+  the hash check and restore failed at the staged temp write
+  with a raw FileNotFoundError traceback — failing closed, so
+  the defect was the traceback, not a write (audit L2).
+  `_validate_snapshot_name` in `snapshot_cli.py` rejects
+  separators, absolute paths and "." / ".." with the guided
+  refusal; `_verify_manifest` in `data_snapshot.py` rejects
+  any unsafe filename the same way. `test_v25166_bundle_a.py`
+  proves all shapes at the subprocess level (exit 1, no
+  Traceback on stderr, nothing created or written outside
+  snapshots/, live data byte-identical) and guards the healthy
+  create and restore paths.
+
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

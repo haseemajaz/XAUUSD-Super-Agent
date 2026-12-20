@@ -48,6 +48,23 @@ def _snapshots_dir(data_dir):
     return Path(data_dir) / _SNAPSHOTS
 
 
+def _validate_snapshot_name(name):
+    """A snapshot name is one flat filename, nothing more.
+
+    v2.5.166 (audit L1): cmd_create used the name as a raw path
+    component, so "../evil-snap" landed in the data dir itself and
+    an absolute name landed anywhere on disk — outside snapshots/,
+    invisible to list/restore, so the operator believed they held a
+    snapshot they could not restore. Reject separators, absolute
+    paths and "." / ".." components with the library's ValueError
+    refusal, which cmd_create turns into the guided refusal.
+    """
+    if (not name or name in (".", "..") or "/" in name or "\\" in name
+            or Path(name).is_absolute()):
+        raise ValueError(
+            f"Snapshot name must be a single filename, not a path: {name!r}")
+
+
 def _resolve_snapshot(data_dir, name_or_path):
     candidate = Path(name_or_path)
     if candidate.exists():
@@ -58,6 +75,16 @@ def _resolve_snapshot(data_dir, name_or_path):
 def cmd_create(args):
     data_dir = Path(args.data_dir)
     name = args.name or "snapshot-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    try:
+        _validate_snapshot_name(name)
+    except ValueError as exc:
+        # v2.5.166 (audit L1): an unsafe name is refused before any
+        # path is built from it — same one-line refusal shape as the
+        # corrupt-input refusal below, exit 1, nothing created.
+        raise SystemExit(
+            f"Snapshot create refused: {exc}. No snapshot was "
+            "created and the live data was left untouched — see "
+            "DOCS.html, 'Backups & snapshots'.")
     dest = _snapshots_dir(data_dir) / name
     # Files already in dest before this call (an empty pre-existing
     # dir, or a non-empty one the library refuses) are not ours to

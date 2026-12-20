@@ -100,6 +100,18 @@ def _verify_manifest(src: Path) -> dict:
     if not isinstance(files, dict):
         raise ValueError("Snapshot manifest is malformed ('files' must be an object)")
     for name, expected in files.items():
+        # v2.5.166 (audit L2): validate manifest filenames, not just
+        # manifest shape — a hand-crafted "../../escape.txt" with a
+        # matching hash passed the hash check and restore_data_dir
+        # failed at the staged temp write with a raw FileNotFoundError
+        # traceback. Snapshot files are flat names inside the
+        # snapshot dir; anything else is a ValueError refusal, which
+        # cmd_restore already turns into the guided refusal.
+        if (not isinstance(name, str) or not name or name in (".", "..")
+                or "/" in name or "\\" in name
+                or Path(name).is_absolute()):
+            raise ValueError(
+                f"Snapshot manifest lists an unsafe filename: {name!r}")
         candidate = src / name
         if not candidate.exists():
             raise ValueError(f"Snapshot is missing {name}")
