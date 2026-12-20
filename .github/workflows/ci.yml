@@ -57,7 +57,7 @@ jobs:
             node --check "$f"
           done
         # The headless Node assertions (desktop 132 / browser edition 13
-        # at v2.5.165) run inside the Python suite via node -e harnesses,
+        # at v2.5.166) run inside the Python suite via node -e harnesses,
         # so the python job above covers them. The Playwright browser
         # suites are intentionally NOT run here: they need the pinned
         # Chromium download and are a manual gate

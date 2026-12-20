@@ -4,6 +4,73 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.166
+
+Bundles A→B from the v2.5.166 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.165 surface (Bundle
+A corrupt-input guidance holds on all four shapes re-probed live,
+plus `ledger_cli open` on a garbage DB; Bundle B's
+upload-pages-artifact v5.0.1 pin stands, all six Actions at
+latest, exact pins) and probed fresh ground — doctor on a
+partial-schema DB and on a future-schema DB, doctor with a file
+as `--data-dir`, digest on an empty data dir, remaining
+snapshot-restore shapes, server GET error paths (18 cases),
+CLI argument edges, and the browser edition's vendored
+Chart.js + security headers — and found 0 High, 0 Medium, 3 Low
+and 10 Infos, all three findings live-reproduced. Research-only
+safety boundary unchanged: execution remains disabled everywhere;
+no execution path added; DB schema stays v7; routes stay 36.
+Coverage thresholds remain provisional and unchanged. The
+Playwright Chromium download was not attempted; panel/chart
+rendering stays headless-unverified. The MT5 allowlist guard's
+deeper evasion remains **unprobed, not clean** (see "Honest
+gaps" below) — do not claim it clean. No browser-edition
+bundle: v2.5.152 Bundle D stands and the Pages staged set is
+still exactly six files. No dependency drift: every pinned
+package and all six Actions are at their latest releases.
+
+- Bundle A (snapshot name + manifest filename validation):
+  `cmd_create` used `--name` as a raw path component, so
+  "../evil-snap" landed in the data dir itself and an absolute
+  name landed anywhere on disk — outside `snapshots/`,
+  invisible to list/restore, so the operator believed they
+  held a snapshot they could not restore (audit L1, all three
+  shapes live-reproduced). `_verify_manifest` validated
+  manifest shape (v2.5.165) but not filenames, so a
+  hand-crafted "../../escape.txt" with a matching hash passed
+  the hash check and restore failed at the staged temp write
+  with a raw `FileNotFoundError` traceback — failing closed,
+  so the defect was the traceback, not a write (audit L2).
+  The fix: `_validate_snapshot_name` in `snapshot_cli.py`
+  rejects separators, absolute paths and "." / ".." with the
+  guided refusal; `_verify_manifest` in `data_snapshot.py`
+  rejects any unsafe filename the same way, raising the
+  library's `ValueError` which `cmd_restore` already guides.
+  Subprocess-level tests prove all shapes (exit 1, no
+  Traceback on stderr, nothing created or written outside
+  `snapshots/`, live data byte-identical) and guard the healthy
+  create and restore paths. `tests/INDEX.md` gains the
+  v2.5.166 section registering the new regression modules.
+
+- Bundle B (digest output write guidance): `digest_cli.main()`
+  called `mkdir` / `write_text` with no error handling, so an
+  unwritable `--output` path printed a raw traceback (audit
+  L3, both shapes live-reproduced — a path under `/proc`, and
+  a path under an existing file). `main()` now catches
+  `OSError` around the mkdir/write and prints a clean
+  one-line refusal naming the path, exit 1. Subprocess-level
+  tests prove both shapes and guard the healthy `--output` to
+  a fresh subdirectory.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending for the provisional coverage
+thresholds; MT5 guard deeper evasion unprobed, not clean;
+cursor/keyset pagination still deferred, narrowed to
+unwindowed paging only; doctor paging smoke check deferred a
+ninth time.
+
 ## v2.5.165
 
 Bundles A→B from the v2.5.165 improvement audit, picked
