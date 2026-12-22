@@ -4,6 +4,86 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.167
+
+Bundles A→B from the v2.5.167 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.166 surface (Bundle
+A snapshot name + manifest filename validation holds on all
+shapes re-probed live; Bundle B digest output write guidance
+holds on both shapes re-probed live, and a healthy --output to
+a fresh subdirectory still writes) and probed fresh ground —
+server POST error paths (22 cases), webhook dispatch live
+(refused / HTTP 500 / HTTP 200, history recorded), webhook URL
+and event validation, scanner webhook flags, ledger_cli
+remaining commands on a garbage DB, snapshot edges, digest
+period edges — and found 0 High, 0 Medium, 4 Low and 11 Infos,
+all four findings live-reproduced. One probe-pollution incident
+is recorded openly in the audit (§6): a live `scanner
+--webhook-test` probe wrote one synthetic record to the real
+`data/webhook_outcomes.jsonl`; the file was deleted in-cycle
+(copy kept in the audit scratch dir) and doctor re-verified
+"no webhook_outcomes.jsonl yet". Research-only safety boundary
+unchanged: execution remains disabled everywhere; no execution
+path added; DB schema stays v7; routes stay 36. Coverage
+thresholds remain provisional and unchanged. The Playwright
+Chromium download was not attempted; panel/chart rendering
+stays headless-unverified. The MT5 allowlist guard's deeper
+evasion remains **unprobed, not clean** (see "Honest gaps"
+below) — do not claim it clean. No browser-edition bundle:
+v2.5.152 Bundle D stands and the Pages staged set is still
+exactly six files. No dependency drift: every pinned package
+and all six Actions are at their latest releases.
+
+- Bundle A (research-CLI corrupt-input guidance):
+  `tick_replay_cli.main()` had no error handling around
+  `load_ticks` / `pd.Timestamp` / the replay call, so every
+  corrupt-input shape — garbage bytes (`UnicodeDecodeError`
+  from the `utf-8-sig` decode), wrong headers, wrong column
+  count, non-numeric bid, missing file, bad
+  `--entry-not-before` — printed a raw traceback (audit L1,
+  all six shapes live-reproduced), failing closed with no
+  output file written. `main()` now catches `ValueError` +
+  `OSError` around the load/replay and prints a clean
+  one-line refusal naming the input file, exit 1, nothing
+  written; the output write stays outside the catch so a
+  write failure still surfaces (test_v2536 asserts
+  `PermissionError`). `fib_fvg_research_cli.main()` called
+  `pd.read_csv` with no error handling, so garbage bytes and
+  a missing file tracebacked (audit L2); it now catches
+  `OSError` + `ValueError` around `read_csv` with the same
+  clean refusal. Subprocess-level tests prove all eight
+  shapes and guard the healthy replay, the healthy research
+  run and the pre-existing missing-columns refusal.
+  `tests/INDEX.md` gains the v2.5.167 section registering the
+  new regression modules.
+
+- Bundle B (snapshot_cli degraded-input guidance):
+  `cmd_create` caught only `ValueError` around
+  `snapshot_data_dir`, so a `--data-dir` pointing at a file
+  raised a raw `NotADirectoryError` from the mkdir inside
+  (audit L3, live-reproduced); `OSError` joins the catch
+  with the same guided refusal, exit 1, no snapshot created,
+  and the partial-dir cleanup is safe because `dest` was
+  never created. `cmd_list` did `json.loads` +
+  `manifest.get` with no guard, so one corrupt manifest —
+  garbage JSON or a JSON list — failed the whole list with a
+  raw traceback (audit L4, both shapes live-reproduced);
+  an unparseable or non-dict manifest is now listed with
+  unknown metadata (`created_utc` null, `files` [],
+  `schema_version` null) and a non-dict `files` lists with
+  unknown files, so one bad snapshot can no longer fail the
+  list. Subprocess-level tests prove all shapes and guard
+  the healthy create and list.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending for the provisional coverage
+thresholds; MT5 guard deeper evasion unprobed, not clean;
+cursor/keyset pagination still deferred, narrowed to
+unwindowed paging only; doctor paging smoke check deferred a
+tenth time.
+
 ## v2.5.166
 
 Bundles A→B from the v2.5.166 improvement audit, picked

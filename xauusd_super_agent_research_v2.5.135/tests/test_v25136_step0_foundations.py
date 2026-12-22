@@ -80,6 +80,14 @@ class TestBaselineManifest(unittest.TestCase):
             # recovery guidance instead of a raw traceback, so
             # it joins the changed set.
             "ledger_cli.py",
+            # v2.5.167 Bundle A (L1+L2): tick_replay_cli.py
+            # and fib_fvg_research_cli.py gained the
+            # corrupt-input refusal catches in main(), so both
+            # join the changed set (snapshot_cli.py, digest_cli.py
+            # and data_snapshot.py post-date the v2.5.135 manifest
+            # and are not listed in it).
+            "tick_replay_cli.py",
+            "fib_fvg_research_cli.py",
             "ma_rsi_analysis.py",
             "mt5_feed.py",
             "patterns.py",
