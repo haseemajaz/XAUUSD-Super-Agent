@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import json
+import sys
 import pandas as pd
 
 from fib_fvg_research import backtest_fvg_timeframe
@@ -15,7 +16,18 @@ def main():
     parser.add_argument("--min-samples",type=int,default=30)
     parser.add_argument("--output",default="data/fib_fvg_research_cli.json")
     args=parser.parse_args()
-    df=pd.read_csv(args.csv)
+    try:
+        df=pd.read_csv(args.csv)
+    except (OSError, ValueError) as exc:
+        # v2.5.167 (audit L2): a corrupt input — garbage bytes
+        # (UnicodeDecodeError is a ValueError; a malformed CSV
+        # raises pandas.errors.ParserError, also a ValueError
+        # subclass) or a missing file (FileNotFoundError is an
+        # OSError) — fails closed with a clean one-line refusal
+        # naming the input file instead of a raw traceback, exit 1,
+        # nothing written. Same class as v2.5.167 L1.
+        print(f"fib_fvg: cannot read {args.csv}: {exc}", file=sys.stderr)
+        raise SystemExit(1)
     rename={name:name.title() for name in ("open","high","low","close","volume")
             if name in df.columns}
     df=df.rename(columns=rename)

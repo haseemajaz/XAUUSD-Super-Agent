@@ -1127,6 +1127,44 @@ are closed by this decision.
   proves both shapes at the subprocess level and guards the
   healthy --output to a fresh subdirectory.
 
+## v2.5.167 programme bundles
+
+- Bundle A (research-CLI corrupt-input guidance):
+  `tick_replay_cli.main()` had no error handling around
+  `load_ticks` / `pd.Timestamp` / the replay call, so every
+  corrupt-input shape — garbage bytes (UnicodeDecodeError),
+  wrong headers, wrong column count, non-numeric bid, missing
+  file, bad `--entry-not-before` — printed a raw traceback
+  (audit L1, all six shapes live-reproduced); `main()` now
+  catches `ValueError` + `OSError` around the load/replay and
+  prints a clean one-line refusal naming the input file, exit 1,
+  nothing written, while the output write stays outside the
+  catch so a write failure still surfaces (test_v2536 asserts
+  PermissionError). `fib_fvg_research_cli.main()` called
+  `pd.read_csv` with no error handling, so garbage bytes and a
+  missing file tracebacked (audit L2); it now catches `OSError`
+  + `ValueError` around `read_csv` with the same clean refusal.
+  `test_v25167_bundle_a.py` proves all eight shapes at the
+  subprocess level and guards the healthy replay, the healthy
+  research run and the pre-existing missing-columns refusal.
+
+- Bundle B (snapshot_cli degraded-input guidance):
+  `cmd_create` caught only `ValueError` around
+  `snapshot_data_dir`, so a `--data-dir` pointing at a file
+  raised a raw `NotADirectoryError` from the mkdir inside
+  (audit L3); `OSError` joins the catch with the same guided
+  refusal, exit 1, no snapshot created, and the partial-dir
+  cleanup is safe because `dest` was never created. `cmd_list`
+  did `json.loads` + `manifest.get` with no guard, so one
+  corrupt manifest — garbage JSON or a JSON list — failed the
+  whole list with a raw traceback (audit L4); an unparseable or
+  non-dict manifest is now listed with unknown metadata
+  (`created_utc` null, `files` [], `schema_version` null) and a
+  non-dict `files` lists with unknown files, so one bad snapshot
+  can no longer fail the list. `test_v25167_bundle_b.py` proves
+  all shapes at the subprocess level and guards the healthy
+  create and list.
+
 
 ## Consolidation status (updated v2.5.138, T6)
 

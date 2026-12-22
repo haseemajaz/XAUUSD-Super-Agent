@@ -8,6 +8,7 @@ import io
 import re
 import hashlib
 import json
+import sys
 from pathlib import Path
 import pandas as pd
 
@@ -74,7 +75,33 @@ def main():
     parser.add_argument("--slippage", type=float, default=0.0)
     parser.add_argument("--output", default="data/tick_replay_result.json")
     args = parser.parse_args()
-    ticks = load_ticks(args.ticks_csv)
+    try:
+        ticks = load_ticks(args.ticks_csv)
+        outcome = replay_trade(
+            ticks,
+            side=args.side,
+            entry_not_before=pd.Timestamp(args.entry_not_before),
+            stop_loss=args.stop,
+            take_profit=args.target,
+            exit_not_after=(
+                pd.Timestamp(args.exit_not_after)
+                if args.exit_not_after else None
+            ),
+            slippage_per_side=args.slippage,
+        )
+    except (ValueError, OSError) as exc:
+        # v2.5.167 (audit L1): a corrupt input — garbage bytes
+        # (UnicodeDecodeError is a ValueError), wrong headers or
+        # column count, a non-numeric bid, a missing file
+        # (FileNotFoundError is an OSError), a bad --entry-not-before
+        # — fails closed with a clean one-line refusal naming the
+        # input file instead of a raw traceback, exit 1, nothing
+        # written. The output write below stays OUTSIDE this catch
+        # on purpose: a write failure (e.g. PermissionError from the
+        # atomic commit) must still surface, as test_v2536 asserts.
+        print(f"tick_replay: cannot replay {args.ticks_csv}: {exc}",
+              file=sys.stderr)
+        raise SystemExit(1)
     configuration = {
         "side": args.side,
         "entry_not_before": args.entry_not_before,
@@ -83,18 +110,6 @@ def main():
         "exit_not_after": args.exit_not_after or None,
         "slippage_per_side": args.slippage,
     }
-    outcome = replay_trade(
-        ticks,
-        side=args.side,
-        entry_not_before=pd.Timestamp(args.entry_not_before),
-        stop_loss=args.stop,
-        take_profit=args.target,
-        exit_not_after=(
-            pd.Timestamp(args.exit_not_after)
-            if args.exit_not_after else None
-        ),
-        slippage_per_side=args.slippage,
-    )
     result = {
         "provenance": provenance(
             configuration,
