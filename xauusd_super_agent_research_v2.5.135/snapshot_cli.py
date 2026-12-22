@@ -93,13 +93,20 @@ def cmd_create(args):
     pre_existing = {p.name for p in dest.iterdir()} if existed else set()
     try:
         manifest = snapshot_data_dir(dest, data_dir=data_dir)
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         # v2.5.165 (audit L1, shape 3): a corrupt source database
         # fails closed with a one-line refusal instead of a raw
         # traceback, and the partial snapshot dir is removed so no
         # litter is left behind (the manifest is written last, so
         # on failure the dir holds at most a partial DB copy).
         # Semantics unchanged — exit 1, live data untouched.
+        # v2.5.167 (audit L3): OSError joins the catch — a
+        # --data-dir pointing at a file raises NotADirectoryError
+        # from the mkdir inside snapshot_data_dir, and that is the
+        # same guided refusal, not a traceback. The partial-dir
+        # cleanup below is safe here: dest was never created, so
+        # dest.exists() is False and the else branch only probes
+        # dest/<file> paths, which do not exist either.
         if not existed and dest.exists():
             shutil.rmtree(dest, ignore_errors=True)
         else:
@@ -125,10 +132,33 @@ def cmd_list(args):
             manifest_path = child / "manifest.json"
             if not manifest_path.exists():
                 continue
-            manifest = json.loads(manifest_path.read_text())
+            try:
+                manifest = json.loads(manifest_path.read_text())
+            except (ValueError, OSError):
+                # v2.5.167 (audit L4): an unparseable manifest
+                # (JSONDecodeError is a ValueError; an unreadable
+                # file is an OSError) must not fail the whole list
+                # — the damaged snapshot is still listed, with
+                # unknown metadata, so the operator sees it exists.
+                manifest = None
+            if not isinstance(manifest, dict):
+                # v2.5.167 (audit L4): a JSON-list manifest (or any
+                # other non-object) is listed the same way, with
+                # schema_version null following the corrupt-DB
+                # precedent in this function.
+                entries.append({"name": child.name, "path": str(child),
+                                "created_utc": None, "files": [],
+                                "schema_version": None})
+                continue
+            files = manifest.get("files")
+            # A non-dict "files" (v2.5.165 validated this shape in
+            # _verify_manifest for restore, but list must tolerate
+            # it too) lists with unknown files rather than failing
+            # .keys() with a raw AttributeError.
             entry = {"name": child.name, "path": str(child),
                      "created_utc": manifest.get("created_utc"),
-                     "files": sorted((manifest.get("files") or {}).keys())}
+                     "files": sorted(files.keys())
+                     if isinstance(files, dict) else []}
             dbfile = child / "scanner.db"
             if dbfile.exists():
                 try:
