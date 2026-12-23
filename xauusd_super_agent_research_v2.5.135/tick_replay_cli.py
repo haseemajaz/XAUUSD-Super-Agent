@@ -96,9 +96,7 @@ def main():
         # (FileNotFoundError is an OSError), a bad --entry-not-before
         # — fails closed with a clean one-line refusal naming the
         # input file instead of a raw traceback, exit 1, nothing
-        # written. The output write below stays OUTSIDE this catch
-        # on purpose: a write failure (e.g. PermissionError from the
-        # atomic commit) must still surface, as test_v2536 asserts.
+        # written.
         print(f"tick_replay: cannot replay {args.ticks_csv}: {exc}",
               file=sys.stderr)
         raise SystemExit(1)
@@ -121,8 +119,24 @@ def main():
         "outcome": outcome.to_dict(),
     }
     output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(output.resolve(), json.dumps(result, indent=2, allow_nan=False))
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(output.resolve(), json.dumps(result, indent=2, allow_nan=False))
+    except OSError as exc:
+        # v2.5.168 (audit L1): --output to an unwritable path —
+        # under an existing file (FileExistsError from mkdir) or
+        # under /proc (FileNotFoundError), or a blocked atomic
+        # commit (PermissionError) — fails closed with a clean
+        # one-line refusal naming the output path instead of a raw
+        # traceback, exit 1, nothing written. The v2.5.167
+        # deliberate-surfacing rationale does not survive the
+        # comparison: the refusal surfaces the failure just as
+        # honestly, and it is what the project's own standard now
+        # requires everywhere else. test_v2536 asserts the old
+        # result file is byte-identical after a blocked commit.
+        print(f"tick_replay: cannot write {args.output}: {exc}",
+              file=sys.stderr)
+        raise SystemExit(1)
     print(json.dumps(outcome.to_dict(), indent=2, allow_nan=False))
 
 

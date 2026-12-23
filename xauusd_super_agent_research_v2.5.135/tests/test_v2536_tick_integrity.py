@@ -1,4 +1,6 @@
+import contextlib
 import hashlib
+import io
 import math
 from pathlib import Path
 import tempfile
@@ -116,11 +118,21 @@ class TickIntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.replay(self.ticks((99.9,98),(100.1,98.2)),slippage_per_side=99,stop_loss=99,take_profit=300)
 
     def test_cli_failed_commit_preserves_old_result(self):
+        # v2.5.168 (audit L1): a blocked atomic commit used to
+        # raise PermissionError out of main() — that expectation
+        # encoded the traceback behaviour. The write now fails
+        # closed with a clean one-line refusal naming the output
+        # path, exit 1, and the old result file byte-identical.
         with tempfile.TemporaryDirectory() as folder:
             ticks=Path(folder)/'ticks.csv';ticks.write_text('time_msc,bid,ask\n1735689600000,99.9,100.1\n')
             output=Path(folder)/'result.json';output.write_text('old result')
             args=['tick_replay_cli',str(ticks),'--side','BUY','--entry-not-before','2025-01-01T00:00:00Z','--stop','99','--target','102','--output',str(output)]
-            with patch.object(sys,'argv',args),patch('app_paths._replace_with_retry',side_effect=PermissionError('blocked')):
-                with self.assertRaises(PermissionError):main()
+            err=io.StringIO()
+            with patch.object(sys,'argv',args),patch('app_paths._replace_with_retry',side_effect=PermissionError('blocked')),contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as caught:main()
+            self.assertEqual(caught.exception.code,1)
+            self.assertIn('tick_replay: cannot write',err.getvalue())
+            self.assertIn(str(output),err.getvalue())
+            self.assertNotIn('Traceback',err.getvalue())
             self.assertEqual(output.read_text(),'old result')
             self.assertEqual(list(Path(folder).glob('*.tmp')),[])
