@@ -4,6 +4,79 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.170
+
+Bundles A→B from the v2.5.170 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.169 surface (Bundle
+A research/demo `--output` write guidance holds on all shapes
+re-probed live; Bundle B backtest.py CLI argument validation holds
+on all shapes re-probed live) and probed fresh ground — snapshot
+name validation, doctor on garbage/directory-valued scanner.db,
+digest period edges, digest with a corrupt webhook history, the
+server on a DB with rows, position-size edges (20+ shapes),
+webhook dispatch edges, tick_replay / fib_fvg argument edges,
+research_snapshot seal/read edges, CSV exporters, ledger/export
+with rows — and found 0 High, 0 Medium, 2 Low and 16 Infos, all
+findings live-reproduced. One probe wrote four mirror files into
+the real `data/` dir (`database.export_to_json` is `DATA_DIR`-
+bound, not `DB_PATH`-bound); they were removed in-cycle and `git
+status` is clean — never call `export_to_json` against the real
+tree outside the suite without patching `DATA_DIR` too. No live
+scanner `--webhook-test` was run (the v2.5.167/v2.5.168 lesson).
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; DB schema stays v7;
+routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not clean**
+(see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. No dependency drift:
+every pinned package and all six Actions are at their latest
+releases.
+
+- Bundle A (snapshot list degraded-input guidance):
+  `snapshot_cli.py cmd_list()` guarded the manifest read
+  (v2.5.167 L4) but the directory iteration itself was
+  unguarded: `if root.exists():` is true when `snapshots/` is
+  a *file*, and `root.iterdir()` then raised a raw
+  `NotADirectoryError` traceback (audit L1, live-reproduced),
+  exit 1. The sibling shapes are all clean — `create` with
+  `snapshots/` as a file refuses cleanly, `restore` says "No
+  such snapshot", and `list` with `--data-dir` a file returns
+  `{"snapshots": []}` exit 0 — so this is a one-line gap:
+  iterate only when the root is a directory, and a file-valued
+  snapshots root lists as empty, matching the missing-dir
+  shape. Subprocess-level tests prove the file-root shape and
+  guard the data-dir-a-file shape and the healthy list.
+
+- Bundle B (build_release output-write guidance):
+  `build_release.py main()` resolved the output path and
+  opened the zip with no guard at all — the `ZipFile`
+  constructor is the first write — so `--output` under an
+  existing file (`NotADirectoryError`), with a missing parent
+  (`FileNotFoundError`), or pointing at an existing directory
+  (`IsADirectoryError`) all printed a raw traceback (audit L2,
+  all three shapes live-reproduced), exit 1, nothing written.
+  This is the release-packaging step itself, and the last
+  `--output`-style writer in the CLI surface still missing the
+  guard: every other CLI `--output` write is now inside an
+  `OSError` catch. `main()` now catches `OSError` around the
+  zip write and prints a clean one-line refusal naming the
+  output path (`build: cannot write <path>: <exc>`), exit 1.
+  The parent is deliberately not created first: a mistyped
+  release output path refuses rather than silently creating
+  directories. Subprocess-level tests prove all three shapes
+  and guard the healthy build.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 allowlist guard deeper evasion
+unprobed, not clean; cursor/keyset pagination deferred,
+narrowed to unwindowed paging only; doctor paging smoke check
+deferred a thirteenth time.
+
 ## v2.5.169
 
 Bundles A→B from the v2.5.169 improvement audit, picked

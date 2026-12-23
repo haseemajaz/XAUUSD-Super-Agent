@@ -1241,6 +1241,44 @@ are closed by this decision.
   `test_v25169_bundle_b.py` proves all four shapes at the
   subprocess level and guards the healthy `--bars 200` run.
 
+## v2.5.170 programme bundles
+
+- Bundle A (snapshot list degraded-input guidance):
+  `snapshot_cli.py cmd_list()` guarded the manifest read
+  (v2.5.167 L4: an unparseable manifest lists with unknown
+  metadata) but the directory iteration itself was unguarded —
+  `if root.exists():` is true when `snapshots/` is a *file*,
+  and `root.iterdir()` then raised a raw `NotADirectoryError`
+  traceback (audit L1, live-reproduced), exit 1. The sibling
+  shapes are all clean — `create` with `snapshots/` as a file
+  refuses cleanly, `restore` says "No such snapshot", and
+  `list` with `--data-dir` a file returns `{"snapshots": []}`
+  exit 0 — so this is a one-line gap: iterate only when the
+  root is a directory, and a file-valued snapshots root lists
+  as empty, matching the missing-dir shape.
+  `test_v25170_bundle_a.py` proves the file-root shape at the
+  subprocess level and guards the data-dir-a-file shape and
+  the healthy list.
+
+- Bundle B (build_release output-write guidance):
+  `build_release.py main()` resolved the output path and
+  opened the zip with no guard at all — the `ZipFile`
+  constructor is the first write — so `--output` under an
+  existing file (`NotADirectoryError`), with a missing parent
+  (`FileNotFoundError`), or pointing at an existing directory
+  (`IsADirectoryError`) all printed a raw traceback (audit L2,
+  all three shapes live-reproduced), exit 1, nothing written.
+  This is the release-packaging step itself, and the last
+  `--output`-style writer in the CLI surface still missing the
+  guard: every other CLI `--output` write is now inside an
+  `OSError` catch. `main()` now catches `OSError` around the
+  zip write and prints a clean one-line refusal naming the
+  output path (`build: cannot write <path>: <exc>`), exit 1.
+  The parent is deliberately not created first: a mistyped
+  release output path refuses rather than silently creating
+  directories. `test_v25170_bundle_b.py` proves all three
+  shapes at the subprocess level and guards the healthy build.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
