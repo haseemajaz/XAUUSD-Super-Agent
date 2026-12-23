@@ -202,8 +202,18 @@ class ResearchBoundaryTests(unittest.TestCase):
     def test_atomic_output_replacement_failure_preserves_previous(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=self.setup(tmp);out=Path(tmp)/'out.json';out.write_text('previous evidence')
-            with patch('sys.argv',['research_backtest',str(p),'--output',str(out)]),patch('app_paths._replace_with_retry',side_effect=OSError('synthetic write failure')):
-                with self.assertRaises(OSError):main()
+            # v2.5.169 Bundle A: main() now catches OSError around the
+            # output write and prints a clean one-line refusal, exit
+            # 1 — the old assertRaises(OSError) encoded the traceback
+            # behaviour, same as test_v2536's blocked-commit
+            # expectation updated in v2.5.168. The previous file
+            # must still be byte-identical and no .tmp left behind.
+            with patch('sys.argv',['research_backtest',str(p),'--output',str(out)]),patch('app_paths._replace_with_retry',side_effect=OSError('synthetic write failure')),contextlib.redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as cm:main()
+            self.assertEqual(cm.exception.code,1)
+            self.assertIn("research_backtest: cannot write",err.getvalue())
+            self.assertIn(str(out),err.getvalue())
+            self.assertNotIn("Traceback",err.getvalue())
             self.assertEqual(out.read_text(),'previous evidence');self.assertEqual(list(Path(tmp).glob('*.tmp')),[])
 
     def test_atomic_output_rejects_nonfinite_trade_details(self):
