@@ -127,7 +127,13 @@ def cmd_list(args):
     data_dir = Path(args.data_dir)
     entries = []
     root = _snapshots_dir(data_dir)
-    if root.exists():
+    # v2.5.170 (audit L1): `root.exists()` is true when `snapshots/`
+    # is a *file*, and `root.iterdir()` then raised a raw
+    # NotADirectoryError traceback. Iterate only when the root is a
+    # directory; a file-valued root lists as empty, matching the
+    # missing-dir shape (and the --data-dir-a-file shape, which
+    # already returns {"snapshots": []}).
+    if root.is_dir():
         for child in sorted(root.iterdir()):
             manifest_path = child / "manifest.json"
             if not manifest_path.exists():
