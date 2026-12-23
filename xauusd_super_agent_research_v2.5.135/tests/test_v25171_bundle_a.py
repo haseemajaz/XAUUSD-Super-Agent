@@ -26,7 +26,6 @@ the Windows path clean too. risk_pct is (0, 100]: RiskManager
 rejects 0, so the boundary does too.
 """
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
