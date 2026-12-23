@@ -31,7 +31,7 @@ def main():
               FROM candle_logic l JOIN candles c ON c.id=l.candle_id
               WHERE l.matched=1 ORDER BY c.id DESC LIMIT ?
             """, (args.limit,))]
-    except sqlite3.DatabaseError as exc:
+    except (sqlite3.DatabaseError, RuntimeError) as exc:
         # v2.5.164 (audit L2): a corrupt/unreadable ledger DB fails
         # closed with the shared recovery guidance instead of a raw
         # traceback (v2.5.141 standard, as in scanner.py/server.py).
@@ -39,6 +39,14 @@ def main():
         # commands run inside the same guard so a DB that opens
         # but cannot be queried fails the same way. Semantics
         # unchanged — exit 1, file untouched.
+        # v2.5.171 (audit L2): RuntimeError joins the catch —
+        # TradeLedger._check_initial_schema deliberately raises it
+        # for a newer schema ("Ledger schema 7 is newer than
+        # supported 3") and for a research database ("Web research
+        # database is not a paper ledger"), and pointing --db at
+        # scanner.db instead of super_agent.db is an easy operator
+        # mistake (both live in data/). The message is carried in
+        # the guidance; the file is left untouched.
         print_database_recovery_guidance(args.db, exc, [
             "Recovery: with the scanner stopped, restore a "
             "pre-migration backup — copies named "
