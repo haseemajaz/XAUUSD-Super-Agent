@@ -4,6 +4,85 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.168
+
+Bundles A→B from the v2.5.168 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.167 surface (Bundle
+A research-CLI corrupt-input guidance holds on all shapes
+re-probed live; Bundle B snapshot degraded-input guidance holds
+on both shapes re-probed live) and probed fresh ground — server
+GET/POST/CSV error paths on a corrupt DB (25 + 5 cases),
+doctor on degraded DBs, digest and ledger_cli on degraded DBs,
+snapshot restore/list edges, digest period edges, scanner with
+no MT5, webhook dispatch on a corrupt history file — and found
+0 High, 0 Medium, 2 Low and 15 Infos, both findings
+live-reproduced. Two probe-pollution incidents are recorded
+openly in the audit (§6): a live `scanner --webhook-test` probe
+wrote one synthetic record to the real
+`data/webhook_outcomes.jsonl`, and a digest probe briefly wrote
+one gitignored digest HTML into the real `data/digests/`; both
+were deleted in-cycle and doctor re-verified "no
+webhook_outcomes.jsonl yet". The lesson is recorded in the audit
+(I12/I13): never run a live webhook-test dispatch without first
+moving the real history file aside — patching a constant is not
+a redirect — and scratch CWD does not redirect repo-relative
+data paths. Research-only safety boundary unchanged: execution
+remains disabled everywhere; no execution path added; DB schema
+stays v7; routes stay 36. Coverage thresholds remain provisional
+and unchanged. The Playwright Chromium download was not
+attempted; panel/chart rendering stays headless-unverified. The
+MT5 allowlist guard's deeper evasion remains **unprobed, not
+clean** (see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. No dependency drift:
+every pinned package and all six Actions are at their latest
+releases.
+
+- Bundle A (tick_replay output-write guidance):
+  `tick_replay_cli.main()` caught `ValueError` + `OSError`
+  around load/replay (v2.5.167) but the output write stayed
+  outside the catch on purpose, so `--output` to an unwritable
+  path — under an existing file (`FileExistsError` from
+  `mkdir`), under `/proc` (`FileNotFoundError`), or a blocked
+  atomic commit (`PermissionError`) — printed a raw traceback
+  (audit L1, all shapes live-reproduced), exit 1, nothing
+  written. `main()` now catches `OSError` around `mkdir` + the
+  atomic write and prints a clean one-line refusal naming the
+  output path, exit 1. The v2.5.167 deliberate-surfacing
+  rationale is superseded: the refusal surfaces the failure
+  just as honestly, and it is what the project's own standard
+  now requires everywhere else. `test_v2536`'s blocked-commit
+  expectation is updated alongside — it asserted `main()`
+  *raises* `PermissionError`, which encoded the traceback
+  behaviour; it now asserts exit 1 with a clean refusal and
+  the old result file byte-identical. Subprocess-level tests
+  prove both unwritable-output shapes and guard the healthy
+  output.
+
+- Bundle B (fib_fvg remaining traceback shapes):
+  `fib_fvg_research_cli.main()` wrapped only `pd.read_csv`
+  (v2.5.167 L2), so three further shapes escaped with a raw
+  traceback (audit L2, all shapes live-reproduced), exit 1:
+  duplicate / non-chronological timestamps (`ValueError` from
+  `_validated_frame` via `backtest_fvg_timeframe`), one garbage
+  timestamp string in the time column (`ValueError` from
+  `pd.to_datetime`), and an unwritable `--output`
+  (`FileExistsError` from `mkdir`). `main()` now catches
+  `ValueError` around the `to_datetime` conversion and the
+  backtest call (clean refusal naming the input file) and
+  `OSError` around `mkdir` + `write_text` (clean refusal naming
+  the output path), exit 1, nothing written. Subprocess-level
+  tests prove all five shapes and guard the healthy research
+  run.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 allowlist guard deeper evasion
+unprobed, not clean; cursor/keyset pagination deferred,
+narrowed to unwindowed paging only; doctor paging smoke check
+deferred an eleventh time.
+
 ## v2.5.167
 
 Bundles A→B from the v2.5.167 improvement audit, picked

@@ -1166,6 +1166,44 @@ are closed by this decision.
   create and list.
 
 
+## v2.5.168 programme bundles
+
+- Bundle A (tick_replay output-write guidance): `main()` caught
+  `ValueError` + `OSError` around load/replay (v2.5.167) but the
+  output write stayed outside the catch on purpose, so `--output`
+  to an unwritable path — under an existing file
+  (`FileExistsError` from `mkdir`), under `/proc`
+  (`FileNotFoundError`), or a blocked atomic commit
+  (`PermissionError`) — printed a raw traceback (audit L1, all
+  shapes live-reproduced), exit 1, nothing written. `main()` now
+  catches `OSError` around `mkdir` + the atomic write and prints
+  a clean one-line refusal naming the output path, exit 1. The
+  v2.5.167 deliberate-surfacing rationale is superseded: the
+  refusal surfaces the failure just as honestly, and it is what
+  the project's own standard now requires everywhere else.
+  `test_v2536_tick_integrity.py`'s blocked-commit expectation is
+  updated alongside — it asserted `main()` *raises*
+  `PermissionError`, which encoded the traceback behaviour; it
+  now asserts exit 1 with a clean refusal and the old result
+  file byte-identical. `test_v25168_bundle_a.py` proves both
+  unwritable-output shapes at the subprocess level and guards
+  the healthy output.
+
+- Bundle B (fib_fvg remaining traceback shapes): `main()`
+  wrapped only `pd.read_csv` (v2.5.167 L2), so three further
+  shapes escaped with a raw traceback (audit L2, all shapes
+  live-reproduced), exit 1: duplicate / non-chronological
+  timestamps (`ValueError` from `_validated_frame` via
+  `backtest_fvg_timeframe`), one garbage timestamp string in
+  the time column (`ValueError` from `pd.to_datetime`), and an
+  unwritable `--output` (`FileExistsError` from `mkdir`).
+  `main()` now catches `ValueError` around the `to_datetime`
+  conversion and the backtest call (clean refusal naming the
+  input file) and `OSError` around `mkdir` + `write_text`
+  (clean refusal naming the output path), exit 1, nothing
+  written. `test_v25168_bundle_b.py` proves all five shapes at
+  the subprocess level and guards the healthy research run.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
