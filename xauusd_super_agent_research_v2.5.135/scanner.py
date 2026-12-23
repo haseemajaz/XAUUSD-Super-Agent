@@ -997,13 +997,87 @@ class XAUUSDScanner:
 
 def parse_args():
     p = argparse.ArgumentParser(description="XAUUSD Pattern Scanner v4.0")
-    p.add_argument("--symbol",     default="XAUUSD")
-    p.add_argument("--tfs",        default="M1,M5,M15,H1")
+    # v2.5.171 (audit L1): the numeric/enum args are validated at the
+    # boundary, here, with argparse type= validators (exit 2, usage
+    # error) — the same shape parse_args already uses for
+    # --webhook-url/--webhook-events. The downstream validators raise
+    # good ValueErrors (SignalFilter min_confidence [0,100] and
+    # min_grade A/B/C/D/X; RiskManager risk_pct / max_daily_loss_pct /
+    # max_spread; MT5Feed nonempty symbol and bars > 0;
+    # AlertDeduplicator cooldown > 0), but __main__ catches only
+    # sqlite3.DatabaseError around XAUUSDScanner(...).start(), so on
+    # a Windows machine with MT5 present an out-of-range flag
+    # surfaced as a raw ValueError traceback. Validating here fires
+    # before the MT5-missing gate, so the refusal is identical on
+    # Windows and on this box. --interval 0/-5 and --tfs "" have no
+    # validator anywhere downstream, so they are validated here too.
+    # The bounds mirror the downstream validators exactly: risk_pct
+    # and max_daily_loss_pct are (0, 100] (RiskManager rejects 0),
+    # min_confidence is [0, 100], max_spread is >= 0, cooldown /
+    # bars / interval are positive integers. These closures are
+    # defined inside parse_args so the standalone-exec harness
+    # (test_v2516) keeps working: it execs only this function.
+    import math
+
+    def _positive_int(value, label):
+        try:
+            parsed = int(value)
+        except ValueError:
+            raise argparse.ArgumentTypeError(
+                f"{label} must be a positive integer, got {value!r}")
+        if parsed <= 0:
+            raise argparse.ArgumentTypeError(
+                f"{label} must be a positive integer, got {value!r}")
+        return parsed
+
+    def _bounded_float(value, label, low, high,
+                       low_inclusive=True, high_inclusive=True):
+        try:
+            parsed = float(value)
+        except ValueError:
+            raise argparse.ArgumentTypeError(
+                f"{label} must be a number, got {value!r}")
+        if not math.isfinite(parsed):
+            raise argparse.ArgumentTypeError(
+                f"{label} must be a finite number, got {value!r}")
+        if (parsed < low or (parsed == low and not low_inclusive)
+                or parsed > high or (parsed == high and not high_inclusive)):
+            if high == math.inf:
+                raise argparse.ArgumentTypeError(
+                    f"{label} must be at least {low}, got {value!r}")
+            raise argparse.ArgumentTypeError(
+                f"{label} must be in "
+                f"{'[' if low_inclusive else '('}{low}, {high}"
+                f"{']' if high_inclusive else ')'}, got {value!r}")
+        return parsed
+
+    def _nonempty_string(value, label):
+        if not value.strip():
+            raise argparse.ArgumentTypeError(
+                f"{label} must be a nonempty string")
+        return value
+
+    def _timeframe_list(value):
+        parts = [part.strip() for part in value.split(",")]
+        if not value.strip() or any(not part for part in parts):
+            raise argparse.ArgumentTypeError(
+                "--tfs must be a nonempty comma-separated list of "
+                f"timeframes, got {value!r}")
+        return value
+
+    p.add_argument("--symbol",     default="XAUUSD",
+                   type=lambda v: _nonempty_string(v, "--symbol"))
+    p.add_argument("--tfs",        default="M1,M5,M15,H1",
+                   type=_timeframe_list)
     p.add_argument("--htftfs",     default="H1,H4")
-    p.add_argument("--interval",   default=10,  type=int)
-    p.add_argument("--minconf",    default=72,  type=float)
-    p.add_argument("--mingrade",   default="B")
-    p.add_argument("--cooldown",   default=15,  type=int)
+    p.add_argument("--interval",   default=10,
+                   type=lambda v: _positive_int(v, "--interval"))
+    p.add_argument("--minconf",    default=72,
+                   type=lambda v: _bounded_float(v, "--minconf", 0, 100))
+    p.add_argument("--mingrade",   default="B",
+                   choices=["A", "B", "C", "D", "X"])
+    p.add_argument("--cooldown",   default=15,
+                   type=lambda v: _positive_int(v, "--cooldown"))
     p.add_argument("--no-sound",   action="store_true")
     p.add_argument("--no-desktop", action="store_true")
     # Local import: parse_args is exec'd standalone by suite harnesses
@@ -1076,11 +1150,18 @@ def parse_args():
                         "logged in to a different account (default: "
                         "the terminal's logged-in account)")
     p.add_argument("--no-dashboard", action="store_true")
-    p.add_argument("--bars",       default=500, type=int)
-    p.add_argument("--risk-pct",   default=0.50, type=float,
+    p.add_argument("--bars",       default=500,
+                   type=lambda v: _positive_int(v, "--bars"))
+    p.add_argument("--risk-pct",   default=0.50,
+                   type=lambda v: _bounded_float(
+                       v, "--risk-pct", 0, 100, low_inclusive=False),
                    help="Advisory risk per trade as %% of equity")
-    p.add_argument("--max-daily-loss-pct", default=2.0, type=float)
-    p.add_argument("--max-spread", default=0.60, type=float,
+    p.add_argument("--max-daily-loss-pct", default=2.0,
+                   type=lambda v: _bounded_float(
+                       v, "--max-daily-loss-pct", 0, 100,
+                       low_inclusive=False))
+    p.add_argument("--max-spread", default=0.60,
+                   type=lambda v: _bounded_float(v, "--max-spread", 0, math.inf),
                    help="Maximum XAUUSD spread in price units")
     p.add_argument("--news-calendar", default="data/news_calendar.csv")
     p.add_argument("--news-before", default=30, type=int)
