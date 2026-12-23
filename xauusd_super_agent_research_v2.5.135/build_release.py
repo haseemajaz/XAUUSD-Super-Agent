@@ -235,15 +235,31 @@ def main() -> int:
         rel = arc[len(pkg_root) + 1:]
         root_lines.append(f"{hashlib.sha256(data).hexdigest()}  {rel}")
 
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED,
-                         compresslevel=9) as zf:
-        for src, arc in items:
-            zf.write(src, arc)
-        zf.write(canonical_chart, chart_arc)
-        for arc, data in generated.items():
-            zf.writestr(arc, data)
-        zf.writestr(f"{pkg_root}/SHA256SUMS.txt",
-                    "\n".join(sorted(root_lines)) + "\n")
+    try:
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED,
+                             compresslevel=9) as zf:
+            for src, arc in items:
+                zf.write(src, arc)
+            zf.write(canonical_chart, chart_arc)
+            for arc, data in generated.items():
+                zf.writestr(arc, data)
+            zf.writestr(f"{pkg_root}/SHA256SUMS.txt",
+                        "\n".join(sorted(root_lines)) + "\n")
+    except OSError as exc:
+        # v2.5.170 (audit L2): the ZipFile open is the first write
+        # and had no guard at all, so --output under an existing
+        # file (NotADirectoryError), with a missing parent
+        # (FileNotFoundError), or pointing at an existing directory
+        # (IsADirectoryError) all printed a raw traceback. This was
+        # the last --output-style writer in the CLI surface still
+        # missing the guard — every other CLI --output write is
+        # inside an OSError catch. A clean one-line refusal naming
+        # the output path instead, exit 1, nothing written. The
+        # parent is deliberately not created first: a mistyped
+        # release output path refuses rather than silently
+        # creating directories.
+        print(f"build: cannot write {output}: {exc}", file=sys.stderr)
+        raise SystemExit(1)
 
     size = output.stat().st_size
     info["zip_file"] = output.name
