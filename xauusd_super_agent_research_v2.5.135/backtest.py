@@ -18,6 +18,7 @@ from research_statistics import finite_number, finite_sum, finite_mean, drawdown
 from backtest_artifact import simplify_strategy_name as _simplify_name, validate_trade_record, validate_backtest_results
 from sqlite_resources import note_sqlite_failure
 import pathlib
+import sys
 from app_paths import atomic_write_json
 from build_info import provenance
 from operational_log import warn_rate_limited
@@ -742,10 +743,23 @@ if __name__ == "__main__":
     p.add_argument("--risk",     default=1.0,   type=float)
     args = p.parse_args()
 
-    run_backtest(
-        timeframes=args.tfs.split(","),
-        bars=args.bars,
-        min_confidence=args.minconf,
-        initial_balance=args.balance,
-        risk_pct=args.risk
-    )
+    try:
+        run_backtest(
+            timeframes=args.tfs.split(","),
+            bars=args.bars,
+            min_confidence=args.minconf,
+            initial_balance=args.balance,
+            risk_pct=args.risk
+        )
+    except ValueError as exc:
+        # v2.5.169 (audit L3): --bars 5 / --minconf 200 / --risk -1 /
+        # --balance 0 all exited 1 with a raw ValueError traceback
+        # from inside run_backtest (_backtest_integer /
+        # _backtest_confidence / _runner_settings). The validation
+        # messages themselves are good — they just need the
+        # clean-refusal delivery: a one-line refusal, exit 1,
+        # matching the one-line refusal style the other CLIs use.
+        # Exit 1 (not parser.error exit 2) because the refusal is a
+        # runtime validation failure, not an argparse usage error.
+        print(f"backtest: {exc}", file=sys.stderr)
+        raise SystemExit(1)
