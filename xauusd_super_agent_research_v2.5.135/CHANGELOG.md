@@ -4,6 +4,106 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.171
+
+Bundles A→C from the v2.5.171 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.170 surface (Bundle
+A snapshot list with snapshots/ as a file holds live; Bundle B
+build_release --output write guidance holds on all three shapes
+live, exit codes verified unpiped) and probed fresh ground —
+scanner CLI argument shapes (17, all masked by the MT5-missing
+gate on this box), ledger_cli degraded inputs and on a DB with
+rows, snapshot name shapes, doctor on a file-valued data dir,
+server limit edges, RiskManager corrupt state, NewsGate / audit
+log garbage inputs, serve_browser live HTTP, analysis_export
+errors, the browser edition — and found 0 High, 0 Medium, 3 Low
+and 17 Infos, all findings live-reproduced. The first full gate
+in the study ran under the study's own concurrent probe load and
+tripped 7 spawn-timing tests; it was discarded as invalid and
+re-run cleanly with nothing else running (5,039 OK) — never run
+probes alongside a gate. No probe litter this cycle: no live
+scanner --webhook-test, no export_to_json against the real tree.
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; DB schema stays v7;
+routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not clean**
+(see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. No dependency drift:
+every pinned package and all six Actions are at their latest
+releases.
+
+- Bundle A (scanner CLI argument validation):
+  `scanner.py parse_args()` took `--interval`, `--minconf`,
+  `--mingrade`, `--cooldown`, `--bars`, `--risk-pct`,
+  `--max-spread`, `--max-daily-loss-pct`, `--symbol` and `--tfs`
+  with no range or shape check, and `__main__` caught only
+  `sqlite3.DatabaseError` around `XAUUSDScanner(...).start()`.
+  The downstream validators raise good `ValueError`s
+  (`SignalFilter` min_confidence [0,100] and min_grade
+  A/B/C/D/X; `RiskManager` risk_pct / max_daily_loss_pct /
+  max_spread; `MT5Feed` nonempty symbol and bars > 0;
+  `AlertDeduplicator` cooldown > 0), so on a Windows machine
+  with MT5 present an out-of-range flag surfaced as a raw
+  `ValueError` traceback. On this Linux box the MT5-missing
+  gate exits first, which is why no earlier study caught it;
+  `--interval 0` / `-5` and `--tfs ""` have no validator
+  anywhere at all. The fix validates at the boundary, in
+  `parse_args()` itself, with argparse `type=` validators
+  (exit 2, usage error) — the same shape `parse_args` already
+  uses for `--webhook-url` / `--webhook-events` — so the
+  refusal is identical on Windows and on this box, firing
+  before the MT5 gate. Bounds mirror the downstream validators
+  exactly: risk_pct and max_daily_loss_pct are (0, 100]
+  (`RiskManager` rejects 0), min_confidence is [0, 100],
+  max_spread is >= 0, cooldown / bars / interval are positive
+  integers. The validators are closures defined inside
+  `parse_args` so the standalone-exec harness (test_v2516)
+  keeps working. Subprocess-level tests prove all fourteen
+  shapes and guard the healthy args reaching the MT5 gate.
+  The Windows end-to-end traceback is code-verified, not
+  live-run.
+
+- Bundle B (ledger wrong-schema guidance):
+  `TradeLedger._check_initial_schema` deliberately raises
+  `RuntimeError` for a newer schema ("Ledger schema 7 is newer
+  than supported 3") and for a research database ("Web research
+  database is not a paper ledger; select the correct isolated
+  database"), but `ledger_cli.main()` caught only
+  `sqlite3.DatabaseError`. All four commands tracebacked
+  identically, exit 1, on a valid SQLite DB with the wrong
+  schema — an easy operator mistake, since `scanner.db` and
+  `super_agent.db` both live in `data/`. `RuntimeError` now
+  joins the catch and the shared recovery guidance carries the
+  message, exit 1, file untouched. Subprocess-level tests prove
+  both refusal shapes across all four commands and guard the
+  healthy ledger. The scanner's own `TradeLedger` construction
+  was deliberately not touched: the finding is scoped to
+  `ledger_cli`, and catching broad `RuntimeError` around
+  `XAUUSDScanner.start()` could mask real startup failures.
+
+- Bundle C (snapshot name length guidance):
+  `_validate_snapshot_name` (v2.5.166 L1) rejected separators,
+  absolute paths and "." / "..", but not length — and
+  `cmd_create` calls `dest.exists()` outside the guarded
+  `snapshot_data_dir` try, while `cmd_restore` calls
+  `_resolve_snapshot` -> `candidate.exists()` unguarded too.
+  A 300-char `--name` raised `OSError: [Errno 36] File name too
+  long` from the unguarded `Path.exists()` call, exit 1,
+  nothing created, on both `create` and `restore`. A 255-byte
+  name creates cleanly, so the boundary is the filesystem's
+  255-byte filename limit. The validator now rejects a name
+  whose UTF-8 byte length exceeds 255 with the same
+  `ValueError` the separator check raises, so `create` refuses
+  through its existing one-line path; `restore` validates bare
+  names through the same validator before resolving (a path
+  argument still resolves as-is, with its own `OSError`
+  guided). Subprocess-level tests prove both refusals, pin the
+  UTF-8 byte length (100 "€" = 300 bytes refused), and guard
+  the 255-byte create and restore by path.
+
 ## v2.5.170
 
 Bundles A→B from the v2.5.170 improvement audit, picked

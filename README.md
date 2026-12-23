@@ -12,7 +12,7 @@ records what completed, what was interrupted, and what recovered.
 > alerts, paper trades, and exports are research records—not orders or
 > financial advice.
 
-The current application release is **v2.5.170**.
+The current application release is **v2.5.171**.
 
 ![Browser edition market overview (dark theme)](validation_previews/refresh_revision/dark-1280-fresh.png)
 
@@ -109,7 +109,7 @@ from the same folder with:
 .venv\Scripts\python.exe scanner.py
 ```
 
-Start with the [v2.5.170 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.170.md)
+Start with the [v2.5.171 setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.171.md)
 for the complete first-run sequence. The root [START_HERE.md](START_HERE.md)
 is the historical complete-package guide and explains the two editions.
 
@@ -150,7 +150,7 @@ including per-instance ledgers and webhooks, is in
 
 | Path | Contents |
 | --- | --- |
-| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.170. |
+| [`xauusd_super_agent_research_v2.5.135/`](xauusd_super_agent_research_v2.5.135/) | Desktop/research application, scanner, dashboard, CLIs, tests, and current documentation. The folder name is historical; the application inside is v2.5.171. |
 | [`browser_edition/`](browser_edition/) | Static indicative-price browser edition and its tests. |
 | [`tools/`](tools/) | Repository tooling, including the Playwright suite runner. |
 | [`archive/`](archive/) | Historical integrity and security reports. |
@@ -181,7 +181,7 @@ be treated as live-validated.
 
 ## Documentation
 
-- [Current setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.170.md)
+- [Current setup guide](xauusd_super_agent_research_v2.5.135/START_HERE_v2.5.171.md)
 - [Application documentation](xauusd_super_agent_research_v2.5.135/DOCS.html)
 - [Changelog](xauusd_super_agent_research_v2.5.135/CHANGELOG.md)
 - [Windows/MT5 smoke checklist](xauusd_super_agent_research_v2.5.135/WINDOWS_MT5_SMOKE.md)

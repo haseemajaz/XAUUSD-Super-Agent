@@ -1279,6 +1279,63 @@ are closed by this decision.
   directories. `test_v25170_bundle_b.py` proves all three
   shapes at the subprocess level and guards the healthy build.
 
+## v2.5.171 programme bundles
+
+- Bundle A (scanner CLI argument validation):
+  `scanner.py parse_args()` took `--interval`, `--minconf`,
+  `--mingrade`, `--cooldown`, `--bars`, `--risk-pct`,
+  `--max-spread`, `--max-daily-loss-pct`, `--symbol` and `--tfs`
+  with no range or shape check, and `__main__` caught only
+  `sqlite3.DatabaseError` around `XAUUSDScanner(...).start()`.
+  The downstream validators raise good `ValueError`s, so on a
+  Windows machine with MT5 present an out-of-range flag
+  surfaced as a raw `ValueError` traceback (audit L1, all
+  shapes live-reproduced in-process; the Windows end-to-end
+  traceback is code-verified, not live-run, since the
+  MT5-missing gate masks it here). `--interval 0` / `-5` and
+  `--tfs ""` have no validator anywhere at all. The fix
+  validates at the boundary, in `parse_args()` itself, with
+  argparse `type=` validators (exit 2, usage error) — the same
+  shape `parse_args` already uses for `--webhook-url` /
+  `--webhook-events` — so the refusal is identical on Windows
+  and on this box. Bounds mirror the downstream validators:
+  risk_pct and max_daily_loss_pct are (0, 100], min_confidence
+  is [0, 100], max_spread is >= 0, cooldown / bars / interval
+  are positive integers. The validators are closures defined
+  inside `parse_args` so the standalone-exec harness
+  (test_v2516) keeps working. `test_v25171_bundle_a.py` proves
+  all fourteen shapes at the subprocess level and guards the
+  healthy args reaching the MT5 gate.
+
+- Bundle B (ledger wrong-schema guidance):
+  `TradeLedger._check_initial_schema` deliberately raises
+  `RuntimeError` for a newer schema and for a research
+  database, but `ledger_cli.main()` caught only
+  `sqlite3.DatabaseError`, so all four commands tracebacked
+  identically, exit 1, on a valid SQLite DB with the wrong
+  schema (audit L2, all four commands live-reproduced). The
+  research-DB guard raises the same way. `RuntimeError` now
+  joins the catch and the shared recovery guidance carries the
+  message, exit 1, file untouched. `test_v25171_bundle_b.py`
+  proves both refusal shapes at the subprocess level across
+  all four commands and guards the healthy ledger.
+
+- Bundle C (snapshot name length guidance):
+  `_validate_snapshot_name` rejected separators, absolute paths
+  and "." / "..", but not length, so a 300-char `--name` raised
+  `OSError: [Errno 36] File name too long` from the unguarded
+  `Path.exists()` calls in `cmd_create` and `_resolve_snapshot`
+  (audit L3, both `create` and `restore` live-reproduced). A
+  255-byte name creates cleanly, so the boundary is the
+  filesystem's 255-byte filename limit. The validator now
+  rejects a name whose UTF-8 byte length exceeds 255 with the
+  same `ValueError` the separator check raises; `restore`
+  validates bare names through it before resolving (a path
+  argument still resolves as-is, with its own `OSError`
+  guided). `test_v25171_bundle_c.py` proves both refusals at
+  the subprocess level, pins the UTF-8 byte length, and guards
+  the 255-byte create and restore by path.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
