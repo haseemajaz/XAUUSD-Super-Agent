@@ -63,6 +63,18 @@ def _validate_snapshot_name(name):
             or Path(name).is_absolute()):
         raise ValueError(
             f"Snapshot name must be a single filename, not a path: {name!r}")
+    # v2.5.171 (audit L3): the cap is a byte length, not a character
+    # count — a 300-char name raised OSError: [Errno 36] File name too
+    # long from the unguarded Path.exists() calls in cmd_create and
+    # _resolve_snapshot. A 255-byte name creates cleanly, so the
+    # boundary is the filesystem's 255-byte filename limit; reject
+    # above it here, with the same ValueError the separator check
+    # raises, so both create and restore refuse cleanly through
+    # their existing one-line paths.
+    if len(name.encode("utf-8")) > 255:
+        raise ValueError(
+            f"Snapshot name must be at most 255 bytes long: {name!r} "
+            f"is {len(name.encode('utf-8'))} bytes")
 
 
 def _resolve_snapshot(data_dir, name_or_path):
@@ -183,7 +195,31 @@ def cmd_list(args):
 
 def cmd_restore(args):
     data_dir = Path(args.data_dir)
-    src = _resolve_snapshot(data_dir, args.snapshot)
+    # v2.5.171 (audit L3): restore accepts "snapshot name or path".
+    # A bare name goes through the same validator create uses, so an
+    # over-long name refuses with the same one-line shape instead of
+    # the raw OSError from candidate.exists() inside
+    # _resolve_snapshot; a path argument is resolved as-is, and any
+    # OSError from the resolve itself (e.g. an over-long component
+    # in the path) is guided the same way. Semantics unchanged —
+    # exit 1, live data untouched.
+    if ("/" not in args.snapshot and "\\" not in args.snapshot
+            and not Path(args.snapshot).is_absolute()):
+        try:
+            _validate_snapshot_name(args.snapshot)
+        except ValueError as exc:
+            raise SystemExit(
+                f"Restore refused: {exc}. The live database was left "
+                "untouched — see DOCS.html, 'Backups & snapshots', or "
+                "restore a different snapshot.")
+    try:
+        src = _resolve_snapshot(data_dir, args.snapshot)
+    except OSError as exc:
+        raise SystemExit(
+            f"Restore refused: cannot resolve snapshot "
+            f"{args.snapshot!r}: {exc}. The live database was left "
+            "untouched — see DOCS.html, 'Backups & snapshots', or "
+            "restore a different snapshot.")
     if not src.exists():
         raise SystemExit(f"No such snapshot: {args.snapshot}")
     # Refuse while a standard server/scanner owns the data directory.
