@@ -88,6 +88,11 @@ class TestBaselineManifest(unittest.TestCase):
             # and are not listed in it).
             "tick_replay_cli.py",
             "fib_fvg_research_cli.py",
+            # v2.5.169 Bundle A (L2): demo_report.py main()
+            # gained the OSError catch around atomic_write_json,
+            # so it joins the changed set (research_backtest.py
+            # and backtest.py were already in it).
+            "demo_report.py",
             "ma_rsi_analysis.py",
             "mt5_feed.py",
             "patterns.py",

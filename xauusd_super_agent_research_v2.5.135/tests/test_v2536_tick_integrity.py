@@ -118,7 +118,7 @@ class TickIntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.replay(self.ticks((99.9,98),(100.1,98.2)),slippage_per_side=99,stop_loss=99,take_profit=300)
 
     def test_cli_failed_commit_preserves_old_result(self):
-        # v2.5.168 (audit L1): a blocked atomic commit used to
+        # v2.5.169 (audit L1): a blocked atomic commit used to
         # raise PermissionError out of main() — that expectation
         # encoded the traceback behaviour. The write now fails
         # closed with a clean one-line refusal naming the output

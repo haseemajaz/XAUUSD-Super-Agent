@@ -1204,6 +1204,43 @@ are closed by this decision.
   written. `test_v25168_bundle_b.py` proves all five shapes at
   the subprocess level and guards the healthy research run.
 
+## v2.5.169 programme bundles
+
+- Bundle A (research/demo `--output` write guidance):
+  `research_backtest.py main()` guarded the input load
+  (`ValueError`/`OSError`/`UnicodeError`/`csv.Error` ->
+  `parser.error`, exit 2) but the output write sat outside any
+  catch, so `--output` to an unwritable path — under an existing
+  file (`FileExistsError` from `atomic_write_json`'s `mkdir`) or
+  pointing at an existing directory (`IsADirectoryError` from
+  the atomic write) — printed a raw traceback (audit L1, both
+  shapes live-reproduced), exit 1, nothing written.
+  `demo_report.py main()` caught `ValueError` from `build_report`
+  (`parser.error`, exit 2) but `atomic_write_json(args.output,
+  report)` sat outside the try with the same two shapes (audit
+  L2). Both now catch `OSError` around the write and print a
+  clean one-line refusal naming the output path, exit 1. Missing
+  or garbage demo inputs are not affected — they still exit 0
+  with an honest zero-signal `NOT_READY` report.
+  `test_v25169_bundle_a.py` proves both shapes for both CLIs at
+  the subprocess level and guards the healthy outputs.
+
+- Bundle B (backtest.py CLI argument validation): the `__main__`
+  block passed parsed args straight through to `run_backtest`
+  with no guard, so `--bars 5` / `--minconf 200` / `--risk -1` /
+  `--balance 0` all exited 1 with a raw `ValueError` traceback
+  from inside `run_backtest` (`_backtest_integer` /
+  `_backtest_confidence` / `_runner_settings`; audit L3, all
+  shapes live-reproduced). The validation messages themselves
+  are good — they just need the clean-refusal delivery: the
+  `__main__` block now catches `ValueError` and prints a
+  one-line refusal (`backtest: <exc>`), exit 1, matching the
+  one-line refusal style the other CLIs use. Exit 1 (not
+  `parser.error` exit 2) because the refusal is a runtime
+  validation failure, not an argparse usage error.
+  `test_v25169_bundle_b.py` proves all four shapes at the
+  subprocess level and guards the healthy `--bars 200` run.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

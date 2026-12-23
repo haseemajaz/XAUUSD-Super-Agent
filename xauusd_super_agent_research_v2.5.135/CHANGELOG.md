@@ -4,6 +4,80 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.169
+
+Bundles A→B from the v2.5.169 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.168 surface (Bundle
+A tick_replay output-write guidance holds on all shapes re-probed
+live; Bundle B fib_fvg remaining traceback shapes hold on all
+shapes re-probed live) and probed fresh ground — CLI `--output`
+pointing at an existing directory (tick_replay, fib_fvg, digest),
+tick_replay / fib_fvg argument edges, snapshot restore/list
+degraded inputs, the server on a healthy-empty DB (17 routes),
+webhook dispatch with a patched DATA_DIR, serve_browser.py live
+HTTP (traversal 404, wrong Host 403, POST 501, security headers),
+the Tkinter GUI standalone under xvfb (first live run in an
+audit), ledger/doctor on an empty-but-valid SQLite file — and
+found 0 High, 0 Medium, 3 Low and 16 Infos, all findings
+live-reproduced. One probe created an untracked empty `scratch3/`
+dir inside the versioned tree (a relative `--output` resolved
+against the versioned cwd); it was removed in-cycle and `git
+status` is clean — no real-tree data file was touched, and no live
+scanner `--webhook-test` was run (the v2.5.167/v2.5.168 lesson).
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; DB schema stays v7;
+routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not clean**
+(see "Honest gaps" below) — do not claim it clean. No
+browser-edition bundle: v2.5.152 Bundle D stands and the Pages
+staged set is still exactly six files. No dependency drift:
+every pinned package and all six Actions are at their latest
+releases.
+
+- Bundle A (research/demo `--output` write guidance):
+  `research_backtest.py main()` guarded the input load
+  (`ValueError`/`OSError`/`UnicodeError`/`csv.Error` ->
+  `parser.error`, exit 2) but the output write sat outside any
+  catch, so `--output` to an unwritable path — under an existing
+  file (`FileExistsError` from `atomic_write_json`'s `mkdir`) or
+  pointing at an existing directory (`IsADirectoryError` from
+  the atomic write) — printed a raw traceback (audit L1, both
+  shapes live-reproduced), exit 1, nothing written.
+  `demo_report.py main()` caught `ValueError` from `build_report`
+  (`parser.error`, exit 2) but `atomic_write_json(args.output,
+  report)` sat outside the try with the same two shapes (audit
+  L2). Both now catch `OSError` around the write and print a
+  clean one-line refusal naming the output path, exit 1. Missing
+  or garbage demo inputs are not affected — they still exit 0
+  with an honest zero-signal `NOT_READY` report.
+  Subprocess-level tests prove both shapes for both CLIs and
+  guard the healthy outputs.
+
+- Bundle B (backtest.py CLI argument validation):
+  the `__main__` block passed parsed args straight through to
+  `run_backtest` with no guard, so `--bars 5` / `--minconf 200` /
+  `--risk -1` / `--balance 0` all exited 1 with a raw `ValueError`
+  traceback from inside `run_backtest` (`_backtest_integer` /
+  `_backtest_confidence` / `_runner_settings`; audit L3, all
+  shapes live-reproduced). The validation messages themselves are
+  good — they just need the clean-refusal delivery: the `__main__`
+  block now catches `ValueError` and prints a one-line refusal
+  (`backtest: <exc>`), exit 1, matching the one-line refusal
+  style the other CLIs use. Exit 1 (not `parser.error` exit 2)
+  because the refusal is a runtime validation failure, not an
+  argparse usage error. Subprocess-level tests prove all four
+  shapes and guard the healthy `--bars 200` run.
+
+Honest gaps (unchanged): 47 Playwright suites never executed
+(gated Chromium download); Windows/MT5 native acceptance
+pending, incl. MetaTrader5 5.0.6231 first native run; ≥5-day
+real-feed season pending; MT5 allowlist guard deeper evasion
+unprobed, not clean; cursor/keyset pagination deferred,
+narrowed to unwindowed paging only; doctor paging smoke check
+deferred a twelfth time.
+
 ## v2.5.168
 
 Bundles A→B from the v2.5.168 improvement audit, picked
