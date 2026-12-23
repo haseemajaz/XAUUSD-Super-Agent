@@ -34,15 +34,42 @@ def main():
     time_column=next((name for name in ("time","Time","timestamp","Timestamp","date","Date")
                       if name in df.columns),None)
     if time_column:
-        df[time_column]=pd.to_datetime(df[time_column],utc=True)
+        try:
+            df[time_column]=pd.to_datetime(df[time_column],utc=True)
+        except (ValueError,TypeError) as exc:
+            # v2.5.168 (audit L2b): one garbage timestamp string in
+            # the time column was a raw ValueError traceback from
+            # pd.to_datetime — a clean one-line refusal naming the
+            # input file instead, exit 1, nothing written.
+            print(f"fib_fvg: cannot analyse {args.csv}: {exc}",file=sys.stderr)
+            raise SystemExit(1)
         df=df.set_index(time_column)
     required={"Open","High","Low","Close","Volume"}
     missing=required-set(df.columns)
     if missing:
         raise SystemExit("Missing CSV columns: "+", ".join(sorted(missing)))
-    report=backtest_fvg_timeframe(df,args.timeframe,args.horizon,args.min_samples)
-    path=Path(args.output);path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps(report,indent=2),encoding="utf-8")
+    try:
+        report=backtest_fvg_timeframe(df,args.timeframe,args.horizon,args.min_samples)
+    except ValueError as exc:
+        # v2.5.168 (audit L2a): duplicate / non-chronological
+        # timestamps were a raw ValueError traceback from
+        # _validated_frame via backtest_fvg_timeframe — a clean
+        # one-line refusal naming the input file instead, exit 1,
+        # nothing written.
+        print(f"fib_fvg: cannot analyse {args.csv}: {exc}",file=sys.stderr)
+        raise SystemExit(1)
+    path=Path(args.output)
+    try:
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps(report,indent=2),encoding="utf-8")
+    except OSError as exc:
+        # v2.5.168 (audit L2c): an unwritable --output — under an
+        # existing file (FileExistsError from mkdir) or under /proc
+        # (FileNotFoundError) — was a raw traceback. Same class as
+        # v2.5.168 L1 (tick_replay --output): a clean one-line
+        # refusal naming the output path instead, exit 1.
+        print(f"fib_fvg: cannot write {args.output}: {exc}",file=sys.stderr)
+        raise SystemExit(1)
     print(f"Saved {path}")
     print(json.dumps(report.get("metrics") or {},indent=2))
     print(f"Status: {report.get('status')} | sample={report.get('sample_size')}")
