@@ -7,6 +7,7 @@ import csv
 import json
 import math
 import random
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -365,7 +366,21 @@ def main():
         )
     except ValueError as exc:
         parser.error(str(exc))
-    atomic_write_json(args.output, report)
+    try:
+        atomic_write_json(args.output, report)
+    except OSError as exc:
+        # v2.5.169 (audit L2): --output to an unwritable path — under
+        # an existing file (FileExistsError from mkdir) or pointing
+        # at an existing directory (IsADirectoryError from the atomic
+        # write) — was a raw traceback. Same class as v2.5.166 L3
+        # (digest_cli --output) and v2.5.168 L1 (tick_replay_cli
+        # --output): a clean one-line refusal naming the output path
+        # instead, exit 1, nothing written. Missing or garbage
+        # inputs are not affected — they still exit 0 with an honest
+        # zero-signal NOT_READY report.
+        print(f"demo_report: cannot write {args.output}: {exc}",
+              file=sys.stderr)
+        raise SystemExit(1)
     print(json.dumps(report, indent=2))
 
 

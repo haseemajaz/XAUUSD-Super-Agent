@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import csv
 from dataclasses import asdict
 from pathlib import Path
@@ -207,7 +208,19 @@ def main():
 
     )
     # Preserve the historical CWD-relative CLI output contract.
-    atomic_write_json(Path(args.output).resolve(), result)
+    try:
+        atomic_write_json(Path(args.output).resolve(), result)
+    except OSError as exc:
+        # v2.5.169 (audit L1): --output to an unwritable path — under
+        # an existing file (FileExistsError from mkdir) or pointing
+        # at an existing directory (IsADirectoryError from the atomic
+        # write) — was a raw traceback. Same class as v2.5.166 L3
+        # (digest_cli --output) and v2.5.168 L1 (tick_replay_cli
+        # --output): a clean one-line refusal naming the output path
+        # instead, exit 1, nothing written.
+        print(f"research_backtest: cannot write {args.output}: {exc}",
+              file=sys.stderr)
+        raise SystemExit(1)
     print(json.dumps(
         result.get("summary", {"folds": len(result.get("folds", []))}),
         indent=2, allow_nan=False,
