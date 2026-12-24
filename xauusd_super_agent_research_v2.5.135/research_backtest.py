@@ -141,60 +141,73 @@ def main():
         frames, args.timeframe, news_gate=news,
         include_experimental=args.include_experimental,
     )
-    cfg = BacktestConfig(
-        spread=args.spread,
-        slippage=args.slippage,
-        commission_per_lot_per_side=args.commission,
-        spread_column=df.attrs.get("spread_column"),
-        entry_level_mode=args.entry_level_mode,
-        same_bar_policy=args.same_bar_policy,
-        calibration_probability_mode=args.calibration_probability,
-        selection_metric=args.selection_metric,
-    )
-    walk_controls = {
-        "confidence_candidates": [70.0, 75.0, 80.0],
-        "train_bars": args.train_bars,
-        "test_bars": args.test_bars,
-        "min_calibrated_probability": 0.50,
-        "selection_validation_fraction": args.selection_validation_fraction,
-        "min_selection_trades": args.min_selection_trades,
-        "familywise_alpha": 0.10,
-        "declared_trials": None if args.declared_trials == 0 else args.declared_trials,
-    }
-    configuration = {
-        **asdict(cfg),
-        "research_controls": {
-            "base_timeframe": args.timeframe,
-            "scan_timeframes": list(frames),
-            "walk_forward": bool(args.walk_forward),
-            "include_experimental": bool(args.include_experimental),
-            "news_calendar_requested": bool(args.news_calendar),
-            "walk_forward_parameters": walk_controls if args.walk_forward else None,
-        },
-    }
-    if args.walk_forward:
-        result = {
-            "mode": "walk_forward",
-            "data_quality": {
-                tf: vars(inspect_quality(frame, tf))
-                for tf, frame in frames.items()
-            },
-            "folds": run_walk_forward(
-                df, signal_fn, cfg,
-                **walk_controls,
-            ),
+    try:
+        cfg = BacktestConfig(
+            spread=args.spread,
+            slippage=args.slippage,
+            commission_per_lot_per_side=args.commission,
+            spread_column=df.attrs.get("spread_column"),
+            entry_level_mode=args.entry_level_mode,
+            same_bar_policy=args.same_bar_policy,
+            calibration_probability_mode=args.calibration_probability,
+            selection_metric=args.selection_metric,
+        )
+        walk_controls = {
+            "confidence_candidates": [70.0, 75.0, 80.0],
+            "train_bars": args.train_bars,
+            "test_bars": args.test_bars,
+            "min_calibrated_probability": 0.50,
+            "selection_validation_fraction": args.selection_validation_fraction,
+            "min_selection_trades": args.min_selection_trades,
+            "familywise_alpha": 0.10,
+            "declared_trials": None if args.declared_trials == 0 else args.declared_trials,
         }
-    else:
-        trades = EventBacktester(cfg).run(df, signal_fn)
-        result = {
-            "mode": "single_chronological_run",
-            "data_quality": {
-                tf: vars(inspect_quality(frame, tf))
-                for tf, frame in frames.items()
+        configuration = {
+            **asdict(cfg),
+            "research_controls": {
+                "base_timeframe": args.timeframe,
+                "scan_timeframes": list(frames),
+                "walk_forward": bool(args.walk_forward),
+                "include_experimental": bool(args.include_experimental),
+                "news_calendar_requested": bool(args.news_calendar),
+                "walk_forward_parameters": walk_controls if args.walk_forward else None,
             },
-            "summary": summarize(trades),
-            "trades": [t.to_dict() for t in trades],
         }
+        if args.walk_forward:
+            result = {
+                "mode": "walk_forward",
+                "data_quality": {
+                    tf: vars(inspect_quality(frame, tf))
+                    for tf, frame in frames.items()
+                },
+                "folds": run_walk_forward(
+                    df, signal_fn, cfg,
+                    **walk_controls,
+                ),
+            }
+        else:
+            trades = EventBacktester(cfg).run(df, signal_fn)
+            result = {
+                "mode": "single_chronological_run",
+                "data_quality": {
+                    tf: vars(inspect_quality(frame, tf))
+                    for tf, frame in frames.items()
+                },
+                "summary": summarize(trades),
+                "trades": [t.to_dict() for t in trades],
+            }
+    except ValueError as exc:
+        # v2.5.172 (audit L2): --spread nan / -1, --slippage inf,
+        # --commission -1, --walk-forward --train-bars -1 and
+        # --walk-forward --selection-validation-fraction 2 all
+        # exited 1 with a raw ValueError traceback from
+        # _validated_config / real_number / integer — the messages
+        # are good, only the delivery is wrong. Same class as
+        # v2.5.169 B (backtest.py prints `backtest: <message>`,
+        # exit 1): a one-line refusal naming the value, exit 1,
+        # nothing written.
+        print(f"research_backtest: {exc}", file=sys.stderr)
+        raise SystemExit(1)
     result["provenance"] = provenance(
         configuration,
         command="research_backtest",
