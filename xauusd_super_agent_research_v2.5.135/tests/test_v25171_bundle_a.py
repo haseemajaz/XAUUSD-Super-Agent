@@ -26,13 +26,21 @@ the Windows path clean too. risk_pct is (0, 100]: RiskManager
 rejects 0, so the boundary does too.
 """
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TMP = Path(tempfile.mkdtemp(prefix="xauusd-v25171-a-"))
-VENV = Path("/home/hatch/.xau-venv/bin/python")
+# v2.5.172 (Bundle A, test-only): this was a hard-coded
+# Path("/home/hatch/.xau-venv/bin/python"), which does not exist
+# on the GitHub runner — CI #45 tag and #46 main both failed
+# with 12 FileNotFoundError errors in ScannerCliValidationTests
+# while the local gate stayed green only because the venv exists
+# on this box. sys.executable is the interpreter running the
+# suite, on every machine.
+VENV = Path(sys.executable)
 
 
 def _run_scanner(*argv):
