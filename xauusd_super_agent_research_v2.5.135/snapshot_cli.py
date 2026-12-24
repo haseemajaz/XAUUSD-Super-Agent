@@ -102,7 +102,14 @@ def cmd_create(args):
     # dir, or a non-empty one the library refuses) are not ours to
     # remove on failure — only files this create may have written.
     existed = dest.exists()
-    pre_existing = {p.name for p in dest.iterdir()} if existed else set()
+    # v2.5.172 (audit L1): `dest.exists()` is true when
+    # snapshots/<name> is a *file*, and `dest.iterdir()` then
+    # raised a raw NotADirectoryError traceback. Iterate only
+    # when the destination is a directory; a file-valued dest
+    # falls through to snapshot_data_dir, whose own iterdir
+    # raises NotADirectoryError — an OSError the catch below
+    # already guides into "Snapshot create refused", exit 1.
+    pre_existing = {p.name for p in dest.iterdir()} if dest.is_dir() else set()
     try:
         manifest = snapshot_data_dir(dest, data_dir=data_dir)
     except (ValueError, OSError) as exc:
