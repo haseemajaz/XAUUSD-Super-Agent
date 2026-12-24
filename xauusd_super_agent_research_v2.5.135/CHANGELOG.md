@@ -4,6 +4,118 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.172
+
+Bundles A→D from the v2.5.172 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.171 surface (Bundle
+A scanner CLI argument validation holds live; Bundle B ledger
+wrong-schema guidance holds live; Bundle C snapshot name length
+guidance holds live) and probed fresh ground — the server with
+rows via the Flask test client (13 routes, first with-rows probe),
+tick_replay NaN/inf stop/target/slippage, digest --output to an
+existing directory, doctor --prune-journal-days on every degraded
+data dir, ledger v3 edge shapes, demo_report / research_backtest
+input edges, backtest.py beyond the audited shapes, fib_fvg
+negative controls, snapshot siblings of L1, digest huge period —
+and found 0 High, 0 Medium, 2 Low and 19 Infos, all findings
+live-reproduced. Carried from the v2.5.171 cycle: v2.5.171 shipped
+with CI red — a test bug, not a product bug. The v2.5.171 release
+itself published 2026-12-24 19:51 PKT as Latest with the digest
+matching exactly, Pages run #21 green, demo serving v2.5.171, but
+CI #45 tag and #46 main both failed in the python job only
+("Ran 5060 tests — FAILED (errors=12)", all 12 errors in
+ScannerCliValidationTests with FileNotFoundError for the
+hard-coded `/home/hatch/.xau-venv/bin/python` path), so the
+release notes' "CI green" line is wrong for v2.5.171 and is
+corrected by Bundle A here. No probe litter this cycle: no live
+scanner --webhook-test, no export_to_json against the real tree.
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; DB schema stays v7;
+routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not clean**
+(see "Honest gaps" below) — do not claim it clean. No
+dependency drift: every pinned package and all six Actions are at
+their latest releases, except Chart.js 4.6.4, released
+2026-12-24 11:44 UTC — the Bundle D bump below.
+
+- Bundle A (fix the v2.5.171 Bundle A test path, test-only):
+  `tests/test_v25171_bundle_a.py:35` hard-coded
+  `VENV = Path("/home/hatch/.xau-venv/bin/python")` and every
+  one of its 12 subprocess tests invoked that path. On the
+  GitHub runner the path does not exist, so CI #45 tag
+  (`51452670704`) and #46 main (`51452670886`) both failed in
+  the python job only (node green), 12 errors, all in
+  `ScannerCliValidationTests` with `FileNotFoundError`. The
+  local gate passes only because the venv exists on this box —
+  which is exactly why the failure was invisible until CI ran.
+  No other test file hard-codes a machine path (verified by
+  grep). The fix uses `sys.executable` — the interpreter
+  running the suite, on every machine. The tag v2.5.171 move,
+  zip rebuild and release-asset update are the publish step's
+  job, not this implementation's; the v2.5.172 tag sits on the
+  tree that includes this fix, so the new tag's CI run is the
+  green one.
+
+- Bundle B (snapshot create file-valued dest guidance):
+  `snapshot_cli.py cmd_create()` guards the name (v2.5.166 L1,
+  v2.5.171 L3) and the library call (v2.5.165 L1, v2.5.167 L3),
+  but the pre-flight inventory ran outside any try:
+  `dest.exists()` is true when `snapshots/<name>` is a regular
+  file, and `dest.iterdir()` then raised a raw
+  `NotADirectoryError` traceback, exit 1. Every sibling shape
+  is already clean — restore with a file-valued snapshot
+  refuses guided, list with `snapshots/` as a file returns
+  `{"snapshots": []}` (v2.5.170 A), create with `snapshots/`
+  itself as a file refuses with a guided OSError — so this is
+  a one-line gap: iterate only when the destination is a
+  directory. A file-valued dest falls through to
+  `snapshot_data_dir`, whose own `iterdir` raises
+  `NotADirectoryError` — an OSError the existing catch already
+  guides into "Snapshot create refused", exit 1, nothing
+  created. Subprocess-level tests prove the refusal, guard the
+  non-empty-dir refusal and the healthy create.
+
+- Bundle C (research_backtest numeric/control validation):
+  `research_backtest.py main()` guards the input load
+  (exit 2 via `parser.error`) and the output write (v2.5.169
+  L1), but `BacktestConfig` construction and the walk-forward /
+  single-run execution sat outside any catch — and
+  `BacktestConfig` itself is a plain dataclass with no
+  validation; the checks live in `_validated_config`
+  (`event_backtester.py`) and `real_number`
+  (`research_geometry.py`). `--spread nan` ("spread must be a
+  finite number"), `--spread -1` ("spread outside valid
+  range"), `--slippage inf`, `--commission -1`,
+  `--walk-forward --train-bars -1` ("train_bars must be an
+  integer >= 1") and `--walk-forward
+  --selection-validation-fraction 2` all exited 1 with a raw
+  `ValueError` traceback, nothing written. The config
+  construction and run are now wrapped in a `ValueError` catch
+  printing `research_backtest: <message>`, exit 1 — the same
+  class as the v2.5.169 B `backtest.py` precedent. In
+  single-run mode the walk controls are inert (provenance
+  only), so only the walk-forward shapes traceback.
+  Subprocess-level tests prove all six refusals and guard the
+  healthy run.
+
+- Bundle D (Chart.js 4.6.3 → 4.6.4 vendored bump):
+  Chart.js 4.6.4 released 2026-12-24 11:44 UTC, bugfix +
+  performance patch only, no security fix in the notes. The
+  vendored `dist/chart.umd.js` was replaced with the
+  registry-verified file (tarball `dist.integrity` sha512 and
+  `dist.shasum` both match the registry metadata for
+  `chart.js@4.6.4`): 225,793 bytes, SHA-256
+  `00b420295b61f4b3828c7fa0cce0498028597240923b3576d34242ae5a752fb4`.
+  Guard pins updated (size/hash/version) and the Node-load API
+  surface is unchanged in 4.6.4. Licence file replaced with the
+  4.6.4 package's LICENSE.md, headed "Chart.js 4.6.4"; the
+  copyright line is still 2014-2024 Chart.js Contributors.
+  Provenance in `browser_edition/VENDOR.md` and
+  `THIRD_PARTY_NOTICES.md`. No user-visible demo change is
+  claimed for it.
+
 ## v2.5.171
 
 Bundles A→C from the v2.5.171 improvement audit, picked

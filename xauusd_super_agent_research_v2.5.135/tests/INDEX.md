@@ -1336,6 +1336,79 @@ are closed by this decision.
   the subprocess level, pins the UTF-8 byte length, and guards
   the 255-byte create and restore by path.
 
+## v2.5.172 programme bundles
+
+- Bundle A (fix the v2.5.171 Bundle A test path, test-only):
+  v2.5.171 shipped with CI red — a test bug, not a product
+  bug. `tests/test_v25171_bundle_a.py:35` hard-coded
+  `VENV = Path("/home/hatch/.xau-venv/bin/python")` and every
+  one of its 12 subprocess tests invoked that path. On the
+  GitHub runner the path does not exist, so CI #45 tag
+  (`51452670704`) and #46 main (`51452670886`) both failed in
+  the python job only (node green), 12 errors, all in
+  `ScannerCliValidationTests` with `FileNotFoundError`, while
+  the local gate stayed green only because the venv exists on
+  this box. No other test file hard-codes a machine path
+  (verified by grep). The fix uses `sys.executable` — the
+  interpreter running the suite, on every machine. The tag
+  v2.5.171 move, zip rebuild and release-asset update are the
+  publish step's job; the v2.5.172 tag sits on the tree that
+  includes this fix, so the new tag's CI run is the green one.
+
+- Bundle B (snapshot create file-valued dest guidance):
+  `snapshot_cli.py cmd_create()` guards the name (v2.5.166 L1,
+  v2.5.171 L3) and the library call (v2.5.165 L1, v2.5.167 L3),
+  but the pre-flight inventory ran outside any try:
+  `dest.exists()` is true when `snapshots/<name>` is a regular
+  file, and `dest.iterdir()` then raised a raw
+  `NotADirectoryError` traceback (audit L1, live-reproduced),
+  exit 1. Every sibling shape is already clean, so this is a
+  one-line gap: iterate only when the destination is a
+  directory. A file-valued dest falls through to
+  `snapshot_data_dir`, whose own `iterdir` raises
+  `NotADirectoryError` — an OSError the existing catch already
+  guides into "Snapshot create refused", exit 1, nothing
+  created. `test_v25172_bundle_b.py` proves the refusal at the
+  subprocess level and guards the non-empty-dir refusal and
+  the healthy create.
+
+- Bundle C (research_backtest numeric/control validation):
+  `research_backtest.py main()` guards the input load (exit 2
+  via `parser.error`) and the output write (v2.5.169 L1), but
+  `BacktestConfig` construction and the walk-forward /
+  single-run execution sat outside any catch — and
+  `BacktestConfig` itself is a plain dataclass with no
+  validation; the checks live in `_validated_config`
+  (`event_backtester.py`) and `real_number`
+  (`research_geometry.py`). `--spread nan` / `-1`,
+  `--slippage inf`, `--commission -1`,
+  `--walk-forward --train-bars -1` and `--walk-forward
+  --selection-validation-fraction 2` all exited 1 with a raw
+  `ValueError` traceback (audit L2, all six shapes
+  live-reproduced), nothing written. The config construction
+  and run are now wrapped in a `ValueError` catch printing
+  `research_backtest: <message>`, exit 1 — the same class as
+  the v2.5.169 B `backtest.py` precedent. In single-run mode
+  the walk controls are inert (provenance only), so only the
+  walk-forward shapes traceback. `test_v25172_bundle_c.py`
+  proves all six refusals at the subprocess level (synthetic
+  700-bar cadence-correct M15 OHLC fixture) and guards the
+  healthy run.
+
+- Bundle D (Chart.js 4.6.3 → 4.6.4 vendored bump):
+  Chart.js 4.6.4 released 2026-12-24 11:44 UTC, bugfix +
+  performance patch only, no security fix in the notes. The
+  vendored `dist/chart.umd.js` was replaced with the
+  registry-verified file (tarball `dist.integrity` sha512 and
+  `dist.shasum` both match the registry metadata for
+  `chart.js@4.6.4`): 225,793 bytes, SHA-256
+  `00b420295b61f4b3828c7fa0cce0498028597240923b3576d34242ae5a752fb4`.
+  `tests/test_v25150_bundle_b.py` pins updated (size/hash/
+  version) and the Node-load API surface is unchanged in
+  4.6.4. Licence file replaced with the 4.6.4 package's
+  LICENSE.md, headed "Chart.js 4.6.4". Provenance in
+  `browser_edition/VENDOR.md` and `THIRD_PARTY_NOTICES.md`.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
