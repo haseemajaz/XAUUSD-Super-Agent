@@ -26,7 +26,6 @@ pattern.
 The tests run the CLI as a subprocess, because the surface under
 test is the process exit code and stdout/stderr.
 """
-import json
 import subprocess
 import sys
 import tempfile
