@@ -1409,6 +1409,66 @@ are closed by this decision.
   LICENSE.md, headed "Chart.js 4.6.4". Provenance in
   `browser_edition/VENDOR.md` and `THIRD_PARTY_NOTICES.md`.
 
+## v2.5.173 programme bundles
+
+- Bundle A (digest period overflow guidance):
+  `digest_cli.py main()` guards the period parse with `except
+  ValueError`, but `parse_period` builds a `timedelta` from the
+  amount and `timedelta` raises `OverflowError`, not
+  `ValueError`, past its range — and even the maximum
+  `timedelta` overflows when `collect()` resolves the window
+  against the current date (`999999999d` is a legal
+  `timedelta`, now minus it is past `datetime.min`).
+  `999999999999999999999d`, `1000000000d`, `999999999d` and
+  `999999999999999999999h` all exited 1 with a raw
+  `OverflowError` traceback (audit L1, all four shapes
+  live-reproduced), nothing written. The fix converts both
+  `OverflowError` shapes inside `parse_period` into the
+  `ValueError` the caller already turns into the exit-2 usage
+  refusal, naming the period — the
+  `gold_intelligence._age_window` precedent.
+  `test_v25173_bundle_a.py` proves all four refusals at the
+  subprocess level
+  and guards `--period 0d` (still exit 2) and `--period
+  100000d` (still exit 0).
+
+- Bundle B (doctor port range + prune retention hardening):
+  `doctor_cli.py check_port()` binds `127.0.0.1:<port>` and
+  catches only `OSError` (the in-use shape -> WARN), so
+  `--port -1`, `65536` and `999999` raised a raw `OverflowError`
+  from `bind()` after the other 17 checks had already printed
+  (audit L2, all three shapes live-reproduced). The fix
+  validates 0–65535 at the boundary in `main()` (exit 2, the
+  same shape as `--port abc`). The prune failure line also
+  named the store instead of the flag value:
+  `--prune-journal-days 999999999999999999999` failed closed
+  with an honest line and nothing deleted, but said "research
+  journal unavailable" without ever naming the out-of-range
+  value (audit I7); both stores' failure lines now name the
+  requested retention. `test_v25173_bundle_b.py` proves the
+  three port refusals and the huge-prune message at the
+  subprocess level and guards `--port abc`, `--port 0` /
+  `5000` and the ordinary 90-day prune.
+
+- Bundle C (snapshot restore manifest read guidance):
+  `cmd_restore()` (`snapshot_cli.py`) catches only `ValueError`
+  from `restore_data_dir`, but `_verify_manifest()`
+  (`data_snapshot.py`) read files without guarding `OSError`:
+  the manifest read and the per-file hash open both assumed a
+  regular file. A snapshot whose `manifest.json` is a directory,
+  or whose manifest lists a directory as a file, escaped as a
+  raw `IsADirectoryError` traceback (audit L3, both shapes
+  live-reproduced), exit 1, live data untouched. The fix catches
+  `OSError` in `_verify_manifest` into the library's
+  `ValueError` refusal contract — the same contract
+  `_backup_db` and `_db_schema_version` already keep — so
+  restore refuses guided ("Restore refused: ...", exit 1) and
+  any future caller of `restore_data_dir` is protected too.
+  `test_v25173_bundle_c.py` proves both directory refusals at
+  the subprocess level (and that the live data dir holds only
+  the runtime lease file and `snapshots/` afterwards) and guards
+  the int-hash and missing-file refusals and the healthy restore.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the

@@ -4,6 +4,97 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.173
+
+Bundles A→C from the v2.5.173 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.172 surface (Bundle
+A CI test fix holds live; Bundle B snapshot create file-valued
+dest guidance holds live; Bundle C research_backtest validation
+holds live; Bundle D Chart.js 4.6.4 holds live, still the latest)
+and probed fresh ground — the remaining 23 server routes with
+rows via the Flask test client (all 36 routes now probed with
+rows across v2.5.172 and this cycle), fib_fvg duplicate columns
+after rename, tick_replay timestamp edges, doctor port edges,
+demo_report malformed audit, ledger_cli --db as a directory,
+snapshot_cli --data-dir as a file, snapshot create degraded
+shapes, a 25 s GUI smoke under xvfb, doctor --prune-journal-days
+huge — and found 0 High, 0 Medium, 3 Low and 19 Infos, all
+findings live-reproduced. Nothing carried: v2.5.172 shipped all
+green (release published 2026-12-24 20:48 PKT as Latest, digest
+matched exactly; CI #47 main and #48 tag green; fresh Pages run
+#22 green in 33 s, demo serving v2.5.172). No probe litter this
+cycle: no live scanner --webhook-test, no export_to_json against
+the real tree. Research-only safety boundary unchanged:
+execution remains disabled everywhere; no execution path added;
+DB schema stays v7; routes stay 36. Coverage thresholds remain
+provisional and unchanged. The Playwright Chromium download was
+not attempted; panel/chart rendering stays headless-unverified.
+The MT5 allowlist guard's deeper evasion remains **unprobed,
+not clean** (see "Honest gaps" below) — do not claim it clean.
+No dependency drift: every pinned package is at its latest
+release and Chart.js 4.6.4 is still the latest; Actions pins
+other than checkout were not re-verified this cycle (the
+unauthenticated GitHub API rate-limited after the first call).
+
+- Bundle A (digest period overflow guidance):
+  `digest_cli.py main()` guards the period parse with `except
+  ValueError`, but `parse_period` builds a `timedelta` from the
+  amount and `timedelta` raises `OverflowError`, not
+  `ValueError`, past its range — and the range is narrower than
+  it looks: even the maximum `timedelta` overflows later, when
+  `collect()` resolves the window against the current date
+  (`999999999d` is a legal `timedelta`, but now minus it is
+  past `datetime.min`). `999999999999999999999d`,
+  `1000000000d`, `999999999d` and `999999999999999999999h` all
+  exited 1 with a raw `OverflowError` traceback, nothing
+  written. Sibling shapes are clean: `--period 0d` exits 2
+  ("digest: period must be positive"), `--period 100000d`
+  exits 0. The fix converts both `OverflowError` shapes inside
+  `parse_period` into the `ValueError` the caller already turns
+  into the exit-2 usage refusal, naming the period — the
+  `gold_intelligence._age_window` precedent ("max_age_hours
+  exceeds supported duration"). Subprocess-level tests prove
+  all four refusals and guard the `0d` and `100000d` shapes.
+
+- Bundle B (doctor port range + prune retention hardening):
+  `doctor_cli.py check_port()` binds `127.0.0.1:<port>` and
+  catches only `OSError` (the in-use shape -> WARN), so
+  `--port -1`, `65536` and `999999` raised a raw `OverflowError`
+  from `bind()` after the other 17 checks had already printed.
+  The fix validates 0–65535 at the boundary in `main()` (exit
+  2, the same shape as `--port abc`). The prune failure line
+  also named the store instead of the flag value:
+  `--prune-journal-days 999999999999999999999` failed closed
+  with an honest line and nothing deleted, but said "research
+  journal unavailable" without ever naming the out-of-range
+  value; both stores' failure lines now name the requested
+  retention. Subprocess-level tests prove the three port
+  refusals, guard `--port abc` (still exit 2) and `--port 0` /
+  `5000` (still PASS), and prove the huge prune names the value
+  with nothing deleted.
+
+- Bundle C (snapshot restore manifest read guidance):
+  `cmd_restore()` (`snapshot_cli.py`) catches only `ValueError`
+  from `restore_data_dir`, but `_verify_manifest()`
+  (`data_snapshot.py`) read files without guarding `OSError`:
+  the manifest read and the per-file hash open both assumed a
+  regular file. A snapshot whose `manifest.json` is a directory,
+  or whose manifest lists a directory as a file, escaped as a
+  raw `IsADirectoryError` traceback, exit 1, live data
+  untouched. Sibling shapes are clean: a manifest listing a
+  non-string hash (int) refuses guided ("Snapshot file failed
+  hash verification"), a manifest listing a missing file refuses
+  guided ("Snapshot is missing scanner.db"), create with a
+  directory/garbage DB refuses guided, list with a directory DB
+  exits 0. The fix catches `OSError` in `_verify_manifest`
+  into the library's `ValueError` refusal contract — the same
+  contract `_backup_db` and `_db_schema_version` already keep
+  — so restore refuses guided ("Restore refused: ...", exit 1)
+  and any future caller of `restore_data_dir` is protected too.
+  Subprocess-level tests prove both directory refusals and
+  guard the int-hash and missing-file refusals and the healthy
+  restore.
+
 ## v2.5.172
 
 Bundles A→D from the v2.5.172 improvement audit, picked
