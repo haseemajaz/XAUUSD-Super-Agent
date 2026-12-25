@@ -924,8 +924,15 @@ def prune_journal(data_dir, retention_days):
                 "research", report))
         except Exception as exc:  # noqa: BLE001 -- operator-facing
             failed = True
+            # v2.5.173 (audit I7): name the requested retention in
+            # the failure line — an out-of-range flag value (e.g.
+            # an overflowing --prune-journal-days) failed the
+            # prune, not the journal, and the old line blamed the
+            # store without ever naming the value.
             lines.append(f"prune: research journal unavailable — "
-                         f"{exc}; nothing was deleted from this store")
+                         f"{exc} (retention {retention_days}d "
+                         f"requested); nothing was deleted from "
+                         f"this store")
     ledger = Path(data_dir) / "super_agent.db"
     if not ledger.exists() or ledger.stat().st_size == 0:
         lines.append("prune: ledger journal: no super_agent.db yet, "
@@ -939,8 +946,12 @@ def prune_journal(data_dir, retention_days):
                 "ledger", report))
         except Exception as exc:  # noqa: BLE001 -- operator-facing
             failed = True
+            # v2.5.173 (audit I7): as the research line above —
+            # name the requested retention, not just the store.
             lines.append(f"prune: ledger journal unavailable — "
-                         f"{exc}; nothing was deleted from this store")
+                         f"{exc} (retention {retention_days}d "
+                         f"requested); nothing was deleted from "
+                         f"this store")
         finally:
             if store is not None:
                 try:
@@ -997,6 +1008,15 @@ def main(argv=None):
     if (args.prune_journal_days is not None
             and args.prune_journal_days < 1):
         parser.error("--prune-journal-days must be at least 1")
+    # v2.5.173 (audit L2): check_port binds 127.0.0.1:<port> and
+    # catches only OSError (the in-use shape -> WARN), so an
+    # out-of-range port raised a raw OverflowError from bind()
+    # after the other 17 checks had already printed. Validate the
+    # range at the boundary — the value is invalid before any
+    # check runs — with the same exit-2 shape as --port abc.
+    if not 0 <= args.port <= 65535:
+        parser.error(f"--port must be between 0 and 65535, "
+                     f"got {args.port}")
     lines = run_checks(data_dir=args.data_dir, port=args.port)
     for entry in lines:
         print(f"[{entry['status']}] {entry['check']}: {entry['detail']}")
