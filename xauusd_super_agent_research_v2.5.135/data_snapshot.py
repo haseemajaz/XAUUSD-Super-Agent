@@ -86,7 +86,20 @@ def _verify_manifest(src: Path) -> dict:
     manifest_path = src / "manifest.json"
     if not manifest_path.exists():
         raise ValueError(f"Not a data snapshot (no manifest.json): {src}")
-    manifest = json.loads(manifest_path.read_text())
+    # v2.5.173 (audit L3): the manifest read and the per-file hash
+    # open both assumed a regular file — a snapshot whose
+    # manifest.json is a directory, or whose manifest lists a
+    # directory as a file, raised a raw IsADirectoryError from
+    # here, past cmd_restore's ValueError-only catch. An unreadable
+    # snapshot file is the same refusal as a malformed manifest:
+    # the library's ValueError contract, which _backup_db and
+    # _db_schema_version already keep.
+    try:
+        manifest = json.loads(manifest_path.read_text())
+    except OSError as exc:
+        raise ValueError(
+            f"Snapshot manifest could not be read: "
+            f"{manifest_path}") from exc
     # v2.5.165 (audit L1, shape 1): validate the manifest shape
     # before touching it — a JSON list manifest fails on
     # manifest.get, and a non-dict "files" fails on .items(),
@@ -115,7 +128,13 @@ def _verify_manifest(src: Path) -> dict:
         candidate = src / name
         if not candidate.exists():
             raise ValueError(f"Snapshot is missing {name}")
-        if _sha256(candidate) != expected:
+        try:
+            digest = _sha256(candidate)
+        except OSError as exc:
+            raise ValueError(
+                f"Snapshot file could not be read: {candidate}") \
+                from exc
+        if digest != expected:
             raise ValueError(f"Snapshot file failed hash verification: {name}")
     return manifest
 
