@@ -77,7 +77,7 @@ and never `OverflowError`.
   from `restore_data_dir`, but `_verify_manifest()`
   (`data_snapshot.py`) read files without guarding `OSError`:
   the manifest read and the per-file hash open both assumed a
-  regular file. A snapshot whose `manifest.json` is a directory,
+  regular file. A snapshot whose manifest.json is a directory,
   or whose manifest lists a directory as a file, escaped as a
   raw `IsADirectoryError` traceback, exit 1, live data
   untouched. The fix catches `OSError` in `_verify_manifest`
