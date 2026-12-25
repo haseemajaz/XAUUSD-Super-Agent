@@ -60,8 +60,25 @@ def parse_period(text):
     amount = int(match.group(1))
     if amount <= 0:
         raise ValueError("period must be positive")
-    return timedelta(days=amount) if match.group(2) == "d" \
-        else timedelta(hours=amount)
+    # v2.5.173 (audit L1): timedelta raises OverflowError, not
+    # ValueError, past its range — and the range is narrower than
+    # it looks: the maximum timedelta is legal by itself but
+    # overflows when collect() resolves the window against the
+    # current date (999999999d is a legal timedelta, now minus it
+    # is past datetime.min). Convert both shapes into the
+    # ValueError the caller already turns into the exit-2 usage
+    # refusal, naming the period — the gold_intelligence._
+    # age_window precedent ("max_age_hours exceeds supported
+    # duration").
+    try:
+        delta = timedelta(days=amount) if match.group(2) == "d" \
+            else timedelta(hours=amount)
+        datetime.now(timezone.utc) - delta
+    except OverflowError:
+        raise ValueError(
+            f"period {text!r} exceeds the supported duration") \
+            from None
+    return delta
 
 
 def period_label(text):
