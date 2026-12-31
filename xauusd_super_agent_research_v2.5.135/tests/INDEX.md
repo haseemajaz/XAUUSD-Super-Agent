@@ -1469,6 +1469,33 @@ are closed by this decision.
   the runtime lease file and `snapshots/` afterwards) and guards
   the int-hash and missing-file refusals and the healthy restore.
 
+## v2.5.174 programme bundles
+
+- Bundle A (dependency refresh): flask-cors 6.0.5 → 6.1.0 fixes
+  CVE-2026-160572 (whole-origin regex matching): regex origins
+  now require a full match against the entire Origin header
+  instead of a prefix match, so look-alike suffix domains are
+  no longer accepted. This project passes operator-supplied
+  $XAUUSD_CORS_ORIGINS strings to CORS() in server.py:109-116,
+  and flask-cors compiles regex-like strings — so an operator
+  who enabled CORS with an unanchored origin (e.g.
+  r"https?://example\.com") was prefix-matched:
+  https://example.com.evil.test was accepted as a cross-origin
+  caller (audit L1, live-reproduced on 6.0.5 — the evil origin
+  was echoed back in Access-Control-Allow-Origin — and refused
+  on 6.1.0). The default is safe (the variable is empty, CORS
+  stays off), hence Low, not Medium. Plain string origins are
+  literals in both versions and were never affected. numpy
+  2.5.5 → 2.6.0, the first minor since the pinned 2.5.5;
+  it postdates pandas 3.1.2 / scipy 1.18.1, so the bump is
+  proven by the full gate rather than assumed. Pin surfaces
+  updated everywhere they are named (requirements.txt and the
+  two pinned test surfaces). `test_v25174_bundle_a.py` proves
+  the full-match behaviour at the test-client level (exact
+  origin accepted, both look-alike suffix domains refused,
+  unrelated origin refused, literal origins still exact) plus
+  the pin assertions and numpy sanity checks.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
