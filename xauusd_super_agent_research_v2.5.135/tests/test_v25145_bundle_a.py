@@ -1,7 +1,7 @@
 """v2.5.145 Bundle A — setup Python floor honesty (audit F1).
 
 SETUP_WINDOWS.bat accepted a 64-bit Python 3.11 as a fallback, but
-the pinned numpy 2.5.5 / scipy 1.18.1 declare requires_python
+the pinned numpy 2.6.0 / scipy 1.18.1 declare requires_python
 >=3.12: on a 3.11-only machine setup created the venv, its own
 `pip install -r requirements.txt` could not resolve, retried three
 times and exited with a generic failure that never named the cause
@@ -57,7 +57,7 @@ class SetupPythonFloorTests(unittest.TestCase):
         # the pins change, this test forces a fresh look at the
         # setup floor instead of a silent drift between the two.
         req = REQUIREMENTS.read_text(encoding="utf-8")
-        self.assertIn("numpy==2.5.5", req)
+        self.assertIn("numpy==2.6.0", req)
         self.assertIn("scipy==1.18.1", req)
 
 
