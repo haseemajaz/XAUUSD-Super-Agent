@@ -1,4 +1,4 @@
-Chart.js 4.6.4
+Chart.js 4.6.5
 The MIT License (MIT)
 
 Copyright (c) 2014-2024 Chart.js Contributors

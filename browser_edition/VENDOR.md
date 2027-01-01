@@ -1,6 +1,6 @@
 # Vendored assets — browser edition
 
-`chart.umd.js` (Chart.js 4.6.4) is **not** kept in this directory any more
+`chart.umd.js` (Chart.js 4.6.5) is **not** kept in this directory any more
 (v2.5.136 deduplication). The single canonical copy lives in the desktop
 project at `xauusd_super_agent_research_*/static/vendor/chart.umd.js` (the desktop project directory).
 
@@ -14,6 +14,33 @@ project at `xauusd_super_agent_research_*/static/vendor/chart.umd.js` (the deskt
   `CHARTJS_LICENSE.txt` — an allowlist, nothing else.
 - The desktop terminal (`xau_terminal.html`) deliberately uses a hand-drawn
   canvas chart instead of Chart.js — see the desktop README ("Charting").
+
+## Provenance (v2.5.175 bump, 4.6.4 → 4.6.5)
+
+Unmodified `dist/chart.umd.js` from the official npm package
+`chart.js@4.6.5` (https://registry.npmjs.org/chart.js/-/chart.js-4.6.5.tgz),
+verified against the registry metadata before vendoring: tarball
+`dist.integrity` sha512
+`VGHuiFGRQhUGgMZ/VZGPinNXE+cKX3UsuAVUDdOtRkn1JiRcVDOAyjnaHN2bJ0//O953IdCARYE7uvKV0I8Fow==`
+and `dist.shasum` `caf895d5765ecb076868a359ae37146b365992eb` both match.
+Vendored file: 232,751 bytes, SHA-256
+`51c7d79f7ab6cd5d8e1303729f05fef01beaeabef1806b55b3fc545308cdf2b8`.
+Licence banner preserved in the file; full MIT text in
+`CHARTJS_LICENSE.txt` (replaced with the 4.6.5 package's LICENSE.md,
+headed "Chart.js 4.6.5"; the copyright line is still
+2014-2024 Chart.js Contributors). A guard test
+(`tests/test_v25150_bundle_b.py`) pins the size/hash and the Node-load
+API surface the app relies on. Chart rendering itself is not verified
+headlessly (no canvas in the test environment; Playwright suites have
+never been executed) — the app's chart-unavailable fallbacks remain the
+mitigation until a browser eyeball. 4.6.5 is a performance + bugfix
+patch only (no security fix in the release notes); no user-visible demo
+change is claimed for it. One vendoring note: the 4.6.5 package
+declares `"type": "module"`, so requiring its `dist/chart.umd.js`
+from inside the extracted package scope loads it as ESM (empty
+namespace object, Chart set on `globalThis` instead); the vendored
+copy sits outside any such package scope and loads as CommonJS, as
+the guard test proves.
 
 ## Provenance (v2.5.172 bump, 4.6.3 → 4.6.4)
 

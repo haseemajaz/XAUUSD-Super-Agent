@@ -1,5 +1,6 @@
 """v2.5.150 Bundle B — GitHub Pages demo + Chart.js 4.6.3,
-then v2.5.172 Bundle D — Chart.js 4.6.3 -> 4.6.4 vendored bump.
+then v2.5.172 Bundle D — Chart.js 4.6.3 -> 4.6.4 vendored bump,
+then v2.5.175 Bundle B — Chart.js 4.6.4 -> 4.6.5 vendored bump.
 
 Audit §4: the Pages gate (xaus.com CORS) passed live, and the
 Chart.js 4.4.1 -> 4.6.3 swap is low-but-real risk because there is
@@ -8,7 +9,7 @@ have never been executed). These guards pin what can be pinned
 without a browser:
 
 - the vendored file is byte-identical to the registry-verified
-  npm chart.js@4.6.4 dist/chart.umd.js (size + SHA-256), with the
+  npm chart.js@4.6.5 dist/chart.umd.js (size + SHA-256), with the
   provenance recorded in THIRD_PARTY_NOTICES.md / VENDOR.md;
 - the UMD loads in Node and exposes the API surface the app uses
   (new Chart, destroy, update('none'), Chart.defaults, line/bar
@@ -42,13 +43,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 CHART = ROOT / "static" / "vendor" / "chart.umd.js"
-CHART_SHA256 = ("00b420295b61f4b3828c7fa0cce0498028597240923b3576d34242ae5"
-                "a752fb4")
-CHART_SIZE = 225793
-CHART_VERSION = "4.6.4"
+CHART_SHA256 = ("51c7d79f7ab6cd5d8e1303729f05fef01beaeabef1806b55b3fc545308"
+                "cdf2b8")
+CHART_SIZE = 232751
+CHART_VERSION = "4.6.5"
 NODE = shutil.which("node")
 
-# Public surface of the 4.6.4 UMD, measured in Node at vendoring
+# Public surface of the 4.6.5 UMD, measured in Node at vendoring
 # time; identical to 4.4.1 (prototype gained only private methods).
 EXPECTED_OWN_KEYS = {
     "defaults", "instances", "overrides", "registry", "version",
@@ -80,7 +81,7 @@ EXPECTED_CONTROLLERS = {
 
 
 class TestChartJsProvenance(unittest.TestCase):
-    def test_vendored_file_is_registry_verified_464(self):
+    def test_vendored_file_is_registry_verified_465(self):
         data = CHART.read_bytes()
         self.assertEqual(len(data), CHART_SIZE)
         self.assertEqual(hashlib.sha256(data).hexdigest(), CHART_SHA256)
@@ -90,11 +91,11 @@ class TestChartJsProvenance(unittest.TestCase):
         notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(
             encoding="utf-8")
         self.assertIn(f"## Chart.js {CHART_VERSION}", notices)
-        self.assertIn("chart.js@4.6.4", notices)
-        self.assertIn("registry.npmjs.org/chart.js/-/chart.js-4.6.4.tgz",
+        self.assertIn("chart.js@4.6.5", notices)
+        self.assertIn("registry.npmjs.org/chart.js/-/chart.js-4.6.5.tgz",
                       notices)
         self.assertIn(CHART_SHA256, notices)
-        self.assertIn("225,793", notices)
+        self.assertIn("232,751", notices)
         self.assertNotIn("4.4.1", notices)
 
     @unittest.skipUnless((REPO / "browser_edition" / "VENDOR.md").is_file(),
