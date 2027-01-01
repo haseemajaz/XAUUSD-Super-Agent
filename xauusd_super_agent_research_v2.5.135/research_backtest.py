@@ -97,7 +97,7 @@ def main():
         "--calibration-probability",
         choices=("lower_bound", "point"),
         default="lower_bound",
-        help="Use conservative 90% lower bound or point estimate in walk-forward",
+        help="Use conservative 90%% lower bound or point estimate in walk-forward",
     )
     p.add_argument(
         "--selection-metric",
