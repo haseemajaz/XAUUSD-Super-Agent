@@ -4,6 +4,62 @@ All notable changes from v2.5.136 onward are recorded here.
 Per-version changelogs up to v2.5.135 are preserved in `archive/`
 (see `ARCHIVE_POLICY.md`).
 
+## v2.5.175
+
+Bundles A and B from the v2.5.175 improvement audit, picked
+("do it all"). The audit re-verified the v2.5.174 surface (Bundle
+A flask-cors 6.1.0 + numpy 2.6.0 holds live: the CVE shape is
+closed on 6.1.0, numpy sanity correct on 2.6.0) and probed fresh
+ground — digest collect() on a corrupt scanner.db, snapshot
+restore with a hash-mismatched manifest, snapshot list with a
+subdirectory inside snapshots/, snapshot name boundary (255
+creates, 256 refuses guided), --output to an existing directory
+for tick_replay / research_backtest / demo_report, scanner
+--webhook-url garbage, ledger --limit 0 / -5, tick_replay inverted
+window, all CLIs --help, GUI smoke 40 s — and found 0 High,
+0 Medium, 2 Low and 20 Infos, both findings live-reproduced.
+Nothing carried: v2.5.174 shipped all green (release published
+2026-12-31 15:04 PKT as Latest, digest matched exactly; CI #51
+main and #52 tag green; fresh Pages run #24 green in 41 s, demo
+serving v2.5.174). No probe litter this cycle: no live scanner
+--webhook-test, no export_to_json against the real tree, no
+research_backtest healthy run without --output to scratch.
+Research-only safety boundary unchanged: execution remains
+disabled everywhere; no execution path added; DB schema stays v7;
+routes stay 36. Coverage thresholds remain provisional and
+unchanged. The Playwright Chromium download was not attempted;
+panel/chart rendering stays headless-unverified. The MT5
+allowlist guard's deeper evasion remains **unprobed, not clean**
+(see "Honest gaps" below) — do not claim it clean. All six
+Actions pins re-verified live this cycle — no drift. Chart.js
+4.6.5 carries no security fix, so nothing in this study warrants
+a ping under the dependency security watch.
+
+- Bundle A (research_backtest --help guidance):
+  research_backtest.py:100 had a bare 90% in a help string;
+  argparse's _expand_help formats help text with %, so --help
+  exited 1 with a raw TypeError traceback (TypeError: %o format:
+  an integer is required, not dict) before printing anything.
+  It was the only bare-% help string in the whole tree; every
+  other CLI's --help exits 0. Fix: 90%%, the scanner.py:1158
+  precedent. Subprocess regression tests prove --help and -h
+  exit 0 and print the usage.
+
+- Bundle B (Chart.js 4.6.4 → 4.6.5 vendored bump): Chart.js
+  4.6.5 released 2027-01-01 19:08 UTC, performance + bug fixes
+  only, no security fix, no CVE in the release notes. The
+  vendored file was verified against the registry metadata
+  before swapping (tarball sha512 integrity + shasum both
+  match): 232,751 bytes, SHA-256
+  51c7d79f7ab6cd5d8e1303729f05fef01beaeabef1806b55b3fc545308cdf2b8.
+  Guard pins updated and the Node-load API surface is unchanged.
+  Licence file replaced with the 4.6.5 package LICENSE.md,
+  headed "Chart.js 4.6.5". One vendoring note: the 4.6.5 package
+  declares "type": "module", so requiring its dist/chart.umd.js
+  from inside the extracted package scope loads it as ESM; the
+  vendored copy sits outside any such package scope and loads as
+  CommonJS, as the guard test proves.
+
 ## v2.5.174
 
 Bundle A from the v2.5.174 improvement audit, picked

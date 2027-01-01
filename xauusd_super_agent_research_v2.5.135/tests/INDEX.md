@@ -1496,6 +1496,28 @@ are closed by this decision.
   unrelated origin refused, literal origins still exact) plus
   the pin assertions and numpy sanity checks.
 
+## v2.5.175 programme bundles
+
+- Bundle A (research_backtest --help guidance): the bare 90%
+  in the help string at research_backtest.py:100 broke argparse's
+  % expansion, so --help exited 1 with a raw TypeError traceback
+  (TypeError: %o format: an integer is required, not dict) before
+  printing anything — the only bare-% help string in the tree.
+  Fix: 90%%, the scanner.py:1158 precedent.
+  `test_v25175_bundle_a.py` proves --help and -h exit 0 and
+  print the usage (2 subprocess tests, both failed pre-fix).
+- Bundle B (Chart.js 4.6.4 → 4.6.5 vendored bump): registry-
+  verified before swapping (tarball sha512 integrity + shasum
+  both match): 232,751 bytes, SHA-256
+  51c7d79f7ab6cd5d8e1303729f05fef01beaeabef1806b55b3fc545308cdf2b8.
+  Guard pins updated in the existing `test_v25150_bundle_b.py`
+  (size/hash/version) and the Node-load API surface is unchanged.
+  Licence file replaced with the 4.6.5 package LICENSE.md.
+  The 4.6.5 package declares "type": "module", so requiring its
+  dist/chart.umd.js from inside the extracted package scope
+  loads it as ESM; the vendored copy loads as CommonJS, as the
+  guard test proves.
+
 ## Consolidation status (updated v2.5.138, T6)
 
 The per-release file layout is largely KEPT: files are grouped by the
